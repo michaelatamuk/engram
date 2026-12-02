@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +16,16 @@ from ...config import load as load_config
 from . import auth, routes
 
 STATIC_DIR = Path(__file__).with_name("static")
+DIST_DIR = Path(__file__).with_name("dist")
+
+
+def _default_root() -> Path:
+    """`static` until the built client reaches parity (S8.18)."""
+    if os.getenv("ENGRAM_WEB", "").strip().lower() == "dist":
+        return DIST_DIR
+    return STATIC_DIR
+
+
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -40,7 +51,7 @@ class EngramServer(ThreadingHTTPServer):
     def __init__(self, address, handler, cfg: Settings, static_dir: Path | None = None):
         super().__init__(address, handler)
         self.cfg = cfg
-        self.static_dir = (static_dir or STATIC_DIR).resolve()
+        self.static_dir = (static_dir or _default_root()).resolve()
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -13,7 +13,7 @@ dependencies = [
 parsers = ["pymupdf>=1.24", "trafilatura>=1.12"]
 local = ["sentence-transformers>=3.0"]
 mcp = ["mcp>=1.2"]
-dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11", "pyyaml>=6.0"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11", "pyyaml>=6.0", "build>=1.2"]
 
 [project.scripts]
 engram = "engram.interfaces.cli:main"
@@ -26,7 +26,13 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-engram = ["store/*.sql", "store/migrations/*", "interfaces/web/static/*"]
+engram = [
+  "store/*.sql",
+  "store/migrations/*",
+  "interfaces/web/static/*",
+  "interfaces/web/dist/*",
+  "interfaces/web/dist/assets/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

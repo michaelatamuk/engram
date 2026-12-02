@@ -10,6 +10,14 @@
 - `--version` reports the short commit when running from a checkout.
 - Static serving supports nested assets with correct MIME types
   (`.webmanifest`, `.png`, `.woff2`, `.json`, `.mjs`).
+- Web client scaffolded in `web/` (Vite + TypeScript + Preact + signals,
+  Vitest); `npm run build` emits `src/engram/interfaces/web/dist`, which ships
+  inside the wheel. `ENGRAM_WEB=dist` previews it; the classic page stays the
+  default until S8.18.
+- Schema migrations: forward-only SQL in `store/migrations/`, versioned in
+  `meta.schema_version`; `reset` keeps durable tables (ADR-0001 amendment).
+- Kill switches: `ENGRAM_RERANK`, `ENGRAM_MEMORY`, `ENGRAM_GRAPH`,
+  `ENGRAM_PWA`.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

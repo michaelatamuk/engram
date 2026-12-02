@@ -16,6 +16,11 @@ dist/
 .idea/
 .vscode/
 
+# Web client
+web/node_modules/
+web/coverage/
+src/engram/interfaces/web/dist/
+
 # Local deployment
 .dev-token
 tunnel.log

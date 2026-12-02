@@ -87,6 +87,17 @@ engram serve              # http://127.0.0.1:7843
 engram serve --port 0     # any free port
 ```
 
+The client lives in `web/` (Vite + TypeScript + Preact):
+
+```bash
+npm --prefix web install
+npm --prefix web run build      # emits src/engram/interfaces/web/dist
+ENGRAM_WEB=dist engram serve    # serve the built client
+```
+
+Until the built client reaches parity (S8.18) the default is the classic
+single-page UI in `static/`; `ENGRAM_WEB=dist` previews the new one.
+
 Search, cited answers, and a click on a result expands the full chunk. If
 the port is taken the server picks a free one and prints the real address.
 

@@ -141,11 +141,11 @@ single script reproduces CI locally.
       `.css`, `.svg`, `.png`, `.woff2`; `package-data` includes `dist/**`.
       Verify: after `pip install .`, `GET /assets/<hashed>.js`,
       `/manifest.webmanifest` and `/icons/icon-192.png` all return 200.
-- [ ] **S0.17** `web/` scaffold: `package.json` (Vite, TypeScript, Preact,
+- [x] **S0.17** `web/` scaffold: `package.json` (Vite, TypeScript, Preact,
       signals, Vitest), strict `tsconfig.json`, `vite.config.ts` with a dev
       proxy to `:7843`, one passing Vitest test, empty app.
 - [x] **S0.18** `engram --version` prints version and git sha.
-- [ ] **S0.19** `npm run build` emits `web/dist/`; the Python package ships it
+- [x] **S0.19** `npm run build` emits `web/dist/`; the Python package ships it
       as data; a test asserts the built wheel contains `dist/index.html`.
 
 ---
@@ -447,6 +447,8 @@ over `fetch` with the token; every citation opens its exact passage.
       (text, date, number, quote), get a table where every cell carries a
       citation; export to markdown and CSV. Verify: 5 notes produce 5 rows and
       every cell is traceable to a passage.
+- [ ] **S8.18** Flip the default static root from `static/` to `dist/` once the
+      built client has parity with the classic page, then delete `static/`.
 
 ---
 
