@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engram — family test</title>
+<style>
+  :root{ --ink:#1A1A1A; --cream:#F7F5EF; --amber:#E0A33E; --red:#E33A2E; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:48px 40px 64px; background:#FBFAF7; color:var(--ink);
+        font-family:"Segoe UI",system-ui,sans-serif; }
+  .wrap{ max-width:1100px; margin:0 auto; }
+  h1{ font-size:21px; margin:0 0 4px; letter-spacing:-.01em; }
+  .sub{ font-size:13px; color:#8b8579; }
+  .row{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:32px; }
+  .card{ background:var(--cream); border-radius:20px; padding:22px; text-align:center;
+         box-shadow:0 18px 40px -30px rgba(0,0,0,.55), 0 1px 0 rgba(0,0,0,.05); }
+  .card img{ width:100%; max-width:260px; height:auto; display:block; margin:0 auto; }
+  .cap{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#8b8579; margin-top:14px; }
+  .note{ font-size:12px; color:#6f6a60; margin-top:6px; line-height:1.5; }
+  hr{ border:0; border-top:1px solid rgba(0,0,0,.09); margin:44px 0 0; }
+  h2{ font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:#8b8579;
+      font-weight:600; margin:40px 0 18px; }
+  .ramp{ display:flex; align-items:flex-end; gap:34px; flex-wrap:wrap; }
+  .pair{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .pair .two{ display:flex; align-items:flex-end; gap:6px; }
+  .pair .two img{ display:block; }
+  .pair small{ font:10px ui-monospace,Consolas,monospace; color:#8b8579; }
+  .rules{ display:grid; grid-template-columns:1fr 1fr; gap:10px 34px; margin-top:8px;
+          font-size:13px; color:#4a463f; line-height:1.55; }
+  .rules b{ color:var(--ink); }
+
+  @media (max-width: 1000px){
+    body{ padding:30px 20px 44px; }
+    .row{ grid-template-columns:1fr 1fr; gap:16px; }
+    .row .card:nth-child(3){ grid-column:1 / -1; }
+    .card{ padding:16px; }
+    .card img{ max-width:100%; }
+    .rules{ grid-template-columns:1fr; }
+    .ramp{ gap:22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>engram · family test</h1>
+  <div class="sub">one species, two jobs — parked until the mascot decision comes back</div>
+
+  <div class="row">
+    <div class="card">
+      <img src="swarm-bee.png" alt="JiuwenSwarm bee">
+      <div class="cap">JiuwenSwarm</div>
+      <div class="note">front view, glasses, book — <b>does</b></div>
+    </div>
+    <div class="card">
+      <img src="bea.svg" alt="Bea">
+      <div class="cap">Engram · Bea</div>
+      <div class="note">profile, seated, comb cell — <b>remembers</b></div>
+    </div>
+    <div class="card">
+      <img src="mark-hex.svg" alt="mark">
+      <div class="cap">Engram mark</div>
+      <div class="note">one cell, amber core</div>
+    </div>
+  </div>
+
+  <hr>
+  <h2>Silhouette test: distinguishable at 16 px?</h2>
+  <div class="ramp">
+    <div class="pair">
+      <div class="two">
+        <img src="swarm-bee.png" width="128" height="128">
+        <img src="bea.svg" width="128" height="128">
+      </div><small>128</small>
+    </div>
+    <div class="pair">
+      <div class="two">
+        <img src="swarm-bee.png" width="64" height="64">
+        <img src="bea.svg" width="64" height="64">
+      </div><small>64</small>
+    </div>
+    <div class="pair">
+      <div class="two">
+        <img src="swarm-bee.png" width="32" height="32">
+        <img src="bea.svg" width="32" height="32">
+      </div><small>32</small>
+    </div>
+    <div class="pair">
+      <div class="two">
+        <img src="swarm-bee.png" width="16" height="16">
+        <img src="bea.svg" width="16" height="16">
+      </div><small>16</small>
+    </div>
+    <div class="pair">
+      <div class="two">
+        <img src="mark-hex.svg" width="64" height="64">
+        <img src="mark-hex.svg" width="32" height="32">
+        <img src="mark-hex.svg" width="16" height="16">
+      </div><small>mark 64 / 32 / 16</small>
+    </div>
+  </div>
+
+  <hr>
+  <h2>Rules that hold the family together</h2>
+  <div class="rules">
+    <div><b>Shared:</b> yellow fill, outline, antenna shape, eye style, wings.</div>
+    <div><b>Different:</b> view (front / profile), posture (flying / seated), prop (book / comb cell).</div>
+    <div><b>Glasses</b> belong to the forager. Bea never wears them.</div>
+    <div><b>Only Bea has a name.</b> Swarm is a collective.</div>
+    <div><b>Never</b> two bees at the same size in one frame — except on this sheet.</div>
+    <div><b>Red</b> <span style="color:var(--red)">#E33A2E</span> lives only in the "by Jiuwen" line.</div>
+  </div>
+</div>
+</body>
+</html>
