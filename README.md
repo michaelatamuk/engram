@@ -36,6 +36,7 @@ src/engram/
 ├── parse/         markdown, pdf, html -> text
 ├── api.py         use cases: ingest, search, answer, stats
 └── interfaces/    cli, web, mcp
+web/               TypeScript client: Vite + Preact (ADR-0005)
 tests/             unit and integration, stdlib unittest
 eval/              retrieval quality harness
 deploy/            Dockerfile, Render blueprint, tunnel notes

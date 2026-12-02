@@ -46,7 +46,7 @@ query ── tokens ─► BM25 ───┘
 | new table or query | `store/schema.sql`, `store/sqlite.py` |
 | ranking change | `core/search.py` |
 | prompt change | `core/answer.py` |
-| UI change | `interfaces/web/static/` |
+| UI change | `web/src/` (`views/`, `components/`, `styles/`) |
 
 ## Deliberate omissions
 

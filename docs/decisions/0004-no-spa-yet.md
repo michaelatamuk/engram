@@ -1,6 +1,10 @@
 # 0004 — No single-page app for the web UI
 
-**Status:** accepted
+**Status:** superseded by [0005](0005-typescript-spa-with-a-build.md)
+
+> Kept for the record. The constraint that produced it — a single artefact
+> with no build step — still holds for `pip install`, but the GUI outgrew the
+> no-build approach. See 0005 for the decision and the reasoning.
 
 ## Context
 

@@ -5,7 +5,8 @@ actually used every day — backend and GUI.
 
 - **Status:** approved for build
 - **Slices:** 13
-- **Reviews:** self-review + independent review (see Review log)
+- **Frontend:** TypeScript + Vite + Preact + signals (ADR-0005)
+- **Reviews:** self-review + independent review + TS decision (see Review log)
 
 ## How to read this
 
@@ -26,10 +27,10 @@ A slice is done when:
 1. Every checkbox is ticked.
 2. The exit criterion is demonstrated, not asserted.
 3. Tests exist at the right level: unit for pure logic, integration for
-   wiring, `node --test` in `tests/js/` for JS helpers, and a recorded
-   keyboard-only pass for UI changes.
+   wiring, Vitest for TS helpers, and a recorded keyboard-only pass for UI
+   changes.
 4. `python -m unittest discover -s tests -t .` is green.
-5. `node --test tests/js/` is green.
+5. `npm run test` (Vitest) and `npm run typecheck` are green.
 6. `engram eval` does not regress against `eval/baseline.json`.
 7. `docs/` and `CHANGELOG.md` are updated in the same commit.
 
@@ -40,8 +41,9 @@ A slice is done when:
 2. **Measure before optimising.** No retrieval change without an eval delta.
 3. **One process, one artefact.** The server owns ingest; separate processes
    are adapters, not a second architecture.
-4. **Behaviour is modern, not the bundler.** "2026-modern" means instant,
-   keyboard-first, accessible, offline-capable — not a framework logo.
+4. **The bundler is a means, not the goal.** Vite is here because the client
+   earned it (ADR-0005), not because it is fashionable. `pip install` must
+   keep working without Node.
 5. **Every feature has a kill switch.** Four, not thirteen: rerank, memory,
    graph, PWA.
 
@@ -51,9 +53,9 @@ The plan must be buildable by one agent with:
 
 - Python 3.11+ stdlib, `numpy`, `openai`, `pyyaml`, plus the declared extras
   (`parsers`, `local`, `mcp`, `dev`).
-- Plain ES modules, HTML and CSS; **no build step**. Vendored, pinned ESM
-  (a markdown renderer, a sanitizer) is allowed and checked in.
-- Node is available for `node --test`.
+- Web client: Vite + TypeScript + Preact + signals in `web/`. `dist/` is built
+  in CI and shipped as package data, never committed (ADR-0005).
+- Node 20+ is required for the frontend build and tests, never at runtime.
 - No app-store publishing, no model training, no special hardware, no paid tier.
 - External services: any documented HTTPS API is acceptable **if** it has a
   fake transport and its live check is marked `[key]`. The earlier
@@ -64,19 +66,19 @@ The plan must be buildable by one agent with:
 
 | Slice | Title | Depends on | Effort | GUI |
 |---|---|---|---|---|
-| S0 | Foundations | — | 1–2 | |
+| S0 | Foundations | — | 2 | |
 | S1 | Evaluation harness | S0 | 2 | |
 | S2 | Retrieval v2 and index reconciliation | S1 | 3 | |
 | S3 | Capture | S0 | 2–3 | |
 | S4 | Memory: events, entities, timeline | S2 | 3 | |
 | S5 | Memory: links, revisions, contradictions | S4 | 3 | |
 | S6 | Resurfacing | S5 | 2 | |
-| S7 | GUI foundation | S0 | 3 | ● |
+| S7 | GUI foundation | S0 | 4 | ● |
 | S8 | GUI search and answer | S7, S2 | 3 | ● |
 | S9 | GUI knowledge and editor | S7, S5 | 4 | ● |
 | S10 | GUI capture and settings | S7, S3 | 2 | ● |
-| S11 | Offline, mobile, polish | S7, S8 | 2 | ● |
-| S12 | Ops and release | all | 2 | |
+| S11 | Offline, mobile, polish | S7, S8 | 3 | ● |
+| S12 | Ops and release | all | 3 | |
 
 **13 slices.** A usable product exists at the end of S8. Everything after
 that is what makes it a second brain rather than a search box.
@@ -109,9 +111,9 @@ single script reproduces CI locally.
 - [ ] **S0.4** `pyproject`: ruff and mypy config; `dev` extra gains `pytest`,
       `ruff`, `mypy`.
 - [ ] **S0.5** CI matrix: Python 3.11/3.12/3.13 on Ubuntu and Windows.
-- [ ] **S0.6** CI jobs: ruff, mypy (non-strict), Python tests, `node --test`,
-      docker build.
-- [ ] **S0.7** ADR-0005 (revised): no build step; vendored pinned ESM allowed.
+- [ ] **S0.6** CI jobs: ruff, mypy (non-strict), Python tests, `npm ci`,
+      `npm run typecheck`, `npm run test`, `npm run build`, docker build.
+- [ ] **S0.7** ADR-0005: TypeScript SPA with a build step; supersedes ADR-0004.
 - [ ] **S0.8** ADR-0006: sync is git + sha preconditions, no custom CRDT.
 - [ ] **S0.9** ADR-0007: markdown rendering and sanitising strategy.
 - [ ] **S0.10** ADR-0001 amended: migrations are allowed for non-derived
@@ -123,14 +125,17 @@ single script reproduces CI locally.
       `store/migrations/`, applied on connect, tested forward-only.
 - [ ] **S0.14** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,
       `ENGRAM_GRAPH=off`, `ENGRAM_PWA=off`, documented with defaults.
-- [ ] **S0.15** Static serving fixed: `_static` allows any path under
-      `STATIC_DIR`; MIME types for `.webmanifest`, `.json`, `.mjs`, `.svg`,
-      `.png`, `.woff2`; `package-data` uses recursive globs.
-      Verify: integration test for `GET /app/router.js`, `/manifest.webmanifest`,
-      `/icons/icon-192.png` after `pip install .`.
-- [ ] **S0.16** `tests/js/` root with one passing `node --test` file and a
-      `package.json` (`"type": "module"`) next to the static app.
+- [ ] **S0.15** Static serving fixed: `_static` serves any path under
+      `web/dist` recursively; MIME types for `.webmanifest`, `.json`, `.js`,
+      `.css`, `.svg`, `.png`, `.woff2`; `package-data` includes `dist/**`.
+      Verify: after `pip install .`, `GET /assets/<hashed>.js`,
+      `/manifest.webmanifest` and `/icons/icon-192.png` all return 200.
+- [ ] **S0.16** `web/` scaffold: `package.json` (Vite, TypeScript, Preact,
+      signals, Vitest), strict `tsconfig.json`, `vite.config.ts` with a dev
+      proxy to `:7843`, one passing Vitest test, empty app.
 - [ ] **S0.17** `engram --version` prints version and git sha.
+- [ ] **S0.18** `npm run build` emits `web/dist/`; the Python package ships it
+      as data; a test asserts the built wheel contains `dist/index.html`.
 
 ---
 
@@ -316,8 +321,9 @@ decorative glassmorphism.
 
 - [ ] **S7.0** Static design prototype (`docs/prototype/`): search, note,
       capture, digest at 1280 px and 390 px. Accepted before S7.1.
-- [ ] **S7.1** `static/` restructured into ES modules: `app.js`, `store.js`,
-      `router.js`, `api.js`, `views/*.js`, `components/*.js`.
+- [ ] **S7.1** `web/src/` scaffold: `main.tsx`, `router.ts`, `store.ts`,
+      `api/client.ts`, `views/*.tsx`, `components/*.tsx`, `styles/*.css`;
+      routes are Preact components. (Package scaffold itself is S0.16.)
 - [ ] **S7.2** Design tokens: colour, spacing, type, radius, shadow, motion —
       one file, documented in `docs/gui.md`.
 - [ ] **S7.3** Contrast-safe palette: amber `#E0A33E` is a fill/icon colour
@@ -327,10 +333,10 @@ decorative glassmorphism.
       both themes pass 4.5:1.
 - [ ] **S7.5** App shell: header (search), sidebar (routes, collections),
       main, status bar (index, model, latency).
-- [ ] **S7.6** Hash router with shareable URLs: `#/search?q=`, `#/note?path=`,
-      `#/digest`, `#/graph`, `#/settings`.
-- [ ] **S7.7** Tiny store: subscribe/dispatch, no framework, < 80 lines,
-      unit-tested with `node --test`.
+- [ ] **S7.6** Router with shareable URLs: `/search?q=`, `/note?path=`,
+      `/digest`, `/graph`, `/settings` (history API, not hash).
+- [ ] **S7.7** Store with `@preact/signals`: derived signals for results,
+      streaming text and graph selection; unit-tested with Vitest.
 - [ ] **S7.8** Command palette (Ctrl/Cmd+K): fuzzy match, search, jump to
       note, reindex, toggle theme, open settings.
 - [ ] **S7.9** Keyboard map: `/` focus, `j`/`k` move, `Enter` open, `Esc`
@@ -342,10 +348,14 @@ decorative glassmorphism.
 - [ ] **S7.12** Toasts for background operations, with undo where cheap.
 - [ ] **S7.13** Job model: `POST /api/jobs/reindex`, `GET /api/jobs/{id}`;
       used by palette and settings; single-writer lock.
-- [ ] **S7.14** Performance: automated byte-size check in CI; recorded manual
-      Lighthouse and axe runs stored in `docs/gui.md`.
-- [ ] **S7.15** `node --test` suite for router parsing, fuzzy match, query
-      parser and formatters.
+- [ ] **S7.14** Performance: Vite build report captured in CI with a gzip
+      budget (JS ≤ 150 KB gzip, CSS ≤ 20 KB); recorded manual Lighthouse and
+      axe runs stored in `docs/gui.md`.
+- [ ] **S7.15** Vitest suites for router parsing, fuzzy match, query parser
+      and formatters.
+- [ ] **S7.16** API type contract: `web/src/api/types.ts` mirrors the Python
+      routes; a Python test asserts the field names of every `/api/*`
+      response against those types, so a backend rename breaks CI.
 
 ---
 
@@ -447,9 +457,10 @@ indexed notes from the browser alone.
 **Exit criterion:** installable over HTTPS or localhost; the shell loads
 offline; ten recorded usability tasks pass.
 
-- [ ] **S11.1** Service worker behind `ENGRAM_PWA`, HTTPS or localhost only;
-      versioned cache with an upgrade path tested.
-- [ ] **S11.2** `manifest.webmanifest` with 192/512/maskable icons.
+- [ ] **S11.1** Service worker via `vite-plugin-pwa` behind `ENGRAM_PWA`,
+      HTTPS or localhost only; versioned precache with a tested upgrade path.
+- [ ] **S11.2** `manifest.webmanifest` and icons generated by the plugin
+      (192/512/maskable).
 - [ ] **S11.3** Offline **reading** of the last opened notes (IndexedDB) —
       named as reading, not search.
 - [ ] **S11.4** Offline capture queue: write while offline, flush on
@@ -487,8 +498,9 @@ restores, and a fresh clone reaches a working UI in one command.
 - [ ] **S12.5** `engram backup`: vault + `manifest.json` of SHA-256 per file;
       index excluded or copied with `Connection.backup()` after a WAL
       checkpoint. `engram restore` verifies the manifest and rebuilds.
-- [ ] **S12.6** Docker: multi-stage, non-root user, healthcheck, pinned base
-      digest.
+- [ ] **S12.6** Docker: multi-stage (`node:22` builds `web/dist`, then
+      `python:3.12-slim` installs the package), non-root user, healthcheck,
+      pinned base digests.
 - [ ] **S12.7** Release flow: tag → changelog section → wheel + image.
 - [ ] **S12.8** `docs/user-guide.md` and `docs/troubleshooting.md` (only
       failures we actually reproduced).
@@ -515,6 +527,7 @@ restores, and a fresh clone reaches a working UI in one command.
 | Service-worker staleness | stale UI after deploy | versioned cache, tested upgrade (S11.1) |
 | Graph freezes the UI | unusable on big vaults | capped static layout, kill switch (S9.7–S9.8) |
 | Over-engineering | plan never finishes | out-of-scope list, kill switches, M1 must stay usable |
+| Two toolchains | setup and CI complexity, drift between Python and TS types | one scaffold (S0.16), `scripts/check` runs both, S7.16 makes a backend rename break CI |
 
 ## Out of scope
 
@@ -540,7 +553,8 @@ restores, and a fresh clone reaches a working UI in one command.
 
 ### Pass 1 — self-review
 
-1. No JS testing story → added `node --test`, `tests/js/`, CI job (S0.16, S7.15).
+1. No JS testing story → added a JS test strategy in `tests/js/` (later
+   replaced by Vitest in `web/`; see pass 3), CI job (S0.16, S7.15).
 2. No first-run experience → S10.10.
 3. Recency duplicated decay → replaced with a performance budget.
 4. No kill switches → S0.14.
@@ -578,3 +592,20 @@ marked `[key]`, which satisfies the buildability rule.
 
 Renumbered: 12 → 13 slices; memory split into S4 (events, entities, timeline)
 and S5 (links, revisions, contradictions); resurfacing moved to S6.
+
+### Pass 3 — frontend toolchain decision
+
+The 5 000-line trigger was judged certain, not hypothetical, so the decision
+moved forward: **TypeScript from the start**.
+
+- ADR-0004 (no SPA) is superseded by **ADR-0005** (TypeScript SPA with a
+  build). The old ADR is kept with a pointer, not deleted.
+- Stack: **Vite + TypeScript + Preact + signals**. React rejected for weight,
+  Lit for JSX familiarity, JSDoc-only for ergonomics at this size.
+- `web/dist/` is built in CI and shipped inside the wheel; **never committed**.
+  `pip install` still needs no Node. Cloning and running from source needs one
+  `npm ci && npm run build`.
+- S0 gains the `web/` scaffold, the build task and typecheck in CI (S0.16,
+  S0.18). S7 is rewritten for Preact components and signals. S11 uses
+  `vite-plugin-pwa`. S12.6 becomes a multi-stage Docker build.
+- Effort: +3 sessions (S0, S7, S11, S12 revised).
