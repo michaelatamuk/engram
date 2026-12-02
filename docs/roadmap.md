@@ -132,9 +132,9 @@ single script reproduces CI locally.
 - [x] **S0.12** `docs/roadmap.md` linked from README; issue templates with
       slice labels.
 - [x] **S0.13** `scripts/check.ps1` and `scripts/check.sh`: everything CI runs.
-- [ ] **S0.14** Migrations: `meta.schema_version`, ordered statements in
+- [x] **S0.14** Migrations: `meta.schema_version`, ordered statements in
       `store/migrations/`, applied on connect, tested forward-only.
-- [ ] **S0.15** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,
+- [x] **S0.15** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,
       `ENGRAM_GRAPH=off`, `ENGRAM_PWA=off`, documented with defaults.
 - [x] **S0.16** Static serving fixed: `_static` serves any path under
       `web/dist` recursively; MIME types for `.webmanifest`, `.json`, `.js`,

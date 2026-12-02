@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")
+_MIGRATIONS_DIR = Path(__file__).with_name("migrations")
+BASELINE_VERSION = 1
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
@@ -15,7 +17,43 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
+    apply_migrations(conn)
     return conn
+
+
+def apply_migrations(
+    conn: sqlite3.Connection, migrations_dir: Path | None = None
+) -> list[int]:
+    """Apply versioned SQL files in order. Forward-only, never repeated.
+
+    The baseline schema is version 1. Files are named ``0002_something.sql``
+    and must be safe to run exactly once on an existing database.
+    """
+    directory = migrations_dir or _MIGRATIONS_DIR
+    current = int(meta_get(conn, "schema_version") or 0)
+    if current == 0:
+        meta_set(conn, "schema_version", str(BASELINE_VERSION))
+        current = BASELINE_VERSION
+
+    applied: list[int] = []
+    if not directory.is_dir():
+        conn.commit()
+        return applied
+
+    for path in sorted(directory.glob("[0-9]*.sql")):
+        try:
+            version = int(path.name.split("_", 1)[0])
+        except ValueError:
+            continue
+        if version <= current:
+            continue
+        conn.executescript(path.read_text(encoding="utf-8"))
+        meta_set(conn, "schema_version", str(version))
+        current = version
+        applied.append(version)
+
+    conn.commit()
+    return applied
 
 
 # ---------------------------------------------------------------- meta
@@ -33,8 +71,15 @@ def meta_set(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 
 def reset(conn: sqlite3.Connection) -> None:
-    for table in ("vectors", "chunks_fts", "chunks", "files", "meta"):
+    """Drop derived data only; durable tables and the schema version stay.
+
+    See ADR-0001: knowledge that is not derivable (events, revisions,
+    highlights, proposals) must survive a rebuild.
+    """
+    for table in ("vectors", "chunks_fts", "chunks", "files"):
         conn.execute(f"DELETE FROM {table}")
+    # The fingerprint describes the index that no longer exists.
+    conn.execute("DELETE FROM meta WHERE key = 'embed_model'")
     conn.commit()
 
 

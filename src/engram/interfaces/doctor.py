@@ -129,6 +129,17 @@ def run(cfg: Settings) -> list[Check]:
         )
     )
 
+    features = " ".join(
+        f"{name}={'on' if enabled else 'off'}"
+        for name, enabled in (
+            ("rerank", cfg.rerank),
+            ("memory", cfg.memory),
+            ("graph", cfg.graph),
+            ("pwa", cfg.pwa),
+        )
+    )
+    checks.append(Check("features", OK, features))
+
     return checks
 
 

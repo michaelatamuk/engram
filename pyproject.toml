@@ -26,7 +26,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-engram = ["store/*.sql", "interfaces/web/static/*"]
+engram = ["store/*.sql", "store/migrations/*", "interfaces/web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

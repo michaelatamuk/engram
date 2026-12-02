@@ -28,6 +28,12 @@ class Settings:
 
     token: str
 
+    # Kill switches (ADR-0008 territory): a feature can always be turned off.
+    rerank: bool
+    memory: bool
+    graph: bool
+    pwa: bool
+
 
 def _path(name: str, default: Path) -> Path:
     return Path(os.getenv(name) or default).expanduser().resolve()
@@ -39,6 +45,13 @@ def _int(name: str, default: int) -> int:
 
 def _str(name: str, default: str) -> str:
     return os.getenv(name) or default
+
+
+def _flag(name: str, default: bool = True) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in {"0", "off", "false", "no", "disabled"}
 
 
 def load(home: Path | None = None) -> Settings:
@@ -59,4 +72,8 @@ def load(home: Path | None = None) -> Settings:
         chunk_size=_int("ENGRAM_CHUNK_SIZE", 1200),
         chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
         token=_str("ENGRAM_TOKEN", ""),
+        rerank=_flag("ENGRAM_RERANK"),
+        memory=_flag("ENGRAM_MEMORY"),
+        graph=_flag("ENGRAM_GRAPH"),
+        pwa=_flag("ENGRAM_PWA"),
     )
