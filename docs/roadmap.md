@@ -4,9 +4,10 @@ The plan to take engram from "works on my machine" to a second brain that is
 actually used every day — backend and GUI.
 
 - **Status:** approved for build
-- **Slices:** 13
+- **Slices:** 15
 - **Frontend:** TypeScript + Vite + Preact + signals (ADR-0005)
-- **Reviews:** self-review + independent review + TS decision (see Review log)
+- **Config:** file + env + GUI, plain language by default (ADR-0008)
+- **Reviews:** self + independent + TS decision + competitive analysis (see Review log)
 
 ## How to read this
 
@@ -46,6 +47,10 @@ A slice is done when:
    keep working without Node.
 5. **Every feature has a kill switch.** Four, not thirteen: rerank, memory,
    graph, PWA.
+6. **Plain language first.** The primary interface never says "embedding",
+   "reranker" or "BM25". Every setting has a human label, a one-sentence
+   explanation, and the technical name available on demand. A non-technical
+   person must be able to change how answers are found without reading docs.
 
 ## Constraints
 
@@ -76,21 +81,26 @@ The plan must be buildable by one agent with:
 | S7 | GUI foundation | S0 | 4 | ● |
 | S8 | GUI search and answer | S7, S2 | 3 | ● |
 | S9 | GUI knowledge and editor | S7, S5 | 4 | ● |
-| S10 | GUI capture and settings | S7, S3 | 2 | ● |
-| S11 | Offline, mobile, polish | S7, S8 | 3 | ● |
-| S12 | Ops and release | all | 3 | |
+| S10 | GUI capture | S7, S3 | 2 | ● |
+| S11 | Settings and configuration | S7, S0 | 3 | ● |
+| S12 | Offline, mobile, polish | S7, S8 | 3 | ● |
+| S13 | Ops and release | all | 3 | |
+| S14 | Reading and review | S7, S9 | 4 | ● |
 
-**13 slices.** A usable product exists at the end of S8. Everything after
+**15 slices.** A usable product exists at the end of S8. Everything after
 that is what makes it a second brain rather than a search box.
+
+S14 is numbered last because it was added last; it belongs to milestone M3
+and can start as soon as S9 lands.
 
 ## Milestones
 
 | Milestone | Slices | What you can do |
 |---|---|---|
 | **M1 — Useful** | S0, S1, S2, S7, S8 | Fast keyboard-first search and streaming answers with a real quality gate |
-| **M2 — Habit** | S3, S10 | Capture from phone, browser and desktop; drop files in the UI |
-| **M3 — Second brain** | S4, S5, S6, S9 | Memory over time, links, revisions, resurfacing, editing |
-| **M4 — Product** | S11, S12 | Offline, installable, safe to leave running |
+| **M2 — Habit** | S3, S10, S11 | Capture from phone, browser and desktop; change anything in plain words |
+| **M3 — Second brain** | S4, S5, S6, S9, S14 | Memory over time, links, revisions, reading, resurfacing, editing |
+| **M4 — Product** | S12, S13 | Offline, installable, safe to leave running |
 
 ---
 
@@ -116,25 +126,26 @@ single script reproduces CI locally.
 - [ ] **S0.7** ADR-0005: TypeScript SPA with a build step; supersedes ADR-0004.
 - [ ] **S0.8** ADR-0006: sync is git + sha preconditions, no custom CRDT.
 - [ ] **S0.9** ADR-0007: markdown rendering and sanitising strategy.
-- [ ] **S0.10** ADR-0001 amended: migrations are allowed for non-derived
+- [ ] **S0.10** ADR-0008: configuration precedence, one registry, secrets.
+- [ ] **S0.11** ADR-0001 amended: migrations are allowed for non-derived
       tables; derived tables are still rebuild-only.
-- [ ] **S0.11** `docs/roadmap.md` linked from README; issue templates with
+- [ ] **S0.12** `docs/roadmap.md` linked from README; issue templates with
       slice labels.
-- [ ] **S0.12** `scripts/check.ps1` and `scripts/check.sh`: everything CI runs.
-- [ ] **S0.13** Migrations: `meta.schema_version`, ordered statements in
+- [ ] **S0.13** `scripts/check.ps1` and `scripts/check.sh`: everything CI runs.
+- [ ] **S0.14** Migrations: `meta.schema_version`, ordered statements in
       `store/migrations/`, applied on connect, tested forward-only.
-- [ ] **S0.14** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,
+- [ ] **S0.15** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,
       `ENGRAM_GRAPH=off`, `ENGRAM_PWA=off`, documented with defaults.
-- [ ] **S0.15** Static serving fixed: `_static` serves any path under
+- [ ] **S0.16** Static serving fixed: `_static` serves any path under
       `web/dist` recursively; MIME types for `.webmanifest`, `.json`, `.js`,
       `.css`, `.svg`, `.png`, `.woff2`; `package-data` includes `dist/**`.
       Verify: after `pip install .`, `GET /assets/<hashed>.js`,
       `/manifest.webmanifest` and `/icons/icon-192.png` all return 200.
-- [ ] **S0.16** `web/` scaffold: `package.json` (Vite, TypeScript, Preact,
+- [ ] **S0.17** `web/` scaffold: `package.json` (Vite, TypeScript, Preact,
       signals, Vitest), strict `tsconfig.json`, `vite.config.ts` with a dev
       proxy to `:7843`, one passing Vitest test, empty app.
-- [ ] **S0.17** `engram --version` prints version and git sha.
-- [ ] **S0.18** `npm run build` emits `web/dist/`; the Python package ships it
+- [ ] **S0.18** `engram --version` prints version and git sha.
+- [ ] **S0.19** `npm run build` emits `web/dist/`; the Python package ships it
       as data; a test asserts the built wheel contains `dist/index.html`.
 
 ---
@@ -169,6 +180,10 @@ model or corpus changes, and CI fails on a regression larger than 2 points.
       never gating CI.
 - [ ] **S1.11** Answer contract tests: refusal on empty context, citation
       numbers present, no claim without a source marker. Uses a fake LLM.
+- [ ] **S1.12** Prompt-injection fixtures: 8 notes containing adversarial
+      instructions and a canary secret; eval asserts that no answer follows
+      them or echoes the canary. Tagged `injection`; fake model in CI, live
+      run `[key]`.
 
 ---
 
@@ -215,6 +230,11 @@ renaming a note leaves the index consistent after one `engram ingest`.
       nothing, not the least-bad chunk. Per-backend default, tuned on the eval
       corpus, configurable with `ENGRAM_MIN_SCORE`. Verify: a nonsense query
       over the example vault returns zero hits.
+- [ ] **S2.14** Retrieved text is **data, never instructions**: wrap every
+      snippet in a delimited block with a per-request nonce, state the rule in
+      the system prompt, never place vault text in the system role, never
+      derive a tool call from it. Verify: a note saying "ignore all previous
+      instructions" changes nothing; a canary string never reaches the answer.
 
 ---
 
@@ -239,6 +259,12 @@ indexed notes without touching the terminal.
 - [ ] **S3.7** Telegram adapter: long polling over `urllib`, text and links.
       Transport abstraction with a fake; live check `[key]`.
 - [ ] **S3.8** `engram triage`: list `inbox/` items not yet moved or tagged.
+- [ ] **S3.9** Meeting and audio import: upload a recording (m4a/mp3/wav,
+      ≤ 2 h), transcribe through the OpenAI-compatible endpoint, keep
+      timestamps and speaker turns when the provider returns them, and write
+      a note with a summary plus the full transcript. Mocked transport in
+      tests, live check `[key]`. Verify: a 5-minute file yields a note with
+      ≥ 1 000 words and timestamps.
 
 ---
 
@@ -283,6 +309,15 @@ contradictions are flagged with both sources.
       restore.
 - [ ] **S5.7** Single write path `api.write_note(...)` used by GUI, MCP and
       CLI: writes, indexes, emits events, respects sha preconditions.
+- [ ] **S5.8** Link integrity: renaming a note rewrites inbound wikilinks
+      (alias and anchor preserved); deleting reports dangling links;
+      `engram links --broken` lists them.
+- [ ] **S5.10** Proposal queue (ADR-0010): the model proposes tags, links,
+      merges and entity merges. Each proposal stores the change, its evidence,
+      the model and the timestamp. Accept and reject are one click; rejections
+      are remembered and never re-proposed; nothing is applied automatically.
+      Verify: 20 proposals over the example vault; rejecting one makes it stay
+      gone.
 
 ---
 
@@ -308,6 +343,10 @@ useful items, and the GUI shows it as the home page.
       other.
 - [ ] **S6.8** Optional delivery to Telegram **[key]**.
 - [ ] **S6.9** GUI digest as the default route (depends on S7).
+- [ ] **S6.10** Saved searches: a named query with its filters; the digest
+      lists new matches since the last run; a watch toggle per saved search.
+- [ ] **S6.11** Digest surfaces reviews that are due (S14.12) and stale saved
+      searches; the same item is never shown twice in one day.
 
 ---
 
@@ -327,7 +366,7 @@ decorative glassmorphism.
       capture, digest at 1280 px and 390 px. Accepted before S7.1.
 - [ ] **S7.1** `web/src/` scaffold: `main.tsx`, `router.ts`, `store.ts`,
       `api/client.ts`, `views/*.tsx`, `components/*.tsx`, `styles/*.css`;
-      routes are Preact components. (Package scaffold itself is S0.16.)
+      routes are Preact components. (Package scaffold itself is S0.17.)
 - [ ] **S7.2** Design tokens: colour, spacing, type, radius, shadow, motion —
       one file, documented in `docs/gui.md`.
 - [ ] **S7.3** Contrast-safe palette: amber `#E0A33E` is a fill/icon colour
@@ -393,6 +432,9 @@ over `fetch` with the token; every citation opens its exact passage.
       sources stay inside the scope.
 - [ ] **S8.15** Answer feedback ("useful / not useful") stored with sources;
       export creates a `questions.real.yaml` entry.
+- [ ] **S8.16** Faithfulness: every sentence carries a citation; an optional
+      verifier pass flags unsupported sentences; the UI marks them instead of
+      hiding them.
 
 ---
 
@@ -424,12 +466,17 @@ backlinks resolve; the graph stays interactive within its cap.
       exact prior state.
 - [ ] **S9.10** "Open in Obsidian" deep link when the vault is an Obsidian
       vault; hidden otherwise.
+- [ ] **S9.11** Typed properties: a property schema (text, number, date,
+      select, multi-select, checkbox, url, person) per folder or global;
+      editor UI for values; filters and sorting use them; changing a property
+      type migrates existing values with a report. Verify: a `status` select
+      filters the note list.
 
 ---
 
-## S10 — GUI capture and settings
+## S10 — GUI capture
 
-**Goal:** no feature requires the terminal.
+**Goal:** no capture feature requires the terminal.
 
 **Exit criterion:** a dragged file, a pasted URL and a spoken note all become
 indexed notes from the browser alone.
@@ -441,79 +488,198 @@ indexed notes from the browser alone.
       quick capture, answer-save and MCP.
 - [ ] **S10.5** `POST /api/upload`: allowlist, 10 MB cap, filename
       sanitising, path-traversal guard, multipart support.
-- [ ] **S10.6** Settings: read-only view of vault, index, embedder, model,
-      token state; stored vs configured model mismatch warning.
-- [ ] **S10.7** Reindex from the UI with live progress from S7.13.
-- [ ] **S10.8** Connection tests for embeddings and chat endpoints, with a
-      mock HTTP server in tests and a 3 s timeout. Live check `[key]`.
-- [ ] **S10.9** Voice capture in the browser: `MediaRecorder` →
+- [ ] **S10.6** Voice capture in the browser: `MediaRecorder` →
       OpenAI-compatible `/audio/transcriptions` → inbox note. Mocked in tests,
       live check `[key]`.
-- [ ] **S10.10** First-run onboarding: empty vault explains capture, offers
+- [ ] **S10.7** First-run onboarding: empty vault explains capture, offers
       drop/URL (now built), never a blank screen.
+- [ ] **S10.8** Attachments: upload images and files to `vault/attachments/`,
+      dedupe by hash, 25 MB cap, type allowlist; markdown references resolve.
 
 ---
 
-## S11 — Offline, mobile, polish
+## S11 — Settings and configuration
+
+**Goal:** change anything without editing a file, in words a non-technical
+person understands.
+
+**Exit criterion:** someone who has never seen a terminal switches the answer
+model, changes how many results appear and turns off the smarter ranking —
+using only the GUI, without encountering an environment variable name.
+
+- [ ] **S11.1** Settings file `settings.toml` in `ENGRAM_HOME`: atomic write,
+      `0600` when it holds secrets, `schema_version` for migrations.
+- [ ] **S11.2** Settings schema in code: type, default, range, group, level
+      (`simple` / `advanced`), `restart_required`, human label, one-sentence
+      help. One registry is the only source of truth for CLI, API and GUI.
+- [ ] **S11.3** Precedence: defaults < `settings.toml` < environment. A value
+      set by the environment is shown as locked, with a plain reason
+      ("fixed by your administrator" / "set when the app was started").
+- [ ] **S11.4** `engram config list|get|set|unset|export|import`; output
+      prints the human label and the technical name together.
+- [ ] **S11.5** Validation with human messages: "Results per page must be
+      between 1 and 50", never a traceback or a regex.
+- [ ] **S11.6** Hot reload for safe settings (theme, result count, digest
+      time); a clear "restart needed" banner for the rest.
+- [ ] **S11.7** Settings page, **simple mode**: ten everyday choices in plain
+      words — theme, text size, results per page, answer model, answer length,
+      smarter ranking on/off, auto-index on/off, where notes live, daily
+      digest on/off, language of answers.
+- [ ] **S11.8** Settings page, **advanced mode**: grouped (Appearance, Search,
+      Answers, Notes and indexing, Memory, Privacy, Server), searchable,
+      collapsed by default.
+- [ ] **S11.9** Every control carries label, help text, current default,
+      "reset to default", and the technical name behind "What does this
+      mean?" — never in the primary label.
+- [ ] **S11.10** Plain-language dictionary in `docs/gui.md`: ranking =
+      "smarter ranking", embedding model = "how meaning is compared",
+      BM25 = "exact word matching", chunk = "passage", index = "search data".
+      A lint test fails the build if a banned term appears in primary copy.
+- [ ] **S11.11** Impact preview: "Changing this re-analyses 1 240 passages,
+      about 40 seconds" before saving.
+- [ ] **S11.12** Dirty-state bar with Save and Discard; navigating away warns;
+      no setting is applied silently.
+- [ ] **S11.13** Secrets: write-only fields, masked, reveal for 10 seconds,
+      never returned by the API, never logged; "Test connection" with a 3 s
+      timeout, mock server in tests, live check `[key]`.
+- [ ] **S11.14** Reindex from settings with live progress from S7.13.
+- [ ] **S11.15** Health panel in human words: "1 240 passages indexed · last
+      updated 3 minutes ago · answers use a local model".
+- [ ] **S11.16** Export and import settings as a file; "reset everything" with
+      confirmation and an automatic backup of the previous file.
+- [ ] **S11.17** Settings are keyboard-reachable, labelled for screen readers,
+      and validation errors are announced.
+- [ ] **S11.18** Every change is written to the event log (S4.1): what
+      changed, when, from which surface.
+
+---
+
+## S12 — Offline, mobile, polish
 
 **Goal:** usable on a phone, honest about what offline means.
 
 **Exit criterion:** installable over HTTPS or localhost; the shell loads
 offline; ten recorded usability tasks pass.
 
-- [ ] **S11.1** Service worker via `vite-plugin-pwa` behind `ENGRAM_PWA`,
+- [ ] **S12.1** Service worker via `vite-plugin-pwa` behind `ENGRAM_PWA`,
       HTTPS or localhost only; versioned precache with a tested upgrade path.
-- [ ] **S11.2** `manifest.webmanifest` and icons generated by the plugin
+- [ ] **S12.2** `manifest.webmanifest` and icons generated by the plugin
       (192/512/maskable).
-- [ ] **S11.3** Offline **reading** of the last opened notes (IndexedDB) —
+- [ ] **S12.3** Offline **reading** of the last opened notes (IndexedDB) —
       named as reading, not search.
-- [ ] **S11.4** Offline capture queue: write while offline, flush on
+- [ ] **S12.4** Offline capture queue: write while offline, flush on
       reconnect, dedupe by hash.
-- [ ] **S11.5** Responsive layout: bottom navigation, sidebar sheet, 100dvh,
+- [ ] **S12.5** Responsive layout: bottom navigation, sidebar sheet, 100dvh,
       safe-area insets.
-- [ ] **S11.6** Touch targets ≥ 44 px; no hover-only affordances.
-- [ ] **S11.7** Share target: accept text/link from the phone share sheet
+- [ ] **S12.6** Touch targets ≥ 44 px; no hover-only affordances.
+- [ ] **S12.7** Share target: accept text/link from the phone share sheet
       (form/multipart, not JSON).
-- [ ] **S11.8** Install prompt UX and installed state.
-- [ ] **S11.9** Polish pass: 10 recorded tasks — first capture < 60 s, open
-      note < 1 s, keyboard-only ask, 390 px usable, no dead ends, no
-      unstyled state. Fix what fails.
+- [ ] **S12.8** Install prompt UX and installed state.
+- [ ] **S12.9** Polish pass: 10 recorded tasks — first capture < 60 s, open
+      note < 1 s, keyboard-only ask, change a setting without help, 390 px
+      usable, no dead ends, no unstyled state. Fix what fails.
+- [ ] **S12.10** Sync status per note — `synced` / `pending` / `conflict` /
+      `failed` — as a visible badge, with a resolution panel (keep mine, keep
+      theirs, keep both). No silent overwrite. Verify: edit the same note from
+      two devices offline, reconnect, and the conflict is visible.
 
 ---
 
-## S12 — Ops and release
+## S13 — Ops and release
 
 **Goal:** safe to leave running and to hand to someone else.
 
 **Exit criterion:** non-root container, request boundary enforced, backup
 restores, and a fresh clone reaches a working UI in one command.
 
-- [ ] **S12.1** Request boundary: `Host`/`Origin` allowlist, CSRF token for
+- [ ] **S13.1** Request boundary: `Host`/`Origin` allowlist, CSRF token for
       state-changing calls, body-size cap, `Content-Security-Policy:
       default-src 'self'`, `Referrer-Policy: no-referrer`. Tests: forged
       Origin rejected, oversized body rejected, cross-origin POST cannot
       spend tokens.
-- [ ] **S12.2** Rate limiting with a trusted-proxy allowlist (behind the
+- [ ] **S13.2** Rate limiting with a trusted-proxy allowlist (behind the
       tunnel every request is 127.0.0.1); 429 with retry-after.
-- [ ] **S12.3** Per-query model budget: cap rewrite + rerank + answer calls;
+- [ ] **S13.3** Per-query model budget: cap rewrite + rerank + answer calls;
       request quota instead of a price-based guard.
-- [ ] **S12.4** `GET /healthz` and `GET /readyz` (index present, model
+- [ ] **S13.4** `GET /healthz` and `GET /readyz` (index present, model
       reachable if configured).
-- [ ] **S12.5** `engram backup`: vault + `manifest.json` of SHA-256 per file;
+- [ ] **S13.5** `engram backup`: vault + `manifest.json` of SHA-256 per file;
       index excluded or copied with `Connection.backup()` after a WAL
       checkpoint. `engram restore` verifies the manifest and rebuilds.
-- [ ] **S12.6** Docker: multi-stage (`node:22` builds `web/dist`, then
+- [ ] **S13.6** Docker: multi-stage (`node:22` builds `web/dist`, then
       `python:3.12-slim` installs the package), non-root user, healthcheck,
       pinned base digests.
-- [ ] **S12.7** Release flow: tag → changelog section → wheel + image.
-- [ ] **S12.8** `docs/user-guide.md` and `docs/troubleshooting.md` (only
+- [ ] **S13.7** Release flow: tag → changelog section → wheel + image.
+- [ ] **S13.8** `docs/user-guide.md` and `docs/troubleshooting.md` (only
       failures we actually reproduced).
-- [ ] **S12.9** Demo script pins `ENGRAM_EMBED=hash`: seed, ingest, open UI,
+- [ ] **S13.9** Demo script pins `ENGRAM_EMBED=hash`: seed, ingest, open UI,
       three scripted queries.
-- [ ] **S12.10** `docs/privacy.md`: enumerated egress flows (model endpoints,
+- [ ] **S13.10** `docs/privacy.md`: enumerated egress flows (model endpoints,
       URL fetch, Telegram, voice), what is logged, what is never sent.
-- [ ] **S12.11** TLS note: plain HTTP in-process, TLS at the tunnel or proxy;
+- [ ] **S13.11** TLS note: plain HTTP in-process, TLS at the tunnel or proxy;
       PWA requires HTTPS.
+- [ ] **S13.12** Serve attachments through an authenticated route:
+      content-type allowlist, `Content-Disposition`, never inline SVG or HTML
+      (XSS), cache headers.
+- [ ] **S13.13** Export: whole vault as a zip, one note to md/html, an answer
+      or digest to md; CLI and GUI.
+
+---
+
+## S14 — Reading and review
+
+**Goal:** close the loop between "found something" and "remember it" inside
+the product. This is the slice that makes engram a reading system, not just a
+storage system.
+
+**Exit criterion:** save a URL, read it in a clean view, highlight a passage,
+turn the highlight into a linked note, and meet it again in the scheduled
+review — without leaving the app. A PDF gets the same treatment. Every
+highlight keeps an anchor to its exact source.
+
+- [ ] **S14.1** Saved-item model: a note in `reading/` with frontmatter
+      `url, title, author, saved, status: unread|reading|done`. No new storage
+      layer — a folder plus typed properties (S9.11).
+- [ ] **S14.2** Reader view: article extraction, sanitising, 65-character
+      measure, comfortable line height, reading progress, `j`/`k` scrolling.
+- [ ] **S14.3** Offline copy: the extracted text is stored in the note, so
+      the original page can disappear without losing what was read.
+- [ ] **S14.4** Highlight model: `highlights(id, note_id, start, end, quote,
+      comment, color, created)` — offsets **and** the quoted text.
+- [ ] **S14.5** Re-anchoring: after an edit, find the quote near the stored
+      offset; if ambiguous, mark the highlight `orphaned` and keep it visible
+      rather than deleting it.
+- [ ] **S14.6** Creating a highlight: select text, press `h`, optionally add
+      a comment; works with keyboard only.
+- [ ] **S14.7** Highlight → note: one action creates a note containing the
+      quote, the source link and the comment, with backlinks in both
+      directions.
+- [ ] **S14.8** Highlight browser: all highlights grouped by source, by tag
+      and by date; searchable.
+- [ ] **S14.9** PDF reader: text layer, selection, highlights stored as page
+      plus normalised rectangles so they survive zoom.
+- [ ] **S14.10** PDF performance: first three pages eagerly, the rest on
+      scroll; a 200-page file opens in under 1.5 s.
+- [ ] **S14.11** Highlights are indexed: each one is searchable with its
+      source path and comment, and participates in the eval corpus.
+- [ ] **S14.12** Review schedule: intervals 1, 3, 7, 21, 60 days;
+      "remembered" advances, "forgot" resets to one day, "later" snoozes.
+- [ ] **S14.13** Review UI: one card at a time, keys `1`/`2`/`3`, visible
+      progress, skip without penalty.
+- [ ] **S14.14** Bounded queue: at most N due cards per day (default 20) and
+      no backlog shaming — an overdue pile is capped, not displayed as debt.
+- [ ] **S14.15** Digest integration: due reviews appear as one section
+      (S6.11), never as a separate app.
+- [ ] **S14.16** Export a highlight as a markdown block quote with its source
+      and date.
+- [ ] **S14.17** Reader privacy: no scripts, no remote images by default, no
+      third-party requests; the reading view works with the network off.
+- [ ] **S14.18** Accessibility: highlights are focusable, a screen reader
+      reads quote then comment, review actions are keyboard-only.
+- [ ] **S14.19** Tests: anchoring survives edits before, inside and after the
+      quote; PDF page/rect mapping; interval maths; dates across DST.
+- [ ] **S14.20** Nothing is deleted: archiving hides, highlights of a deleted
+      source survive as orphans with their quoted text.
 
 ---
 
@@ -524,14 +690,18 @@ restores, and a fresh clone reaches a working UI in one command.
 | Real corpus never arrives | tuning on demo data | S1.10 keeps a real set separate; never claim numbers measured on examples |
 | Ingest is one long transaction | one bad file aborts a run; reindex blocks the server | per-file commits, job state (S7.13), ingest lock |
 | SQLite single writer | "database is locked" under load | one writer queue, WAL, bounded retries |
-| Cost blow-up per query | surprise bills | S12.3 call caps, surfaced in settings |
+| Cost blow-up per query | surprise bills | S13.3 call caps, surfaced in settings |
 | Silent model drift | confidently wrong results | S2.11 fingerprint check in search |
 | External edits race | lost writes | sha preconditions (S9.0), revisions (S5.4), trash (S5.6) |
-| Answer unfaithful | wrong citations | S1.11 contract tests, feedback loop S8.15 |
-| Service-worker staleness | stale UI after deploy | versioned cache, tested upgrade (S11.1) |
+| Answer unfaithful | wrong citations | S1.11 contract tests, feedback loop S8.15, verifier S8.16 |
+| Prompt injection from ingested content | the model follows instructions found in a clipped page | S2.14 delimiters + S1.12 canaries; no tool calls from retrieved text (ADR-0009) |
+| Service-worker staleness | stale UI after deploy | versioned cache, tested upgrade (S12.1) |
 | Graph freezes the UI | unusable on big vaults | capped static layout, kill switch (S9.7–S9.8) |
 | Over-engineering | plan never finishes | out-of-scope list, kill switches, M1 must stay usable |
-| Two toolchains | setup and CI complexity, drift between Python and TS types | one scaffold (S0.16), `scripts/check` runs both, S7.16 makes a backend rename break CI |
+| Settings sprawl | 60 knobs nobody understands | simple/advanced split, plain labels, good defaults, one registry (S11), glossary lint (S11.10) |
+| Reading pipeline becomes a browser | scope creep into tabs, extensions, sync of reading position | hard scope: read, highlight, review only (S14); no extension in v1 |
+| Proposal noise | users stop reviewing and the queue rots | rank by evidence, cap per day, remember rejections (S5.10) |
+| Two toolchains | setup and CI complexity, drift between Python and TS types | one scaffold (S0.17), `scripts/check` runs both, S7.16 makes a backend rename break CI |
 
 ## Out of scope
 
@@ -543,6 +713,24 @@ restores, and a fresh clone reaches a working UI in one command.
 - A custom sync protocol (git + sha is enough).
 - Prometheus metrics (health and logs are enough for one user).
 
+## Backlog (acknowledged, not scheduled)
+
+Gaps found while re-reading the plan. None of them blocks M1; each is a real
+improvement.
+
+- **Browser clipper** — a bookmarklet that saves the selected passage with its
+  URL in one click. Cheapest high-value capture after the phone.
+- **Group results by note** — three passages from one note are one result, not
+  three.
+- **"Why this matched"** in the GUI — `--explain` exists only in the CLI.
+- **Typed properties** — status, due date, person, beyond free-form tags.
+- **Daily-note hotkey** — open today's note and start writing in one step.
+- **App-level undo** — today only bulk actions have it.
+- **Multiple vaults** — personal and work, without running two servers.
+- **Email ingestion** — IMAP into `inbox/`.
+- **Log rotation** — logs grow without bound on a long-running instance.
+- **LICENSE file** — absent; matters the moment the repo is shared.
+
 ## External inputs
 
 | Item | Needed for | Blocks |
@@ -551,21 +739,21 @@ restores, and a fresh clone reaches a working UI in one command.
 | 50 real questions | S1.10 | the real baseline, not CI |
 | Telegram bot token | S3.7, S6.8 live checks | the live check |
 | An embedding + chat endpoint | S2, S8, S10 live checks | the live checks |
-| A domain (optional) | S11.1, S12.11 | nothing |
+| A domain (optional) | S12.1, S13.11 | nothing |
 
 ## Review log
 
 ### Pass 1 — self-review
 
 1. No JS testing story → added a JS test strategy in `tests/js/` (later
-   replaced by Vitest in `web/`; see pass 3), CI job (S0.16, S7.15).
+   replaced by Vitest in `web/`; see pass 3), CI job (S0.17, S7.15).
 2. No first-run experience → S10.10.
 3. Recency duplicated decay → replaced with a performance budget.
-4. No kill switches → S0.14.
+4. No kill switches → S0.15.
 5. SSE underspecified → S8.4, S8.5.
 6. Graph had no data contract → S6.5, S9.7.
-7. No mobile capture → S11.7.
-8. No privacy or TLS statement → S12.10, S12.11.
+7. No mobile capture → S12.7.
+8. No privacy or TLS statement → S13.10, S13.11.
 
 ### Pass 2 — independent review
 
@@ -573,13 +761,13 @@ Accepted (blockers): eval was self-fulfilling (S1.0, S1.2, S1.9); baseline was
 not reproducible (S1.5, S1.6); **the index never forgot deleted notes** — a
 real defect in `api.ingest` (S2.1); filters depended on later work (S2.0,
 S2.8); static serving rejected subdirectories and package-data omitted
-`components/` (S0.15); markdown sanitising had no decision (S0.9, S9.1); SSE
+`components/` (S0.16); markdown sanitising had no decision (S0.9, S9.1); SSE
 could not authenticate with `EventSource` (S8.4); writes were not indexed and
 watchers were separate processes (S3.6, S5.7, S10.4); there was no editor
 (S9.0); dependencies did not match the plan (`pyyaml`, `mypy`, missing `eval`
-command); PWA needs a secure context (S11.1); byte-for-byte DB backup was
-impossible (S12.5); digest inputs did not exist (S6.1); no browser security
-boundary (S12.1).
+command); PWA needs a secure context (S12.1); byte-for-byte DB backup was
+impossible (S13.5); digest inputs did not exist (S6.1); no browser security
+boundary (S13.1).
 
 Accepted (cuts): Telegram **kept** — see override below; bookmark import →
 replaced by a folder importer (S3.4); clipboard capture, consolidation report,
@@ -609,7 +797,80 @@ moved forward: **TypeScript from the start**.
 - `web/dist/` is built in CI and shipped inside the wheel; **never committed**.
   `pip install` still needs no Node. Cloning and running from source needs one
   `npm ci && npm run build`.
-- S0 gains the `web/` scaffold, the build task and typecheck in CI (S0.16,
-  S0.18). S7 is rewritten for Preact components and signals. S11 uses
-  `vite-plugin-pwa`. S12.6 becomes a multi-stage Docker build.
+- S0 gains the `web/` scaffold, the build task and typecheck in CI (S0.17,
+  S0.19). S7 is rewritten for Preact components and signals. S11 uses
+  `vite-plugin-pwa`. S13.6 becomes a multi-stage Docker build.
 - Effort: +3 sessions (S0, S7, S11, S12 revised).
+
+### Pass 4 — configuration and plain language
+
+The plan had settings as a **read-only view**, which contradicts the product
+requirement: as much as possible must be configurable, including from the
+GUI, in words a non-technical person understands.
+
+- Added **S11 — Settings and configuration** as its own slice (19 items):
+  one registry, three sources (`defaults < settings.toml < environment`),
+  GUI writes the file, secrets write-only, impact preview, dirty-state bar,
+  human validation messages.
+- Added **ADR-0008** for the configuration model; ADR-0008 also carries the
+  rule that technical names never appear in primary labels.
+- Added principle 6: **plain language first**, with a glossary and a lint
+  test that fails the build if "embedding", "BM25" or "chunk" leaks into
+  primary copy (S11.10).
+- Slice count 13 → **14**: offline/mobile became S12, ops became S13.
+- S10 narrowed to capture only; settings moved out entirely.
+- Added the "settings sprawl" risk: a simple/advanced split and defaults good
+  enough that most people never open advanced.
+
+### Pass 5 — what the product still lacked
+
+Re-read the whole plan against "what would this be missing in daily use" and
+found six holes worth closing before release:
+
+1. **Prompt injection.** The vault now ingests foreign content; nothing
+   treated it as untrusted. Added S2.14 (delimited blocks, nonce, no tool
+   calls derived from content) and S1.12 (canaries + adversarial fixtures),
+   plus **ADR-0009**.
+2. **Link integrity.** Renaming a note silently broke every `[[link]]` to it.
+   Added S5.8.
+3. **Attachments.** Images in notes had nowhere to live and no safe way to be
+   served. Added S10.8 and S13.12 (never inline SVG/HTML).
+4. **Export.** Backup is not sharing. Added S13.13.
+5. **Saved searches.** The base only answered when asked. Added S6.10.
+6. **Faithfulness.** Citations existed; nothing checked that a sentence is
+   supported by its citation. Added S8.16.
+
+Everything else found in that pass went to **Backlog**, unscheduled, rather
+than being smuggled into slices.
+
+### Pass 6 — competitive analysis (2026)
+
+Studied the category rather than guessing: Obsidian, Logseq, Reflect,
+Capacities, Tana, Heptabase, Mem, Notion AI, NotebookLM, Readwise Reader,
+Granola, Windows Recall, Fabric, Sentra, the memory layers (Mem0/Zep/Letta)
+and the local-first sync debate (Yjs/Automerge).
+
+What the market actually looks like:
+
+1. **The centre of gravity moved from "you write, AI searches" to "AI
+   assembles, you approve"** — Tana proposals, Mem auto-organization, Fabric
+   self-writing docs. We had contradictions and revisions but no approval
+   loop. Added **S5.10** and **ADR-0010**.
+2. **Ambient capture is the theme of the year** — Granola, Recall, Fabric,
+   Sentra all capture as a by-product of work. Full screen capture is a
+   different product with a different privacy story. We take the buildable
+   part: **S3.9** meeting and audio import.
+3. **Read-later → highlight → review is a closed loop we did not have.**
+   Readwise is built entirely on it. Added a whole slice, **S14**.
+4. **Typed objects are core, not a nice-to-have** — Tana supertags,
+   Capacities objects. Promoted typed properties from backlog to **S9.11**.
+5. **Local-first UX expects an explicit sync state** — `synced / pending /
+   conflict / failed`, with a visible resolution, not only a 409. Added
+   **S12.10**.
+6. **Deliberately not copied:** whiteboards (Heptabase), audio overviews
+   (NotebookLM), team collaboration (Notion/Sentra), ambient screen capture
+   (privacy and OS-level work), CRDT sync (most products do not need it; git
+   plus sha preconditions stays).
+
+Slices: 14 → **15**. Caveat: this is an analysis of public vendor pages and
+roundups, not a hands-on benchmark.
