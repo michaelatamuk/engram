@@ -113,8 +113,12 @@ python eval/run.py                              # top-5 hit rate
 
 Tests answer "did we break it"; `eval/` answers "did it get better".
 
-## Next
+## Roadmap
 
-- A reranker over the top-40 once recall is good and ranking is the limit.
-- pgvector instead of brute force past ~50k chunks.
-- A Telegram bot for capturing notes on the go.
+`docs/roadmap.md` — 13 slices, 146 checkboxes: from index correctness and a
+real evaluation gate, through capture, memory and the GUI, to offline use and
+release.
+
+Milestone **M1** (S0, S1, S2, S7, S8) is the point where this becomes an app
+you can actually use; everything after it is what makes it a second brain
+rather than a search box.
