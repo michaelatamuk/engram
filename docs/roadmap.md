@@ -112,31 +112,31 @@ and can start as soon as S9 lands.
 Windows and Linux; CI is green on three Python versions and two OSes; a
 single script reproduces CI locally.
 
-- [ ] **S0.1** `engram doctor`: python version, vault writability, index path,
+- [x] **S0.1** `engram doctor`: python version, vault writability, index path,
       embedder reachability, stored vs configured model, token and model state.
-- [ ] **S0.2** Structured logging: `--verbose`, logs to stderr, no `print()`
+- [x] **S0.2** Structured logging: `--verbose`, logs to stderr, no `print()`
       in library code.
-- [ ] **S0.3** `core/errors.py`: `ConfigError`, `ModelUnavailable`,
+- [x] **S0.3** `core/errors.py`: `ConfigError`, `ModelUnavailable`,
       `IndexStale`, `VaultMissing`, `Conflict` — one user-facing sentence each.
-- [ ] **S0.4** `pyproject`: ruff and mypy config; `dev` extra gains `pytest`,
+- [x] **S0.4** `pyproject`: ruff and mypy config; `dev` extra gains `pytest`,
       `ruff`, `mypy`.
 - [ ] **S0.5** CI matrix: Python 3.11/3.12/3.13 on Ubuntu and Windows.
 - [ ] **S0.6** CI jobs: ruff, mypy (non-strict), Python tests, `npm ci`,
       `npm run typecheck`, `npm run test`, `npm run build`, docker build.
-- [ ] **S0.7** ADR-0005: TypeScript SPA with a build step; supersedes ADR-0004.
+- [x] **S0.7** ADR-0005: TypeScript SPA with a build step; supersedes ADR-0004.
 - [ ] **S0.8** ADR-0006: sync is git + sha preconditions, no custom CRDT.
 - [ ] **S0.9** ADR-0007: markdown rendering and sanitising strategy.
-- [ ] **S0.10** ADR-0008: configuration precedence, one registry, secrets.
+- [x] **S0.10** ADR-0008: configuration precedence, one registry, secrets.
 - [ ] **S0.11** ADR-0001 amended: migrations are allowed for non-derived
       tables; derived tables are still rebuild-only.
-- [ ] **S0.12** `docs/roadmap.md` linked from README; issue templates with
+- [x] **S0.12** `docs/roadmap.md` linked from README; issue templates with
       slice labels.
 - [ ] **S0.13** `scripts/check.ps1` and `scripts/check.sh`: everything CI runs.
 - [ ] **S0.14** Migrations: `meta.schema_version`, ordered statements in
       `store/migrations/`, applied on connect, tested forward-only.
 - [ ] **S0.15** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,
       `ENGRAM_GRAPH=off`, `ENGRAM_PWA=off`, documented with defaults.
-- [ ] **S0.16** Static serving fixed: `_static` serves any path under
+- [x] **S0.16** Static serving fixed: `_static` serves any path under
       `web/dist` recursively; MIME types for `.webmanifest`, `.json`, `.js`,
       `.css`, `.svg`, `.png`, `.woff2`; `package-data` includes `dist/**`.
       Verify: after `pip install .`, `GET /assets/<hashed>.js`,
@@ -144,7 +144,7 @@ single script reproduces CI locally.
 - [ ] **S0.17** `web/` scaffold: `package.json` (Vite, TypeScript, Preact,
       signals, Vitest), strict `tsconfig.json`, `vite.config.ts` with a dev
       proxy to `:7843`, one passing Vitest test, empty app.
-- [ ] **S0.18** `engram --version` prints version and git sha.
+- [x] **S0.18** `engram --version` prints version and git sha.
 - [ ] **S0.19** `npm run build` emits `web/dist/`; the Python package ships it
       as data; a test asserts the built wheel contains `dist/index.html`.
 

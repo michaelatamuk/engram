@@ -7,6 +7,7 @@ import urllib.error
 import urllib.request
 
 from ..config import Settings
+from ..core.errors import ModelUnavailable
 
 
 def chat(system: str, user: str, cfg: Settings) -> str:
@@ -26,7 +27,7 @@ def chat(system: str, user: str, cfg: Settings) -> str:
             ],
         )
     except Exception as exc:  # connection refused, auth, missing model
-        raise RuntimeError(
+        raise ModelUnavailable(
             f"LLM call failed against {cfg.llm_base_url} (model {cfg.llm_model}): {exc}. "
             "Is the endpoint running? Set ENGRAM_LLM_BASE_URL / ENGRAM_LLM_MODEL, "
             "or use `engram find`."
@@ -59,7 +60,7 @@ def _urllib_chat(cfg: Settings, system: str, user: str) -> str:
         with urllib.request.urlopen(request, timeout=180) as response:
             data = json.load(response)
     except urllib.error.URLError as exc:
-        raise RuntimeError(
+        raise ModelUnavailable(
             f"LLM endpoint unreachable ({cfg.llm_base_url}): {exc.reason}"
         ) from exc
 

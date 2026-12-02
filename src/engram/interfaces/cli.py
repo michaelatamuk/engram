@@ -4,10 +4,32 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
+from pathlib import Path
 
-from .. import __version__, api, config
+from .. import __version__, api, config, log
+from ..core.errors import EngramError
 from ..store import sqlite
+
+
+def _git_sha() -> str:
+    """Short commit when running from a checkout; unknown once installed."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=Path(__file__).resolve().parents[3],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return result.stdout.strip() if result.returncode == 0 else "unknown"
+
+
+def _version() -> str:
+    return f"engram {__version__} ({_git_sha()})"
 
 
 def _reconfigure_streams() -> None:
@@ -96,11 +118,24 @@ def _cmd_mcp(_args) -> int:
     return 0
 
 
+def _cmd_doctor(_args) -> int:
+    from .doctor import FAIL, run
+
+    checks = run(config.load())
+    width = max(len(check.name) for check in checks)
+    for check in checks:
+        print(f"{check.name:<{width}}  {check.status:<4}  {check.detail}")
+    return 1 if any(check.status == FAIL for check in checks) else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="engram", description="Personal second brain: markdown in, cited answers out."
     )
-    parser.add_argument("--version", action="version", version=f"engram {__version__}")
+    parser.add_argument("--version", action="version", version=_version())
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="log what happens to stderr"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     ingest = sub.add_parser("ingest", help="index the vault")
@@ -124,6 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask.set_defaults(func=_cmd_ask)
 
     sub.add_parser("stats", help="show index stats").set_defaults(func=_cmd_stats)
+    sub.add_parser("doctor", help="check the environment").set_defaults(func=_cmd_doctor)
     sub.add_parser("reset", help="wipe the index").set_defaults(func=_cmd_reset)
     sub.add_parser("mcp", help="serve over MCP").set_defaults(func=_cmd_mcp)
 
@@ -145,11 +181,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     _reconfigure_streams()
     args = build_parser().parse_args(argv)
+    log.configure(verbose=getattr(args, "verbose", False))
     try:
         return args.func(args)
     except KeyboardInterrupt:
         return 130
-    except RuntimeError as exc:
+    except EngramError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

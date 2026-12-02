@@ -12,6 +12,7 @@ from .config import Settings
 from .core import answer as core_answer
 from .core import chunk as core_chunk
 from .core import search as core_search
+from .core.errors import IndexStale
 from .parse import SUPPORTED, read_file
 from .providers import embeddings, llm
 from .store import sqlite, vectors
@@ -67,7 +68,7 @@ def _check_model(conn, cfg: Settings) -> None:
         sqlite.meta_set(conn, "embed_model", current)
         return
     if stored != current:
-        raise RuntimeError(
+        raise IndexStale(
             f"index was built with {stored!r}, config now says {current!r}. "
             "Run `engram ingest --reset`."
         )

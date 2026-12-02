@@ -16,17 +16,29 @@ STATIC_DIR = Path(__file__).with_name("static")
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".map": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+    ".txt": "text/plain; charset=utf-8",
 }
 
 
 class EngramServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, handler, cfg: Settings):
+    def __init__(self, address, handler, cfg: Settings, static_dir: Path | None = None):
         super().__init__(address, handler)
         self.cfg = cfg
+        self.static_dir = (static_dir or STATIC_DIR).resolve()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -59,10 +71,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _static(self, name: str) -> bool:
-        target = (STATIC_DIR / name).resolve()
-        if target.parent != STATIC_DIR.resolve() or not target.is_file():
+        """Serve any file under the static root, including nested folders."""
+        root = self.server.static_dir
+        target = (root / name).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
             return False
-        ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
+        ctype = CONTENT_TYPES.get(target.suffix.lower(), "application/octet-stream")
         self._send(200, target.read_bytes(), ctype)
         return True
 

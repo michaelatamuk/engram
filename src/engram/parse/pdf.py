@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
+
+from ..log import get
+
+log = get("parse.pdf")
 
 
 def read(path: Path) -> str:
     try:
         import fitz
     except ImportError:
-        print(f"skip {path.name}: pip install pymupdf", file=sys.stderr)
+        log.warning("skipping %s: install engram[parsers] for PDF", path.name)
         return ""
 
     with fitz.open(path) as document:

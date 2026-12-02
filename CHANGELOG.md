@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `engram doctor` checks Python, vault writability, index state, model
+  consistency and endpoint reachability.
+- `-v/--verbose` turns on structured logging; library code no longer prints.
+- Error taxonomy in `core/errors.py` (`ConfigError`, `IndexStale`,
+  `ModelUnavailable`, `Conflict`, `VaultMissing`), all still `RuntimeError`.
+- `--version` reports the short commit when running from a checkout.
+- Static serving supports nested assets with correct MIME types
+  (`.webmanifest`, `.png`, `.woff2`, `.json`, `.mjs`).
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

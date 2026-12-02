@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
+
+from ..log import get
+
+log = get("parse.html")
 
 
 def read(path: Path) -> str:
     try:
         import trafilatura
     except ImportError:
-        print(f"skip {path.name}: pip install trafilatura", file=sys.stderr)
+        log.warning("skipping %s: install engram[parsers] for HTML", path.name)
         return ""
 
     raw = path.read_text(encoding="utf-8", errors="replace")

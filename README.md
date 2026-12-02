@@ -11,10 +11,15 @@ in the database.
 
 ```bash
 pip install -e .
+engram doctor
 engram ingest
 engram find "why we dropped Kafka"
 engram ask  "what did I decide about index storage?"
 ```
+
+`engram doctor` checks the environment before anything else: Python version,
+vault writability, index state, whether the configured model matches the
+index, and endpoint reachability. `-v` logs what happens to stderr.
 
 Without installing, straight from a checkout:
 
