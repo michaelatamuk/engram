@@ -6,15 +6,51 @@ on:
   pull_request:
 
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests eval
+      - run: mypy
+
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
       - run: pip install -e .
       - run: python -m unittest discover -s tests -t . -v
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm ci
+      - if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm run typecheck
+      - if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm run test
+      - if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm run build
 
   image:
     runs-on: ubuntu-latest

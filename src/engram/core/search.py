@@ -29,4 +29,4 @@ def rrf_fuse(rankings: Sequence[Sequence[int]], k: int = 60) -> dict[int, float]
 
 
 def order(scores: dict[int, float], limit: int) -> list[int]:
-    return sorted(scores, key=scores.get, reverse=True)[:limit]
+    return sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)[:limit]

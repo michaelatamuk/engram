@@ -12,6 +12,9 @@ from .. import __version__, api, config, log
 from ..core.errors import EngramError
 from ..store import sqlite
 
+ARROW = "\u203a"
+DASH = "\u2014"
+
 
 def _git_sha() -> str:
     """Short commit when running from a checkout; unknown once installed."""
@@ -67,7 +70,8 @@ def _cmd_find(args) -> int:
         print("nothing found")
         return 1
     for hit in hits:
-        print(f"{hit['cosine']:.3f}  {hit['path']} \u203a {hit['heading'] or '\u2014'}")
+        heading = hit["heading"] or DASH
+        print(f"{hit['cosine']:.3f}  {hit['path']} {ARROW} {heading}")
         print(f"       {hit['snippet'][:200]}\n")
     return 0
 
@@ -79,9 +83,8 @@ def _cmd_ask(args) -> int:
     if result["sources"]:
         print("\nsources:")
         for source in result["sources"]:
-            print(
-                f"  [{source['n']}] {source['path']} \u203a {source['heading'] or '\u2014'}"
-            )
+            heading = source["heading"] or DASH
+            print(f"  [{source['n']}] {source['path']} {ARROW} {heading}")
     return 0
 
 

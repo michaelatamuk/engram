@@ -68,6 +68,8 @@ def save_file(
     cursor = conn.execute(
         "INSERT INTO files(path, mtime, sha) VALUES (?, ?, ?)", (path, mtime, sha)
     )
+    if cursor.lastrowid is None:
+        raise RuntimeError("sqlite did not return a row id for the new file")
     return int(cursor.lastrowid), True
 
 
@@ -100,6 +102,8 @@ def add_chunk(
         "INSERT INTO chunks(file_id, ord, heading, text) VALUES (?, ?, ?, ?)",
         (file_id, order, heading, text),
     )
+    if cursor.lastrowid is None:
+        raise RuntimeError("sqlite did not return a row id for the new chunk")
     chunk_id = int(cursor.lastrowid)
     conn.execute(
         "INSERT INTO chunks_fts(rowid, text, heading) VALUES (?, ?, ?)",

@@ -7,9 +7,11 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlparse
 
-from ...config import Settings, load as load_config
+from ...config import Settings
+from ...config import load as load_config
 from . import auth, routes
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -44,6 +46,10 @@ class EngramServer(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     server_version = "engram"
 
+    @property
+    def _srv(self) -> EngramServer:
+        return cast(EngramServer, self.server)
+
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
 
@@ -72,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _static(self, name: str) -> bool:
         """Serve any file under the static root, including nested folders."""
-        root = self.server.static_dir
+        root = self._srv.static_dir
         target = (root / name).resolve()
         if not target.is_relative_to(root) or not target.is_file():
             return False
@@ -81,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _allowed(self) -> bool:
-        if auth.check(self.headers.get("Authorization", ""), self.server.cfg.token):
+        if auth.check(self.headers.get("Authorization", ""), self._srv.cfg.token):
             return True
         self._unauthorized()
         return False
@@ -97,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
         if self._static(route.path.lstrip("/")):
             return
 
-        status, payload = routes.get(self.server.cfg, route.path, route.query)
+        status, payload = routes.get(self._srv.cfg, route.path, route.query)
         return self._json(payload, status)
 
     def do_POST(self):  # noqa: N802
@@ -111,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             return self._json({"error": "bad json"}, 400)
 
-        status, payload = routes.post(self.server.cfg, route.path, body)
+        status, payload = routes.post(self._srv.cfg, route.path, body)
         return self._json(payload, status)
 
 

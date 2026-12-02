@@ -7,7 +7,7 @@ class VectorTest(unittest.TestCase):
     def test_pack_roundtrip(self):
         original = [0.1, -0.25, 3.5]
         restored = vectors.unpack(vectors.pack(original))
-        for expected, actual in zip(original, restored):
+        for expected, actual in zip(original, restored, strict=True):
             self.assertAlmostEqual(expected, actual, places=6)
 
     def test_cosine_of_identical_rows(self):

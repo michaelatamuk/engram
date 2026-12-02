@@ -29,7 +29,7 @@ def cosine(query: Sequence[float], matrix: Sequence[Sequence[float]]) -> list[fl
     try:
         import numpy as np
     except ImportError:
-        return [sum(a * b for a, b in zip(query, row)) for row in matrix]
+        return [sum(a * b for a, b in zip(query, row, strict=True)) for row in matrix]
 
     q = np.asarray(query, dtype="float32")
     m = np.asarray(matrix, dtype="float32")

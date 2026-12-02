@@ -120,18 +120,18 @@ single script reproduces CI locally.
       `IndexStale`, `VaultMissing`, `Conflict` — one user-facing sentence each.
 - [x] **S0.4** `pyproject`: ruff and mypy config; `dev` extra gains `pytest`,
       `ruff`, `mypy`.
-- [ ] **S0.5** CI matrix: Python 3.11/3.12/3.13 on Ubuntu and Windows.
-- [ ] **S0.6** CI jobs: ruff, mypy (non-strict), Python tests, `npm ci`,
+- [x] **S0.5** CI matrix: Python 3.11/3.12/3.13 on Ubuntu and Windows.
+- [x] **S0.6** CI jobs: ruff, mypy (non-strict), Python tests, `npm ci`,
       `npm run typecheck`, `npm run test`, `npm run build`, docker build.
 - [x] **S0.7** ADR-0005: TypeScript SPA with a build step; supersedes ADR-0004.
-- [ ] **S0.8** ADR-0006: sync is git + sha preconditions, no custom CRDT.
-- [ ] **S0.9** ADR-0007: markdown rendering and sanitising strategy.
+- [x] **S0.8** ADR-0006: sync is git + sha preconditions, no custom CRDT.
+- [x] **S0.9** ADR-0007: markdown rendering and sanitising strategy.
 - [x] **S0.10** ADR-0008: configuration precedence, one registry, secrets.
-- [ ] **S0.11** ADR-0001 amended: migrations are allowed for non-derived
+- [x] **S0.11** ADR-0001 amended: migrations are allowed for non-derived
       tables; derived tables are still rebuild-only.
 - [x] **S0.12** `docs/roadmap.md` linked from README; issue templates with
       slice labels.
-- [ ] **S0.13** `scripts/check.ps1` and `scripts/check.sh`: everything CI runs.
+- [x] **S0.13** `scripts/check.ps1` and `scripts/check.sh`: everything CI runs.
 - [ ] **S0.14** Migrations: `meta.schema_version`, ordered statements in
       `store/migrations/`, applied on connect, tested forward-only.
 - [ ] **S0.15** Kill switches: `ENGRAM_RERANK=off`, `ENGRAM_MEMORY=off`,

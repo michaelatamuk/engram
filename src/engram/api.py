@@ -129,7 +129,7 @@ def ingest(
         counters["new" if created else "updated"] += 1
 
         encoded = embeddings.embed([piece.text for piece in pieces], cfg)
-        for order, (piece, vector) in enumerate(zip(pieces, encoded)):
+        for order, (piece, vector) in enumerate(zip(pieces, encoded, strict=True)):
             chunk_id = sqlite.add_chunk(conn, file_id, order, piece.heading, piece.text)
             sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
             counters["chunks"] += 1
