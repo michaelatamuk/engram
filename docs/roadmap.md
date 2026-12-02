@@ -181,7 +181,7 @@ renaming a note leaves the index consistent after one `engram ingest`.
 
 - [ ] **S2.0** Frontmatter parser (`parse/frontmatter.py`) with `tags` and
       `created`; `tags` table and `created` column indexed during ingest.
-- [ ] **S2.1** **Reconcile the index with the vault** — currently missing and
+- [x] **S2.1** **Reconcile the index with the vault** — currently missing and
       wrong: deleted notes stay searchable, emptied notes keep chunks,
       renames duplicate. Delete files/chunks/FTS/vectors for vanished paths,
       drop chunks for empty files, treat same-sha different-path as a rename.
@@ -211,6 +211,10 @@ renaming a note leaves the index consistent after one `engram ingest`.
 - [ ] **S2.11** Store the embed model fingerprint and verify it in **search**
       as well as ingest; a same-dimension model swap must fail loudly.
 - [ ] **S2.12** `docs/retrieval.md` updated with measured numbers.
+- [ ] **S2.13** Relevance floor: a query that matches nothing must return
+      nothing, not the least-bad chunk. Per-backend default, tuned on the eval
+      corpus, configurable with `ENGRAM_MIN_SCORE`. Verify: a nonsense query
+      over the example vault returns zero hits.
 
 ---
 

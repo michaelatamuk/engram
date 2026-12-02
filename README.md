@@ -26,6 +26,9 @@ PYTHONPATH=src python -m engram find "Kafka"
 A first run creates `vault/` if it is missing. Start from `examples/vault/`
 to see the expected shape.
 
+`engram ingest` mirrors the index to the vault: notes you deleted, emptied or
+renamed leave the index on the next run. `--no-reconcile` keeps them.
+
 ## Layout
 
 ```

@@ -83,6 +83,16 @@ def drop_chunks(conn: sqlite3.Connection, file_id: int) -> int:
     return len(ids)
 
 
+def all_files(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute("SELECT id, path, sha FROM files").fetchall()
+
+
+def delete_file(conn: sqlite3.Connection, file_id: int) -> None:
+    """Remove a file and everything derived from it. FTS has no FK, so it goes first."""
+    drop_chunks(conn, file_id)
+    conn.execute("DELETE FROM files WHERE id = ?", (file_id,))
+
+
 def add_chunk(
     conn: sqlite3.Connection, file_id: int, order: int, heading: str, text: str
 ) -> int:

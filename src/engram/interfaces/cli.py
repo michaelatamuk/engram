@@ -28,10 +28,11 @@ def _cmd_ingest(args) -> int:
         sqlite.reset(conn)
         print("index reset")
 
-    counters = api.ingest(conn, cfg, full=args.full)
+    counters = api.ingest(conn, cfg, full=args.full, reconcile=not args.no_reconcile)
     print(
         f"\n{counters['new']} new, {counters['updated']} updated, "
-        f"{counters['unchanged']} unchanged, {counters['skipped']} skipped, "
+        f"{counters['unchanged']} unchanged, {counters['emptied']} emptied, "
+        f"{counters['removed']} removed, {counters['renamed']} renamed, "
         f"{counters['chunks']} chunks indexed"
     )
     return 0
@@ -105,6 +106,11 @@ def build_parser() -> argparse.ArgumentParser:
     ingest = sub.add_parser("ingest", help="index the vault")
     ingest.add_argument("--full", action="store_true", help="re-chunk every file")
     ingest.add_argument("--reset", action="store_true", help="wipe the index first")
+    ingest.add_argument(
+        "--no-reconcile",
+        action="store_true",
+        help="keep index entries whose files no longer exist in the vault",
+    )
     ingest.set_defaults(func=_cmd_ingest)
 
     find = sub.add_parser("find", help="search without the model")

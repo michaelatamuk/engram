@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `engram ingest` reconciles the index with the vault: deleted, emptied and
+  renamed notes no longer stay searchable (S2.1).
+
 ## 0.1.0 — 2026-12-03
 
 - markdown vault as the source of truth; SQLite index is disposable

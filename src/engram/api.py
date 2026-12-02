@@ -73,17 +73,37 @@ def _check_model(conn, cfg: Settings) -> None:
         )
 
 
-def ingest(conn, cfg: Settings, full: bool = False) -> dict[str, int]:
+def ingest(
+    conn, cfg: Settings, full: bool = False, reconcile: bool = True
+) -> dict[str, int]:
+    """Bring the index in line with the vault.
+
+    The index mirrors the vault: anything that disappeared, was emptied or was
+    renamed must stop being searchable. Without this, deleted notes stay
+    retrievable forever and renames duplicate.
+    """
     _check_model(conn, cfg)
     vault = ensure_vault(cfg)
 
-    counters = {"new": 0, "updated": 0, "unchanged": 0, "skipped": 0, "chunks": 0}
+    counters = {
+        "new": 0,
+        "updated": 0,
+        "unchanged": 0,
+        "emptied": 0,
+        "removed": 0,
+        "renamed": 0,
+        "chunks": 0,
+    }
+    seen: set[str] = set()
+    created_by_sha: dict[str, str] = {}
 
     for path in sorted(vault.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED:
             continue
 
         rel = str(path.relative_to(vault)).replace("\\", "/")
+        seen.add(rel)
+
         raw = path.read_bytes()
         sha = hashlib.sha256(raw).hexdigest()
         mtime = path.stat().st_mtime
@@ -94,13 +114,17 @@ def ingest(conn, cfg: Settings, full: bool = False) -> dict[str, int]:
             continue
 
         pieces = core_chunk.split(read_file(path), cfg.chunk_size, cfg.chunk_overlap)
+        file_id, created = sqlite.save_file(conn, rel, mtime, sha)
+
+        if created:
+            created_by_sha[sha] = rel
+        else:
+            sqlite.drop_chunks(conn, file_id)
+
         if not pieces:
-            counters["skipped"] += 1
+            counters["emptied"] += 1
             continue
 
-        file_id, created = sqlite.save_file(conn, rel, mtime, sha)
-        if not created:
-            sqlite.drop_chunks(conn, file_id)
         counters["new" if created else "updated"] += 1
 
         encoded = embeddings.embed([piece.text for piece in pieces], cfg)
@@ -108,6 +132,15 @@ def ingest(conn, cfg: Settings, full: bool = False) -> dict[str, int]:
             chunk_id = sqlite.add_chunk(conn, file_id, order, piece.heading, piece.text)
             sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
             counters["chunks"] += 1
+
+    if reconcile:
+        for row in sqlite.all_files(conn):
+            if row["path"] in seen:
+                continue
+            sqlite.delete_file(conn, int(row["id"]))
+            # Same bytes under a new name is a rename, not a deletion.
+            key = "renamed" if row["sha"] in created_by_sha else "removed"
+            counters[key] += 1
 
     conn.commit()
     return counters

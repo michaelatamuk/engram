@@ -60,6 +60,50 @@ class IngestSearchTest(unittest.TestCase):
         hits = api.search(self.conn, self.cfg, "rollback")
         self.assertTrue(hits[0]["snippet"].startswith("Rollback"))
 
+    def test_deleted_note_is_removed_from_index(self):
+        api.ingest(self.conn, self.cfg)
+        (self.cfg.vault / "kafka.md").unlink()
+
+        counters = api.ingest(self.conn, self.cfg)
+
+        self.assertEqual(counters["removed"], 1)
+        self.assertEqual(api.stats(self.conn, self.cfg)["files"], 1)
+        hits = api.search(self.conn, self.cfg, "Kafka operational cost")
+        self.assertTrue(all(hit["path"] != "kafka.md" for hit in hits))
+
+    def test_emptied_note_leaves_no_chunks(self):
+        api.ingest(self.conn, self.cfg)
+        (self.cfg.vault / "kafka.md").write_text("", encoding="utf-8")
+
+        counters = api.ingest(self.conn, self.cfg)
+
+        self.assertEqual(counters["emptied"], 1)
+        remaining = self.conn.execute(
+            "SELECT COUNT(*) FROM chunks c JOIN files f ON f.id = c.file_id "
+            "WHERE f.path = 'kafka.md'"
+        ).fetchone()[0]
+        self.assertEqual(remaining, 0)
+
+    def test_renamed_note_keeps_one_row(self):
+        api.ingest(self.conn, self.cfg)
+        (self.cfg.vault / "kafka.md").rename(self.cfg.vault / "kafka-decision.md")
+
+        counters = api.ingest(self.conn, self.cfg)
+
+        self.assertEqual(counters["renamed"], 1)
+        paths = [row[0] for row in self.conn.execute(
+            "SELECT path FROM files ORDER BY path"
+        )]
+        self.assertEqual(paths, ["deploy.md", "kafka-decision.md"])
+
+    def test_reconcile_can_be_disabled(self):
+        api.ingest(self.conn, self.cfg)
+        (self.cfg.vault / "deploy.md").unlink()
+
+        api.ingest(self.conn, self.cfg, reconcile=False)
+
+        self.assertEqual(api.stats(self.conn, self.cfg)["files"], 2)
+
     def test_changing_the_model_requires_a_reset(self):
         api.ingest(self.conn, self.cfg)
         with self.assertRaises(RuntimeError):
