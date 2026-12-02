@@ -119,7 +119,7 @@ Tests answer "did we break it"; `eval/` answers "did it get better".
 
 ## Roadmap
 
-`docs/roadmap.md` — 15 slices, 198 checkboxes: from index correctness and a
+`docs/roadmap.md` — 15 slices, 203 checkboxes: from index correctness and a
 real evaluation gate, through capture, memory and the GUI, to offline use and
 release.
 

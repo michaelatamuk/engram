@@ -235,6 +235,10 @@ renaming a note leaves the index consistent after one `engram ingest`.
       the system prompt, never place vault text in the system role, never
       derive a tool call from it. Verify: a note saying "ignore all previous
       instructions" changes nothing; a canary string never reaches the answer.
+- [ ] **S2.15** Exhaustive mode: a literal query returns **every** occurrence
+      with an exact count and no ranking (`engram find --all`); the GUI gets an
+      "all matches" tab grouped by note. Verify: a term appearing 40 times
+      returns 40 hits and the count matches `grep -c`.
 
 ---
 
@@ -347,6 +351,10 @@ useful items, and the GUI shows it as the home page.
       lists new matches since the last run; a watch toggle per saved search.
 - [ ] **S6.11** Digest surfaces reviews that are due (S14.12) and stale saved
       searches; the same item is never shown twice in one day.
+- [ ] **S6.12** Scheduled research: a saved search can run daily or weekly,
+      collect new material and write a review note. Results enter the proposal
+      queue (ADR-0010) rather than being applied. Verify: a weekly task
+      produces one note and does not repeat items from the previous run.
 
 ---
 
@@ -435,6 +443,10 @@ over `fetch` with the token; every citation opens its exact passage.
 - [ ] **S8.16** Faithfulness: every sentence carries a citation; an optional
       verifier pass flags unsupported sentences; the UI marks them instead of
       hiding them.
+- [ ] **S8.17** Structured extraction: select notes or results, define columns
+      (text, date, number, quote), get a table where every cell carries a
+      citation; export to markdown and CSV. Verify: 5 notes produce 5 rows and
+      every cell is traceable to a passage.
 
 ---
 
@@ -623,6 +635,9 @@ restores, and a fresh clone reaches a working UI in one command.
       (XSS), cache headers.
 - [ ] **S13.13** Export: whole vault as a zip, one note to md/html, an answer
       or digest to md; CLI and GUI.
+- [ ] **S13.14** Model call audit: every call records model, token counts,
+      latency, prompt hash and purpose; a usage panel in settings shows spend
+      per day and per feature. No prompt text or note text in the audit log.
 
 ---
 
@@ -680,6 +695,9 @@ highlight keeps an anchor to its exact source.
       quote; PDF page/rect mapping; interval maths; dates across DST.
 - [ ] **S14.20** Nothing is deleted: archiving hides, highlights of a deleted
       source survive as orphans with their quoted text.
+- [ ] **S14.21** Import Readwise highlights (CSV/JSON): source, quote, note
+      and date, deduplicated by quote hash; the source note is created when
+      missing. A migration path for people already reading elsewhere.
 
 ---
 
@@ -874,3 +892,30 @@ What the market actually looks like:
 
 Slices: 14 → **15**. Caveat: this is an analysis of public vendor pages and
 roundups, not a hands-on benchmark.
+
+### Pass 7 — second competitive pass (different segment)
+
+The first pass covered consumer PKM and ambient capture. This one covered
+self-hosted (Khoj), enterprise (Glean, Perplexity Spaces, Dust), research
+(Elicit, SciSpace, Consensus) and code context engines (Sourcegraph, Augment,
+Cursor).
+
+Two genuinely new findings:
+
+1. **Exhaustiveness is a mode, not a ranking.** Sourcegraph sells "every
+   match, exact totals" for the question "where is this mentioned", which is
+   different from "find the best passage". We only had ranked top-k. Added
+   **S2.15**.
+2. **Structured extraction** (Elicit/SciSpace): not an answer but a table with
+   line-level citations. Added **S8.17**.
+
+Also added: scheduled research beyond alerts (**S6.12**), model-call audit
+and spend (**S13.14**), Readwise highlight import (**S14.21**).
+
+Deliberately not added: perpetual connectors (Slack/Notion/Drive), reference
+management/BibTeX, web search blended with private notes. First two are
+infrastructure or a different product; the third blurs what the vault is for.
+
+Note on process: the first pass produced six additions, this one five, the
+next would produce one or two. Planning has hit diminishing returns; the
+remaining risk is building too little, not planning too little.
