@@ -7,60 +7,69 @@ hybrid search and cited answers.
 is derived: delete it and rebuild at any time. Nothing important lives only
 in the database.
 
-```
-vault/          <- source of truth, written by you (git init here)
-data/index.db   <- index: FTS5 + vectors, disposable
-engram/         <- the code
-mcp_server.py   <- MCP wrapper for any client
-```
-
 ## Quick start
 
 ```bash
-pip install -e .                  # numpy + openai; the rest is optional
-engram ingest                     # index vault/
+pip install -e .
+engram ingest
 engram find "why we dropped Kafka"
 engram ask  "what did I decide about index storage?"
 ```
 
-Without installing the package, straight from this folder:
+Without installing, straight from a checkout:
 
 ```bash
-py -m engram.cli ingest
-py -m engram.cli find "Kafka"
+PYTHONPATH=src python -m engram ingest
+PYTHONPATH=src python -m engram find "Kafka"
 ```
+
+A first run creates `vault/` if it is missing. Start from `examples/vault/`
+to see the expected shape.
+
+## Layout
+
+```
+src/engram/
+├── core/          pure logic: chunking, ranking, prompt text
+├── store/         SQLite, schema.sql, vector math
+├── providers/     embeddings and chat models
+├── parse/         markdown, pdf, html -> text
+├── api.py         use cases: ingest, search, answer, stats
+└── interfaces/    cli, web, mcp
+tests/             unit and integration, stdlib unittest
+eval/              retrieval quality harness
+deploy/            Dockerfile, Render blueprint, tunnel notes
+docs/              architecture, retrieval, deployment, ADRs
+scripts/           dev, reset, tunnel helpers
+examples/vault/    sample content, safe to commit
+```
+
+Dependencies point one way: `interfaces → api → {core, store, providers}`.
+`core` imports nothing from the project, so it is tested without a database
+or a network.
 
 ## Models
 
-Everything is configured through environment variables — see `engram/config.py`.
+Everything is configured through environment variables.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENGRAM_VAULT` | `./vault` | folder with the knowledge |
-| `ENGRAM_DB` | `./data/index.db` | index file |
+| `ENGRAM_HOME` | cwd | root for `vault/` and `data/` |
+| `ENGRAM_VAULT` | `$ENGRAM_HOME/vault` | folder with the knowledge |
+| `ENGRAM_DB` | `$ENGRAM_HOME/data/index.db` | index file |
 | `ENGRAM_EMBED` | `api` | `api` / `local` / `hash` |
 | `ENGRAM_EMBED_MODEL` | `bge-m3` | embedding model name |
 | `ENGRAM_EMBED_BASE_URL` | `http://localhost:11434/v1` | OpenAI-compatible endpoint |
 | `ENGRAM_LLM_MODEL` | `qwen2.5:14b` | model used for answers |
+| `ENGRAM_TOKEN` | unset | enables HTTP Basic auth on the web UI |
 
 Three embedding backends:
 
-- **api** — any OpenAI-compatible server: Ollama, vLLM, OpenAI. Nothing heavy locally.
+- **api** — any OpenAI-compatible server: Ollama, vLLM, OpenAI.
 - **local** — `sentence-transformers`, fully offline (`pip install -e .[local]`).
-- **hash** — no model, no network; only to check that the pipeline is wired up.
-  Retrieval degrades to literal word overlap, nothing more.
+- **hash** — no model, no network; plumbing tests only, literal word overlap.
 
 Switching models requires a rebuild: `engram ingest --reset`.
-
-## PDF and HTML
-
-Optional:
-
-```bash
-pip install -e .[parsers]     # pymupdf + trafilatura
-```
-
-Without them, PDF and HTML files are skipped with a warning; markdown always works.
 
 ## Web UI
 
@@ -69,37 +78,23 @@ engram serve              # http://127.0.0.1:7843
 engram serve --port 0     # any free port
 ```
 
-One page: search, cited answers (the `Ask` button needs a model endpoint),
-and clicking a result expands the full chunk. If the port is taken, the
-server picks a free one and prints the real address; override with `--port`
-or `ENGRAM_PORT`. Bound to 127.0.0.1 only.
+Search, cited answers, and a click on a result expands the full chunk. If
+the port is taken the server picks a free one and prints the real address.
 
-**This UI has no authentication by default.** It exposes every note in the
-vault. Do not bind it to a public address without setting `ENGRAM_TOKEN`:
-
-```bash
-ENGRAM_TOKEN="long-random-string" engram serve --host 0.0.0.0
-```
-
-Then HTTP Basic auth applies: any username, the token as the password.
-Browsers prompt for it automatically.
+**The UI serves every note.** Set `ENGRAM_TOKEN` before binding to a public
+address; HTTP Basic auth then applies (any username, the token as password).
 
 ## Deploy
 
-`Dockerfile` builds a self-contained image; the index is rebuilt at boot
-from the baked-in vault, so no persistent disk is needed.
-
 ```bash
-docker build -t engram .
+docker build -f deploy/Dockerfile -t engram .
 docker run -p 8080:8080 -e ENGRAM_TOKEN=secret engram
 ```
 
-`render.yaml` is a one-click Render blueprint. Any container host works:
-set `PORT`, and set `ENGRAM_TOKEN` unless the instance is private.
-
-The deployed copy serves whatever is in `vault/` at build time. That vault
-is committed to this repo — if the repo ever goes public, move personal
-notes out first.
+The image ships `examples/vault` and rebuilds the index at boot, so no
+persistent disk is needed. `deploy/render.yaml` is a Render blueprint; a
+Cloudflare tunnel keeps the vault on your machine — see
+`deploy/cloudflared.md`.
 
 ## MCP
 
@@ -107,29 +102,19 @@ notes out first.
 engram mcp
 ```
 
-or connect a client directly:
-
-```json
-{"mcpServers": {"engram": {"command": "python",
-  "args": ["C:/Workspace/openjiuwenothers/engram/mcp_server.py"]}}}
-```
-
 Tools: `search_notes`, `ask_notes`, `read_note`, `write_note`.
 
-## How retrieval works
+## Tests and quality
 
-1. Query -> embedding -> cosine over every vector (top-40).
-2. The same query -> FTS5/BM25 (top-40).
-3. Fuse with reciprocal rank fusion — no score calibration needed.
-4. The answer is built only from the retrieved snippets, with source numbers.
+```bash
+python -m unittest discover -s tests -t . -v    # behaviour
+python eval/run.py                              # top-5 hit rate
+```
 
-The hybrid exists because vectors miss exact names and code, while BM25
-misses paraphrase. Either one alone is worse.
+Tests answer "did we break it"; `eval/` answers "did it get better".
 
 ## Next
 
-- `eval/questions.yaml` — real questions with the expected file; measure
-  top-5 hit rate after every change.
-- A Telegram bot for capturing thoughts on the go.
-- A reranker (bge-reranker) over the top-40 once quality plateaus.
-- pgvector instead of brute force once the vault passes ~50k chunks.
+- A reranker over the top-40 once recall is good and ranking is the limit.
+- pgvector instead of brute force past ~50k chunks.
+- A Telegram bot for capturing notes on the go.

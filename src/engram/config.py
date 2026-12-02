@@ -1,0 +1,62 @@
+"""Configuration. The only module that reads the environment."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    home: Path
+    vault: Path
+    db_path: Path
+
+    embed_backend: str
+    embed_model: str
+    embed_dim: int
+    embed_base_url: str
+    embed_api_key: str
+
+    llm_base_url: str
+    llm_model: str
+    llm_api_key: str
+
+    chunk_size: int
+    chunk_overlap: int
+
+    token: str
+
+
+def _path(name: str, default: Path) -> Path:
+    return Path(os.getenv(name) or default).expanduser().resolve()
+
+
+def _int(name: str, default: int) -> int:
+    return int(os.getenv(name) or default)
+
+
+def _str(name: str, default: str) -> str:
+    return os.getenv(name) or default
+
+
+def load(home: Path | None = None) -> Settings:
+    """Read settings, rooted at ``home`` (ENGRAM_HOME, default: cwd)."""
+    base = Path(home).expanduser().resolve() if home else _path("ENGRAM_HOME", Path.cwd())
+    return Settings(
+        home=base,
+        vault=_path("ENGRAM_VAULT", base / "vault"),
+        db_path=_path("ENGRAM_DB", base / "data" / "index.db"),
+        embed_backend=_str("ENGRAM_EMBED", "api"),
+        embed_model=_str("ENGRAM_EMBED_MODEL", "bge-m3"),
+        embed_dim=_int("ENGRAM_EMBED_DIM", 1024),
+        embed_base_url=_str("ENGRAM_EMBED_BASE_URL", "http://localhost:11434/v1"),
+        embed_api_key=_str("ENGRAM_EMBED_API_KEY", "ollama"),
+        llm_base_url=_str("ENGRAM_LLM_BASE_URL", "http://localhost:11434/v1"),
+        llm_model=_str("ENGRAM_LLM_MODEL", "qwen2.5:14b"),
+        llm_api_key=_str("ENGRAM_LLM_API_KEY", "ollama"),
+        chunk_size=_int("ENGRAM_CHUNK_SIZE", 1200),
+        chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
+        token=_str("ENGRAM_TOKEN", ""),
+    )

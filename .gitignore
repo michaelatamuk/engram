@@ -1,9 +1,22 @@
-data/
+# Derived and personal data — never in git
+/data/
+/vault/
+
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+build/
+dist/
+
+# Editors
 .idea/
 .vscode/
+
+# Local deployment
+.dev-token
+tunnel.log
+tunnel.err

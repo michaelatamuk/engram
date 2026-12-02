@@ -1,0 +1,138 @@
+"""Local web UI: a stdlib HTTP server, static files and the JSON API."""
+
+from __future__ import annotations
+
+import json
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from ...config import Settings, load as load_config
+from . import auth, routes
+
+STATIC_DIR = Path(__file__).with_name("static")
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+}
+
+
+class EngramServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, address, handler, cfg: Settings):
+        super().__init__(address, handler)
+        self.cfg = cfg
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "engram"
+
+    def log_message(self, fmt, *args):  # keep the console quiet
+        pass
+
+    # ---------------------------------------------------------- plumbing
+    def _send(self, status: int, body: bytes | str, ctype: str) -> None:
+        data = body.encode("utf-8") if isinstance(body, str) else body
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _json(self, payload, status: int = 200) -> None:
+        self._send(
+            status,
+            json.dumps(payload, ensure_ascii=False),
+            "application/json; charset=utf-8",
+        )
+
+    def _unauthorized(self) -> None:
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="engram", charset="UTF-8"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _static(self, name: str) -> bool:
+        target = (STATIC_DIR / name).resolve()
+        if target.parent != STATIC_DIR.resolve() or not target.is_file():
+            return False
+        ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
+        self._send(200, target.read_bytes(), ctype)
+        return True
+
+    def _allowed(self) -> bool:
+        if auth.check(self.headers.get("Authorization", ""), self.server.cfg.token):
+            return True
+        self._unauthorized()
+        return False
+
+    # ------------------------------------------------------------ routes
+    def do_GET(self):  # noqa: N802
+        if not self._allowed():
+            return
+        route = urlparse(self.path)
+
+        if route.path in ("/", "/index.html"):
+            return self._static("index.html")
+        if self._static(route.path.lstrip("/")):
+            return
+
+        status, payload = routes.get(self.server.cfg, route.path, route.query)
+        return self._json(payload, status)
+
+    def do_POST(self):  # noqa: N802
+        if not self._allowed():
+            return
+        route = urlparse(self.path)
+
+        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except json.JSONDecodeError:
+            return self._json({"error": "bad json"}, 400)
+
+        status, payload = routes.post(self.server.cfg, route.path, body)
+        return self._json(payload, status)
+
+
+def _bind(host: str, port: int, cfg: Settings) -> EngramServer:
+    try:
+        return EngramServer((host, port), Handler, cfg)
+    except OSError:
+        if port == 0:
+            raise
+        print(f"port {port} is busy, taking a free one")
+        return EngramServer((host, 0), Handler, cfg)
+
+
+def serve(
+    cfg: Settings | None = None,
+    host: str = "127.0.0.1",
+    port: int = 7843,
+    open_browser: bool = False,
+) -> None:
+    cfg = cfg or load_config()
+    server = _bind(host, port, cfg)
+    actual = server.server_address[1]
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    url = f"http://{shown}:{actual}/"
+
+    print(f"engram ui  {url}")
+    print(f"bind       {host}:{actual}   auth: {'on' if cfg.token else 'off'}")
+    print(f"vault      {cfg.vault}")
+    print("ctrl+c to stop")
+
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        server.server_close()

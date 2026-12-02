@@ -1,0 +1,8 @@
+# Real questions about your own vault. `expect` is the file that must land
+# in the top-k. Replace these two with questions you actually ask.
+
+- q: "how does search work"
+  expect: "inbox/2026-12-03-welcome.md"
+
+- q: "why is markdown the source of truth"
+  expect: "inbox/2026-12-03-welcome.md"
