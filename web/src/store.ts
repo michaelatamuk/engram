@@ -5,6 +5,9 @@ import { parseRoute, routeToUrl, type Route } from "./router";
 
 export const route = signal<Route>(parseRoute(window.location));
 
+const storedSize = localStorage.getItem("engram-size");
+document.documentElement.dataset.size = storedSize || "medium";
+
 const stored = localStorage.getItem("engram-theme");
 export const theme = signal<"light" | "dark">(
   stored === "dark" || stored === "light"
@@ -35,6 +38,7 @@ export function applyAppearance(choice: string, size: string): void {
           : "light";
   applyTheme();
   document.documentElement.dataset.size = size;
+  localStorage.setItem("engram-size", size);
 }
 
 export function navigate(next: Route): void {

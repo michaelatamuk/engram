@@ -169,3 +169,32 @@ html[data-size="large"] .hit h3 {
   font-size: 17px;
 }
 
+html[data-size="small"] body {
+  font-size: 15px;
+}
+
+html[data-size="large"] body {
+  font-size: 18px;
+}
+
+html[data-size="large"] .nav {
+  font-size: 15px;
+}
+
+html[data-size="large"] .table-wrap table {
+  font-size: 15px;
+}
+
+html[data-size="large"] .muted {
+  font-size: 14px;
+}
+
+html[data-size="large"] h1 {
+  font-size: 30px;
+}
+
+html[data-size="small"] .nav,
+html[data-size="small"] .table-wrap table {
+  font-size: 13px;
+}
+
