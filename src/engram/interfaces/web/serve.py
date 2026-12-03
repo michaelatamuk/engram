@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import socket
 import threading
-import time
 import webbrowser
 from contextlib import closing
 from datetime import UTC, datetime
@@ -18,10 +17,11 @@ from ...store import sqlite
 from .asgi import create_app
 
 
-def _daily_digest(cfg: Settings) -> None:
+def _daily_digest(cfg: Settings, stop: threading.Event | None = None) -> None:
     """Write one digest note a day at the configured time (S11.7)."""
+    stop = stop or threading.Event()
     written = ""
-    while True:
+    while not stop.is_set():
         try:
             current = load_config(home=cfg.home)
             now = datetime.now(UTC).astimezone()
@@ -37,17 +37,20 @@ def _daily_digest(cfg: Settings) -> None:
                 written = today
         except Exception:  # noqa: BLE001 - a digest must not stop the app
             pass
-        time.sleep(60)
+        if stop.wait(60):
+            return
 
 
-def _research_loop(cfg: Settings) -> None:
-    while True:
+def _research_loop(cfg: Settings, stop: threading.Event | None = None) -> None:
+    stop = stop or threading.Event()
+    while not stop.is_set():
         try:
             current = load_config(home=cfg.home)
             api.run_research(current)
         except Exception:  # noqa: BLE001 - research must not stop the app
             pass
-        time.sleep(1800)
+        if stop.wait(1800):
+            return
 
 
 def serve(
@@ -85,6 +88,7 @@ def serve(
     print(f"vault      {cfg.vault}")
 
     watcher = None
+    stop = threading.Event()
     if cfg.watch:
         from ..watcher import Watcher
 
@@ -92,10 +96,12 @@ def serve(
         print(f"watch      on ({cfg.watch_interval:g}s)")
 
     if cfg.daily_digest:
-        threading.Thread(target=_daily_digest, args=(cfg,), daemon=True).start()
+        threading.Thread(
+            target=_daily_digest, args=(cfg, stop), daemon=True
+        ).start()
         print("digest     one note a day")
 
-    threading.Thread(target=_research_loop, args=(cfg,), daemon=True).start()
+    threading.Thread(target=_research_loop, args=(cfg, stop), daemon=True).start()
 
     print("ctrl+c to stop")
 
@@ -110,6 +116,7 @@ def serve(
         access_log=False,
         proxy_headers=False,
         server_header=False,
+        workers=1,
     )
     server = uvicorn.Server(config)
     try:
@@ -117,6 +124,7 @@ def serve(
     except KeyboardInterrupt:
         print("\nstopped")
     finally:
+        stop.set()
         if watcher is not None:
             watcher.stop()
         sock.close()

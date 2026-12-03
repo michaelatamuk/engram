@@ -19,6 +19,17 @@ The image builds the client on `node:22`, installs on `python:3.12-slim`, runs
 as the unprivileged `engram` user, ships `examples/vault` (never a personal
 vault) and has a `/healthz` healthcheck. The index is rebuilt at boot.
 
+## Process model
+
+Run exactly one worker. CSRF, rate limits, the answer-stream semaphore and the
+background loops live in the process, so `WEB_CONCURRENCY` above 1 is refused
+at startup. The container, `engram serve` and the Render blueprint all pin a
+single worker.
+
+```bash
+WEB_CONCURRENCY=1 engram serve
+```
+
 ## TLS and allowed hosts
 
 The process speaks plain HTTP. Terminate TLS at the tunnel or a reverse proxy

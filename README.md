@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="356 Python tests" src="https://img.shields.io/badge/tests-356%20Python%20%2B%2019%20Vitest-2ea043">
+  <img alt="364 Python tests" src="https://img.shields.io/badge/tests-364%20Python%20%2B%2019%20Vitest-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -262,7 +262,7 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 ## Develop
 
 ```bash
-python -m unittest discover -s tests -t . -v   # 356 tests
+python -m unittest discover -s tests -t . -v   # 364 tests
 lint-imports                                    # layer contracts
 npm --prefix web run typecheck
 npm --prefix web run lint                       # Biome

@@ -43,7 +43,7 @@ router = APIRouter()
 
 
 @router.get("/api/note", response_model=NoteResponse)
-async def note(request: Request, path: str = Query(default="")) -> NoteResponse:
+def note(request: Request, path: str = Query(default="")) -> NoteResponse:
     rel = path.strip()
     if not rel:
         fail(400, "missing path")
@@ -77,7 +77,7 @@ async def note(request: Request, path: str = Query(default="")) -> NoteResponse:
 
 
 @router.get("/api/links", response_model=LinksResponse)
-async def links(request: Request, path: str = Query(default="")) -> LinksResponse:
+def links(request: Request, path: str = Query(default="")) -> LinksResponse:
     rel = path.strip()
     if not rel:
         fail(400, "missing path")
@@ -96,7 +96,7 @@ async def links(request: Request, path: str = Query(default="")) -> LinksRespons
     response_model=NotesListResponse,
     openapi_extra={"summary": "List notes"},
 )
-async def notes_list(
+def notes_list(
     request: Request,
     where: str = Query(default=""),
     sort: str = Query(default="path"),
@@ -113,7 +113,7 @@ async def notes_list(
     response_model=NotePropertiesResponse,
     openapi_extra={"summary": "Note properties"},
 )
-async def properties(
+def properties(
     request: Request, path: str = Query(default="")
 ) -> NotePropertiesResponse:
     rel = path.strip()
@@ -131,7 +131,7 @@ async def properties(
     response_model=SchemaResponse,
     openapi_extra={"summary": "Property schema"},
 )
-async def schema_get(request: Request) -> SchemaResponse:
+def schema_get(request: Request) -> SchemaResponse:
     cfg = cfg_of(request)
     return SchemaResponse.model_validate({"properties": api.property_schema(cfg)})
 
@@ -141,7 +141,7 @@ async def schema_get(request: Request) -> SchemaResponse:
     response_model=SchemaSaveResponse,
     openapi_extra={"summary": "Save the property schema"},
 )
-async def schema_post(
+def schema_post(
     request: Request, payload: SchemaSaveRequest | None = None
 ) -> SchemaSaveResponse:
     body = payload or SchemaSaveRequest()
@@ -161,7 +161,7 @@ async def schema_post(
     response_model_exclude_none=True,
     openapi_extra={"summary": "Create or edit a note"},
 )
-async def notes_create(
+def notes_create(
     request: Request, payload: NoteWriteRequest | None = None
 ) -> dict:
     body = payload or NoteWriteRequest()
@@ -187,7 +187,7 @@ async def notes_create(
     response_model=RenameResponse,
     openapi_extra={"summary": "Rename a note"},
 )
-async def notes_rename(
+def notes_rename(
     request: Request, payload: NoteRenameRequest | None = None
 ) -> RenameResponse:
     body = payload or NoteRenameRequest.model_validate({})
@@ -207,7 +207,7 @@ async def notes_rename(
     response_model=DeleteResponse,
     openapi_extra={"summary": "Delete a note"},
 )
-async def notes_delete(
+def notes_delete(
     request: Request, payload: NoteDeleteRequest | None = None
 ) -> DeleteResponse:
     body = payload or NoteDeleteRequest()
@@ -226,7 +226,7 @@ async def notes_delete(
     response_model=TagsSetResponse,
     openapi_extra={"summary": "Set note tags"},
 )
-async def notes_tags(
+def notes_tags(
     request: Request, payload: NoteTagsRequest | None = None
 ) -> TagsSetResponse:
     body = payload or NoteTagsRequest()
@@ -247,7 +247,7 @@ async def notes_tags(
     response_model=BulkResponse,
     openapi_extra={"summary": "Bulk note action"},
 )
-async def notes_bulk(
+def notes_bulk(
     request: Request, payload: NoteBulkRequest | None = None
 ) -> BulkResponse:
     body = payload or NoteBulkRequest()
@@ -270,7 +270,7 @@ async def notes_bulk(
     response_model=UndoResponse,
     openapi_extra={"summary": "Undo a bulk action"},
 )
-async def notes_undo(
+def notes_undo(
     request: Request, payload: NoteUndoRequest | None = None
 ) -> UndoResponse:
     body = payload or NoteUndoRequest()
@@ -289,7 +289,7 @@ async def notes_undo(
     response_model=PropertySetResponse,
     openapi_extra={"summary": "Set a property"},
 )
-async def notes_property(
+def notes_property(
     request: Request, payload: NotePropertyRequest | None = None
 ) -> PropertySetResponse:
     body = payload or NotePropertyRequest()
@@ -312,7 +312,7 @@ async def notes_property(
     response_model_exclude_none=True,
     openapi_extra={"summary": "Capture a URL"},
 )
-async def capture_url(
+def capture_url(
     request: Request, payload: CaptureUrlRequest | None = None
 ) -> dict:
     body = payload or CaptureUrlRequest()

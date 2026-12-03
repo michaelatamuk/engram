@@ -35,7 +35,7 @@ router = APIRouter()
 
 
 @router.get("/api/reading", response_model=ReadingResponse)
-async def reading_get(request: Request) -> ReadingResponse:
+def reading_get(request: Request) -> ReadingResponse:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return ReadingResponse.model_validate(
@@ -49,7 +49,7 @@ async def reading_get(request: Request) -> ReadingResponse:
     response_model_exclude_none=True,
     openapi_extra={"summary": "Save a reading item"},
 )
-async def reading_post(
+def reading_post(
     request: Request, payload: ReadingSaveRequest | None = None
 ) -> dict:
     body = payload or ReadingSaveRequest()
@@ -69,7 +69,7 @@ async def reading_post(
     response_model_exclude_none=True,
     openapi_extra={"summary": "Set reading status"},
 )
-async def reading_status(
+def reading_status(
     request: Request, payload: ReadingStatusRequest | None = None
 ) -> dict:
     body = payload or ReadingStatusRequest()
@@ -94,7 +94,7 @@ async def reading_status(
         ),
     },
 )
-async def highlights_get(
+def highlights_get(
     request: Request,
     path: str = Query(default=""),
     q: str = Query(default=""),
@@ -115,7 +115,7 @@ async def highlights_get(
     response_model=HighlightCreateResponse,
     openapi_extra={"summary": "Add a highlight"},
 )
-async def highlights_create(
+def highlights_create(
     request: Request, payload: HighlightCreateRequest | None = None
 ) -> HighlightCreateResponse:
     body = payload or HighlightCreateRequest()
@@ -147,7 +147,7 @@ async def highlights_create(
     response_model=HighlightDeleteResponse,
     openapi_extra={"summary": "Remove a highlight"},
 )
-async def highlights_delete(
+def highlights_delete(
     request: Request, payload: HighlightDeleteRequest | None = None
 ) -> HighlightDeleteResponse:
     body = payload or HighlightDeleteRequest()
@@ -168,12 +168,12 @@ async def highlights_delete(
     deprecated=True,
     openapi_extra={"summary": "List highlights (deprecated /api/annotations alias)"},
 )
-async def annotations_get(
+def annotations_get(
     request: Request,
     path: str = Query(default=""),
     q: str = Query(default=""),
 ) -> HighlightsResponse:
-    return await highlights_get(request, path=path, q=q)
+    return highlights_get(request, path=path, q=q)
 
 
 @router.post(
@@ -182,10 +182,10 @@ async def annotations_get(
     deprecated=True,
     openapi_extra={"summary": "Add a highlight (deprecated /api/annotations alias)"},
 )
-async def annotations_create(
+def annotations_create(
     request: Request, payload: HighlightCreateRequest | None = None
 ) -> HighlightCreateResponse:
-    return await highlights_create(request, payload=payload)
+    return highlights_create(request, payload=payload)
 
 
 @router.post(
@@ -196,10 +196,10 @@ async def annotations_create(
         "summary": "Remove a highlight (deprecated /api/annotations/delete alias)"
     },
 )
-async def annotations_delete(
+def annotations_delete(
     request: Request, payload: HighlightDeleteRequest | None = None
 ) -> HighlightDeleteResponse:
-    return await highlights_delete(request, payload=payload)
+    return highlights_delete(request, payload=payload)
 
 
 @router.get(
@@ -207,7 +207,7 @@ async def annotations_delete(
     response_model=ExportHighlightResponse,
     openapi_extra={"summary": "Export highlight"},
 )
-async def highlights_export(
+def highlights_export(
     request: Request, id: int = Query(default=0)
 ) -> ExportHighlightResponse:
     cfg = cfg_of(request)
@@ -225,7 +225,7 @@ async def highlights_export(
     response_model_exclude_none=True,
     openapi_extra={"summary": "Highlight to note"},
 )
-async def highlights_note(
+def highlights_note(
     request: Request, payload: HighlightNoteRequest | None = None
 ) -> dict:
     body = payload or HighlightNoteRequest()
@@ -237,7 +237,7 @@ async def highlights_note(
 
 
 @router.get("/api/pdf", response_model=PdfResponse, openapi_extra={"summary": "PDF passages"})
-async def pdf(request: Request, path: str = Query(default="")) -> PdfResponse:
+def pdf(request: Request, path: str = Query(default="")) -> PdfResponse:
     rel = path.strip()
     if not rel:
         fail(400, "missing path")
@@ -249,7 +249,7 @@ async def pdf(request: Request, path: str = Query(default="")) -> PdfResponse:
 
 
 @router.get("/api/reviews/due", response_model=ReviewsResponse)
-async def reviews_due(
+def reviews_due(
     request: Request, limit: int = Query(default=20)
 ) -> ReviewsResponse:
     cfg = cfg_of(request)
@@ -264,7 +264,7 @@ async def reviews_due(
     response_model=ReviewAddResponse,
     openapi_extra={"summary": "Add a review card"},
 )
-async def reviews_add(
+def reviews_add(
     request: Request, payload: ReviewAddRequest | None = None
 ) -> ReviewAddResponse:
     body = payload or ReviewAddRequest()
@@ -285,7 +285,7 @@ async def reviews_add(
     response_model=ReviewAnswerResponse,
     openapi_extra={"summary": "Answer a review card"},
 )
-async def reviews_answer(
+def reviews_answer(
     request: Request, payload: ReviewAnswerRequest | None = None
 ) -> ReviewAnswerResponse:
     body = payload or ReviewAnswerRequest()

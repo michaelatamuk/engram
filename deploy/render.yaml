@@ -6,6 +6,8 @@ services:
     dockerContext: .
     dockerfilePath: ./deploy/Dockerfile
     envVars:
+      - key: WEB_CONCURRENCY
+        value: "1"
       - key: ENGRAM_TOKEN
         sync: false
       - key: ENGRAM_ALLOWED_HOSTS

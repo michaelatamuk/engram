@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from ... import api
@@ -77,7 +78,7 @@ async def upload(request: Request) -> dict:
     parts = await parse_multipart(request)
     if parts is None:
         fail(400, "bad or oversized upload")
-    return _upload(cfg_of(request), parts["files"])
+    return await run_in_threadpool(_upload, cfg_of(request), parts["files"])
 
 
 @router.post(
@@ -100,12 +101,14 @@ async def transcribe(request: Request) -> dict:
     if not data:
         fail(400, "empty recording")
     try:
-        text = llm.transcribe(data, filename or "note.webm", cfg)
+        text = await run_in_threadpool(
+            llm.transcribe, data, filename or "note.webm", cfg
+        )
     except RuntimeError as exc:
         return {"error": str(exc)}
     if not text:
         return {"error": "nothing was said"}
-    result = api.add_capture(cfg, text, source="voice")
+    result = await run_in_threadpool(api.add_capture, cfg, text, source="voice")
     return {"text": text, "path": result["path"]}
 
 
@@ -131,9 +134,15 @@ async def share(request: Request):
     cfg = cfg_of(request)
     try:
         if url:
-            result = api.capture_url(cfg, url)
+            result = await run_in_threadpool(api.capture_url, cfg, url)
         elif text:
-            result = api.add_capture(cfg, text, source="share", title=title or None)
+            result = await run_in_threadpool(
+                api.add_capture,
+                cfg,
+                text,
+                source="share",
+                title=title or None,
+            )
         else:
             fail(400, "nothing to capture")
     except RuntimeError as exc:

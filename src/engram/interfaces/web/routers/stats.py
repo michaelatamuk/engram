@@ -26,14 +26,14 @@ router = APIRouter()
 
 
 @router.get("/api/stats", response_model=Stats)
-async def stats(request: Request) -> Stats:
+def stats(request: Request) -> Stats:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return Stats.model_validate(api.stats(conn, cfg))
 
 
 @router.get("/api/search", response_model=SearchResponse)
-async def search(
+def search(
     request: Request, q: str = Query(default="")
 ) -> SearchResponse:
     cfg = cfg_of(request)
@@ -51,14 +51,14 @@ async def search(
 
 
 @router.get("/api/digest", response_model=Digest)
-async def digest(request: Request) -> Digest:
+def digest(request: Request) -> Digest:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return Digest.model_validate(api.digest(conn, cfg))
 
 
 @router.get("/api/related", response_model=RelatedResponse)
-async def related(
+def related(
     request: Request, path: str = Query(default="")
 ) -> RelatedResponse:
     rel = path.strip()
@@ -70,7 +70,7 @@ async def related(
 
 
 @router.get("/api/tags", response_model=TagsResponse, openapi_extra={"summary": "All tags"})
-async def tags(request: Request) -> TagsResponse:
+def tags(request: Request) -> TagsResponse:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return TagsResponse.model_validate({"items": api.tags(conn)})
@@ -81,7 +81,7 @@ async def tags(request: Request) -> TagsResponse:
     response_model=TimelineResponse,
     openapi_extra={"summary": "Monthly timeline"},
 )
-async def timeline(
+def timeline(
     request: Request, tag: str | None = Query(default=None)
 ) -> TimelineResponse:
     cfg = cfg_of(request)
@@ -93,7 +93,7 @@ async def timeline(
 
 
 @router.get("/api/graph", response_model=GraphResponse, openapi_extra={"summary": "Link graph"})
-async def graph(request: Request) -> GraphResponse:
+def graph(request: Request) -> GraphResponse:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return GraphResponse.model_validate(api.graph(conn, cfg))
@@ -104,7 +104,7 @@ async def graph(request: Request) -> GraphResponse:
     response_model=NeighbourhoodResponse,
     openapi_extra={"summary": "Nearby notes"},
 )
-async def neighbourhood(
+def neighbourhood(
     request: Request, path: str = Query(default="")
 ) -> NeighbourhoodResponse:
     rel = path.strip()
@@ -121,14 +121,14 @@ async def neighbourhood(
 
 
 @router.get("/api/health", response_model=Health)
-async def health(request: Request) -> Health:
+def health(request: Request) -> Health:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return Health.model_validate(api.health(conn, cfg))
 
 
 @router.get("/api/usage", response_model=UsageResponse)
-async def usage(request: Request, days: int = Query(default=30)) -> UsageResponse:
+def usage(request: Request, days: int = Query(default=30)) -> UsageResponse:
     cfg = cfg_of(request)
     with connection(cfg) as conn:
         return UsageResponse.model_validate(
@@ -142,7 +142,7 @@ async def usage(request: Request, days: int = Query(default=30)) -> UsageRespons
     response_model_exclude_none=True,
     openapi_extra={"summary": "Ask a question"},
 )
-async def ask(request: Request, payload: AskRequest | None = None) -> dict:
+def ask(request: Request, payload: AskRequest | None = None) -> dict:
     body = payload or AskRequest()
     question = body.q.strip()
     if not question:

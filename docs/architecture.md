@@ -81,6 +81,25 @@ JSON handlers return Pydantic models so `response_model` validates at runtime.
 dict-based `routes.py` and the `server.py` shim are gone; there is one HTTP
 layer, not two.
 
+### Runtime model
+
+The web process is intentionally single-worker. CSRF tokens, rate-limit
+buckets, the answer-stream semaphore and the watcher/digest/research loops are
+process-local; `create_app()` refuses `WEB_CONCURRENCY > 1` instead of silently
+multiplying them. `serve()` also passes `workers=1` to Uvicorn.
+
+Blocking work does not run on the event loop. JSON and file handlers are plain
+`def` functions, so Starlette executes them in its threadpool; multipart work
+and model calls use `run_in_threadpool`; the NDJSON answer path already bridges
+a synchronous generator with `iterate_in_threadpool`. Only body parsing and
+streaming remain `async`.
+
+`BodyLimitMiddleware` sits inside the auth/CSRF guard and drains the request
+body while counting real bytes. A declared `Content-Length` is a fast path, but
+a chunked body without a length is still capped, and non-identity
+`Content-Encoding` is rejected. The limit is 2 MB for JSON and 64 MB for the
+three multipart paths.
+
 ## Where new code goes
 
 | Change | Place |

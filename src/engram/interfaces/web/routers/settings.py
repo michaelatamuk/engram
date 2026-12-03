@@ -39,7 +39,7 @@ def _safe_changes(changes: dict) -> dict[str, dict[str, Any]]:
 
 
 @router.get("/api/settings", response_model=SettingsResponse)
-async def settings_get(request: Request) -> SettingsResponse:
+def settings_get(request: Request) -> SettingsResponse:
     cfg = cfg_of(request)
     return SettingsResponse.model_validate(api.settings_described(cfg))
 
@@ -49,7 +49,7 @@ async def settings_get(request: Request) -> SettingsResponse:
     response_model=SettingsImpactResponse,
     openapi_extra={"summary": "Setting impact"},
 )
-async def settings_impact(
+def settings_impact(
     request: Request, keys: str = Query(default="")
 ) -> SettingsImpactResponse:
     cfg = cfg_of(request)
@@ -64,7 +64,7 @@ async def settings_impact(
     response_model=SettingsExportResponse,
     openapi_extra={"summary": "Export settings"},
 )
-async def settings_export(request: Request) -> SettingsExportResponse:
+def settings_export(request: Request) -> SettingsExportResponse:
     cfg = cfg_of(request)
     return SettingsExportResponse.model_validate(api.export_settings(cfg))
 
@@ -74,7 +74,7 @@ async def settings_export(request: Request) -> SettingsExportResponse:
     response_model=SettingsUpdateResponse,
     openapi_extra={"summary": "Change settings"},
 )
-async def settings_post(
+def settings_post(
     request: Request, payload: SettingsUpdateRequest | None = None
 ) -> SettingsUpdateResponse:
     body = payload or SettingsUpdateRequest()
@@ -102,7 +102,7 @@ async def settings_post(
     response_model=SettingsResetResponse,
     openapi_extra={"summary": "Reset a setting"},
 )
-async def settings_reset(
+def settings_reset(
     request: Request, payload: SettingsResetRequest | None = None
 ) -> SettingsResetResponse:
     body = payload or SettingsResetRequest()
@@ -124,7 +124,7 @@ async def settings_reset(
     response_model=SettingsResetAllResponse,
     openapi_extra={"summary": "Reset all settings"},
 )
-async def settings_reset_all(
+def settings_reset_all(
     request: Request, payload: SettingsResetAllRequest | None = None
 ) -> SettingsResetAllResponse:
     body = payload or SettingsResetAllRequest()
@@ -139,7 +139,7 @@ async def settings_reset_all(
     response_model=SettingsUpdateResponse,
     openapi_extra={"summary": "Import settings"},
 )
-async def settings_import(
+def settings_import(
     request: Request, payload: SettingsImportRequest | None = None
 ) -> SettingsUpdateResponse:
     body = payload or SettingsImportRequest()
@@ -165,7 +165,7 @@ async def settings_import(
     response_model=ConnectionResponse,
     openapi_extra={"summary": "Test a service"},
 )
-async def settings_test(
+def settings_test(
     request: Request, payload: SettingsTestRequest | None = None
 ) -> ConnectionResponse:
     body = payload or SettingsTestRequest()

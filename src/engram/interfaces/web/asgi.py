@@ -18,8 +18,15 @@ from . import routers, security, static, streaming, uploads
 DIST_DIR = static.DIST_DIR
 
 
-def create_app(cfg: Settings, static_dir: Path | None = None) -> FastAPI:
+def create_app(
+    cfg: Settings,
+    static_dir: Path | None = None,
+    *,
+    json_body_limit: int = security.MAX_JSON_BODY,
+    upload_body_limit: int = security.MAX_UPLOAD_BODY,
+) -> FastAPI:
     """Build the ASGI application. One app per process; state carries the cfg."""
+    security.ensure_single_worker()
     app = FastAPI(
         title="engram",
         version=__version__,
@@ -31,7 +38,11 @@ def create_app(cfg: Settings, static_dir: Path | None = None) -> FastAPI:
     app.state.csrf = secrets.token_urlsafe(24)
     app.state.settings_mtime = security.settings_mtime(cfg.home)
 
-    security.install(app)
+    security.install(
+        app,
+        json_body_limit=json_body_limit,
+        upload_body_limit=upload_body_limit,
+    )
 
     app.include_router(security.router)
     app.include_router(streaming.router)
@@ -40,7 +51,7 @@ def create_app(cfg: Settings, static_dir: Path | None = None) -> FastAPI:
         app.include_router(router)
 
     @app.get("/api/openapi.json", include_in_schema=False)
-    async def api_openapi(request: Request) -> dict:
+    def api_openapi(request: Request) -> dict:
         return request.app.openapi()
 
     # Catch-alls must be registered last.

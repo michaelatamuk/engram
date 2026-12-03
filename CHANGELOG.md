@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Runtime hardening: JSON and file handlers run in Starlette's threadpool
+  instead of blocking the event loop; multipart/model work uses
+  `run_in_threadpool`; `BodyLimitMiddleware` counts real request bytes so a
+  chunked body cannot bypass the cap, and non-identity content encodings are
+  rejected; `create_app()` refuses `WEB_CONCURRENCY > 1` because CSRF, rate
+  limits, stream slots and background loops are process-local.
 - Quality gates: `lint-imports` enforces that `core` and `store` stay
   independent and that nothing below `interfaces` imports it; Biome lints the
   web client; CI publishes CycloneDX SBOMs for Python and npm; a manual

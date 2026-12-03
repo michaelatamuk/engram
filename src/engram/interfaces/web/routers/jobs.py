@@ -18,7 +18,7 @@ router = APIRouter()
     status_code=202,
     openapi_extra={"summary": "Start a reindex"},
 )
-async def jobs_reindex(
+def jobs_reindex(
     request: Request, payload: ReindexRequest | None = None
 ) -> Job:
     _ = payload
@@ -27,7 +27,7 @@ async def jobs_reindex(
 
 
 @router.get("/api/jobs/{job_id}", response_model=Job)
-async def job_get(request: Request, job_id: str) -> Job:
+def job_get(request: Request, job_id: str) -> Job:
     found = api.job(cfg_of(request), job_id)
     if found is None:
         fail(404, "no such job")

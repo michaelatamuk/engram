@@ -140,29 +140,29 @@ def vault_response(request: Request) -> Response:
 
 def register(app: FastAPI) -> None:
     @app.get("/", include_in_schema=False)
-    async def root(request: Request) -> Response:
+    def root(request: Request) -> Response:
         return index_response(request.app.state.static_dir)
 
     @app.get("/index.html", include_in_schema=False)
-    async def index_html(request: Request) -> Response:
+    def index_html(request: Request) -> Response:
         return index_response(request.app.state.static_dir)
 
     @app.get("/api/attachment", openapi_extra={"summary": "Serve an attachment"})
-    async def attachment(
+    def attachment(
         request: Request, path: str = Query(default="")
     ) -> Response:
         return attachment_response(request, path.strip())
 
     @app.get("/api/file", openapi_extra={"summary": "Serve a vault PDF"})
-    async def file(request: Request, path: str = Query(default="")) -> Response:
+    def file(request: Request, path: str = Query(default="")) -> Response:
         return pdf_response(request, path.strip())
 
     @app.get("/api/export/vault", openapi_extra={"summary": "Download the vault"})
-    async def export_vault(request: Request) -> Response:
+    def export_vault(request: Request) -> Response:
         return vault_response(request)
 
     @app.get("/{full_path:path}", include_in_schema=False)
-    async def static_or_get(full_path: str, request: Request) -> Response:
+    def static_or_get(full_path: str, request: Request) -> Response:
         path = "/" + full_path
         found = file_response(request.app.state.static_dir, full_path)
         if found is not None:

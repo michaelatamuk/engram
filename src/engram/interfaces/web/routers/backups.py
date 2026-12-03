@@ -23,7 +23,7 @@ router = APIRouter()
     response_model=ExportTextResponse,
     openapi_extra={"summary": "Export one note"},
 )
-async def export_note(
+def export_note(
     request: Request,
     path: str = Query(default=""),
     format: str = Query(default="md"),
@@ -45,7 +45,7 @@ async def export_note(
     response_model=ExportTextResponse,
     openapi_extra={"summary": "Export the digest"},
 )
-async def export_digest(request: Request) -> ExportTextResponse:
+def export_digest(request: Request) -> ExportTextResponse:
     cfg = cfg_of(request)
     return ExportTextResponse.model_validate(api.export_digest(cfg))
 
@@ -55,7 +55,7 @@ async def export_digest(request: Request) -> ExportTextResponse:
     response_model=FeedbackResponse,
     openapi_extra={"summary": "Record answer feedback"},
 )
-async def feedback(
+def feedback(
     request: Request, payload: FeedbackRequest | None = None
 ) -> FeedbackResponse:
     body = payload or FeedbackRequest()
@@ -73,7 +73,7 @@ async def feedback(
     response_model=VerifyResponse,
     openapi_extra={"summary": "Verify an answer"},
 )
-async def verify(
+def verify(
     request: Request, payload: VerifyRequest | None = None
 ) -> VerifyResponse:
     body = payload or VerifyRequest()
@@ -95,7 +95,7 @@ async def verify(
     response_model=ExtractResponse,
     openapi_extra={"summary": "Extract a table"},
 )
-async def extract(
+def extract(
     request: Request, payload: ExtractRequest | None = None
 ) -> ExtractResponse:
     body = payload or ExtractRequest()
