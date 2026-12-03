@@ -123,6 +123,8 @@ def highlight_all(conn, query: str = "") -> list[dict]:
                 "path": row["path"],
                 "quote": row["quote"],
                 "comment": row["comment"],
+                "start_off": row["start_off"],
+                "end_off": row["end_off"],
                 "created": row["created"],
                 "color": row["color"],
                 "orphaned": bool(row["orphaned"]),

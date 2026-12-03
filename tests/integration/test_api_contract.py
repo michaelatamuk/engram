@@ -41,6 +41,18 @@ class ApiContractTest(unittest.TestCase):
         (vault / "note.md").write_text(
             "# Banana\n\nThe banana protocol rotates keys.", encoding="utf-8"
         )
+        (vault / "reading").mkdir()
+        (vault / "reading" / "slow.md").write_text(
+            "---\n"
+            "url: https://example.com/slow\n"
+            "title: Slow\n"
+            "author: Ada\n"
+            "saved: 2026-12-01T09:00:00+00:00\n"
+            "status: reading\n"
+            "---\n"
+            "Do fewer things.\n",
+            encoding="utf-8",
+        )
 
         self.cfg = replace(
             config.load(home=root),
@@ -55,6 +67,14 @@ class ApiContractTest(unittest.TestCase):
         conn = sqlite.connect(self.cfg.db_path)
         api.ingest(conn, self.cfg)
         conn.close()
+        api.annotate(
+            self.cfg,
+            "reading/slow.md",
+            "Do fewer things.",
+            "the point",
+            0,
+            16,
+        )
 
         self.server = EngramServer(("127.0.0.1", 0), Handler, self.cfg)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -111,6 +131,33 @@ class ApiContractTest(unittest.TestCase):
         status, payload = self._request("/api/digest")
         self.assertEqual(status, 200)
         self.assertLessEqual(required_fields("Digest"), set(payload))
+
+    def test_reading_and_highlights_match_the_client_types(self):
+        status, payload = self._request("/api/reading")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["items"])
+        self.assertLessEqual(
+            required_fields("ReadingItem"), set(payload["items"][0])
+        )
+
+        status, payload = self._request("/api/highlights")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["items"])
+        self.assertLessEqual(
+            required_fields("Annotation"), set(payload["items"][0])
+        )
+
+    def test_settings_and_health_match_the_client_types(self):
+        status, payload = self._request("/api/settings")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["settings"])
+        self.assertLessEqual(
+            required_fields("SettingItem"), set(payload["settings"][0])
+        )
+
+        status, payload = self._request("/api/health")
+        self.assertEqual(status, 200)
+        self.assertLessEqual(required_fields("Health"), set(payload))
 
     def test_job_matches_the_client_type(self):
         status, job = self._request("/api/jobs/reindex", method="POST", body={})
