@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from typing import Any
 
 from . import aliases as alias_map
 from .config import Settings
@@ -14,6 +15,7 @@ from .core import answer as core_answer
 from .core import chunk as core_chunk
 from .core import query as core_query
 from .core import search as core_search
+from .core import simhash as core_simhash
 from .core.errors import IndexStale
 from .log import get
 from .parse import SUPPORTED, read_document
@@ -34,22 +36,30 @@ engram find "something you wrote"
 """
 
 
+def _as_matrix(rows: list[list[float]]) -> Any:
+    """Keep vectors as one array so a query does not rebuild it every time."""
+    try:
+        import numpy as np
+    except ImportError:
+        return rows
+    return np.asarray(rows, dtype="float32")
+
+
 class VectorCache:
     """All vectors in memory, invalidated by a cheap (db, count, top-id) stamp."""
-
     def __init__(self) -> None:
         self._stamp: tuple | None = None
         self.ids: list[int] = []
-        self.matrix: list[list[float]] = []
+        self.matrix: Any = []
         self.file_of: dict[int, int] = {}
 
-    def load(self, conn, db_key: str) -> tuple[list[int], list[list[float]]]:
+    def load(self, conn, db_key: str) -> tuple[list[int], Any]:
         stamp, rows = sqlite.all_vectors(conn)
         token = (db_key, stamp)
         if token != self._stamp:
             self.ids = [chunk_id for chunk_id, _, _ in rows]
             self.file_of = {chunk_id: file_id for chunk_id, file_id, _ in rows}
-            self.matrix = [vectors.unpack(blob) for _, _, blob in rows]
+            self.matrix = _as_matrix([vectors.unpack(blob) for _, _, blob in rows])
             self._stamp = token
         return self.ids, self.matrix
 
@@ -171,7 +181,16 @@ def ingest(
 
         encoded = embeddings.embed([piece.text for piece in pieces], cfg)
         for order, (piece, vector) in enumerate(zip(pieces, encoded, strict=True)):
-            chunk_id = sqlite.add_chunk(conn, file_id, order, piece.heading, piece.text)
+            chunk_id = sqlite.add_chunk(
+                conn,
+                file_id,
+                order,
+                piece.heading,
+                piece.text,
+                core_simhash.to_signed(
+                    core_simhash.simhash(core_chunk.body_of(piece))
+                ),
+            )
             sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
             counters["chunks"] += 1
 
@@ -253,7 +272,7 @@ def search(
     fetch = pool * 4 if allowed is not None else pool
 
     for variant in variants:
-        if matrix:
+        if len(matrix) > 0:
             query_vec = embeddings.embed([variant], cfg)[0]
             scores = vectors.cosine(query_vec, matrix)
             order = sorted(
@@ -318,11 +337,15 @@ def search(
             "cosine": round(score_by_id.get(chunk_id, 0.0), 4),
             "rrf": round(fused[chunk_id], 5),
             "snippet": " ".join(body.split())[:280],
+            "simhash": row["simhash"],
         }
         if explain:
             item["vector_rank"] = vector_position.get(chunk_id)
             item["fts_rank"] = fts_position.get(chunk_id)
         results.append(item)
+
+    # Near-identical passages are one result, not five.
+    results = core_simhash.dedupe(results, distance=3)
 
     if cfg.rerank and len(results) > 1:
         head = reranker.rerank(parsed.text, results[: cfg.rerank_top], cfg)

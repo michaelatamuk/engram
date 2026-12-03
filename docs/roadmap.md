@@ -212,20 +212,20 @@ renaming a note leaves the index consistent after one `engram ingest`.
       codenames, abbreviations and typos.
 - [x] **S2.6** Chunking v2: never split inside a fenced code block; keep list
       items whole; measure characters, not tokens.
-- [ ] **S2.7** Near-duplicate handling at **query time** only: 64-bit simhash
+- [x] **S2.7** Near-duplicate handling at **query time** only: 64-bit simhash
       stored per chunk, suppress duplicates within Hamming 3 after fusion.
       Never delete source content. Verify: original stays retrievable.
 - [x] **S2.8** Filters `path:`, `tag:`, `after:`, `before:` applied **before**
       each retriever's top-k, not after fusion. Verify with a corpus fixture.
 - [x] **S2.9** `engram find --explain`: vector rank, BM25 rank, fused score,
       rerank score per hit.
-- [ ] **S2.10** Retrieval benchmark `scripts/bench.py`: 10k generated chunks,
+- [x] **S2.10** Retrieval benchmark `scripts/bench.py`: 10k generated chunks,
       4-core/16 GB reference, warm cache, `ENGRAM_EMBED=hash`; reports
       embedding, search and rerank latency separately; p95 < 150 ms excluding
       network.
 - [x] **S2.11** Store the embed model fingerprint and verify it in **search**
       as well as ingest; a same-dimension model swap must fail loudly.
-- [ ] **S2.12** `docs/retrieval.md` updated with measured numbers.
+- [x] **S2.12** `docs/retrieval.md` updated with measured numbers.
 - [x] **S2.13** Relevance floor: a query that matches nothing must return
       nothing, not the least-bad chunk. Per-backend default, tuned on the eval
       corpus, configurable with `ENGRAM_MIN_SCORE`. Verify: a nonsense query

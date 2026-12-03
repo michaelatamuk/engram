@@ -23,6 +23,13 @@ class Chunk:
     text: str
 
 
+def body_of(chunk: Chunk) -> str:
+    """The chunk text without the heading prefix, for snippets and hashing."""
+    if chunk.heading and chunk.text.startswith(chunk.heading):
+        return chunk.text[len(chunk.heading):].lstrip()
+    return chunk.text
+
+
 def strip_front_matter(text: str) -> str:
     return _FRONT_MATTER.sub("", text, count=1)
 

@@ -18,7 +18,7 @@ def unpack(blob: bytes) -> list[float]:
 
 def cosine(query: Sequence[float], matrix: Sequence[Sequence[float]]) -> list[float]:
     """Dot product against L2-normalised rows, i.e. cosine similarity."""
-    if not matrix:
+    if len(matrix) == 0:
         return []
     if len(matrix[0]) != len(query):
         raise ValueError(

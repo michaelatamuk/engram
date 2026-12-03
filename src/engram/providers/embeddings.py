@@ -68,3 +68,8 @@ def embed(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
     raise RuntimeError(
         f"unknown ENGRAM_EMBED backend {cfg.embed_backend!r}; use hash, api or local"
     )
+
+
+def hash_embed(texts: Sequence[str], dim: int) -> list[list[float]]:
+    """Deterministic offline embeddings, exposed for benchmarks and tests."""
+    return _hash(texts, dim)

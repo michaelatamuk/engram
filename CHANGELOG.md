@@ -35,6 +35,11 @@
 - Pluggable reranker (`off`, `fake`, `cross-encoder`, `llm`), off by default
   so a search never costs a model call unless configured.
 - `engram find --all` counts every literal occurrence per file.
+- Near-duplicate passages collapse at query time via a 64-bit simhash
+  (migration 0003); the duplicate stays in the index.
+- `scripts/bench.py` measures build, embedding and search latency separately.
+  Caching the vector matrix as one numpy array took search p95 from 215 ms to
+  63 ms at 10k chunks.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

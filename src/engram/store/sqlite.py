@@ -165,11 +165,16 @@ def delete_file(conn: sqlite3.Connection, file_id: int) -> None:
 
 
 def add_chunk(
-    conn: sqlite3.Connection, file_id: int, order: int, heading: str, text: str
+    conn: sqlite3.Connection,
+    file_id: int,
+    order: int,
+    heading: str,
+    text: str,
+    fingerprint: int = 0,
 ) -> int:
     cursor = conn.execute(
-        "INSERT INTO chunks(file_id, ord, heading, text) VALUES (?, ?, ?, ?)",
-        (file_id, order, heading, text),
+        "INSERT INTO chunks(file_id, ord, heading, text, simhash) VALUES (?, ?, ?, ?, ?)",
+        (file_id, order, heading, text, fingerprint),
     )
     if cursor.lastrowid is None:
         raise RuntimeError("sqlite did not return a row id for the new chunk")
@@ -187,7 +192,7 @@ def load_hits(conn: sqlite3.Connection, chunk_ids: Sequence[int]) -> list[sqlite
     placeholders = ",".join("?" * len(chunk_ids))
     return conn.execute(
         f"""
-        SELECT c.id, c.heading, c.text, f.path
+        SELECT c.id, c.heading, c.text, c.simhash, f.path
         FROM chunks c
         JOIN files f ON f.id = c.file_id
         WHERE c.id IN ({placeholders})
