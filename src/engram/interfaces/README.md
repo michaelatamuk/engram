@@ -23,8 +23,14 @@ interfaces/
     commands/
       __init__.py
       index.py         # ingest, find, ask, stats, reset, eval
-      notes.py         # add, triage, memory, entities, links, history,
-                       # restore, rm, trash, properties, notes, propose, proposals
+      notes/
+        __init__.py    # re-exports every _cmd_* handler
+        capture.py     # add, triage
+        memory.py      # memory, entities
+        links.py       # links
+        history.py     # history, restore, rm, trash
+        proposals.py   # propose, proposals
+        properties.py  # properties, notes
       reading.py       # import, readwise, audio, digest, related, saved, research
       settings.py      # config, backup, export
       integrations.py  # watch, telegram, mcp, serve, doctor,

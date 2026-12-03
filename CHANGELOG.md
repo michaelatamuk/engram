@@ -80,6 +80,13 @@ settings keys and canonical routes are unchanged; see
   feedback, table, mcp and serve. Every subcommand, flag, default, `dest`,
   `choices`, `nargs`, help string and handler is unchanged; only the order in
   `--help` differs.
+- The CLI note commands are a package. `interfaces/cli/commands/notes.py`
+  became `interfaces/cli/commands/notes/`: `capture.py` holds add and triage,
+  `memory.py` memory and entities, `links.py` links, `history.py` history,
+  restore, rm and trash, `proposals.py` propose and proposals, and
+  `properties.py` properties and notes. `notes/__init__.py` re-exports every
+  `_cmd_*` handler, so the parser wiring, output, exit codes and command names
+  are unchanged.
 - The note UI is split into sections. `NoteEditor` now composes `editor/`
   modules for its banners, toolbar, edit pane and view pane, and `NoteSidebar`
   composes `sidebar/` modules for tags, properties, highlights and links. The
