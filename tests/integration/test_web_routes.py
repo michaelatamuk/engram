@@ -96,6 +96,23 @@ class WebRoutesTest(unittest.TestCase):
         response = self.client.post(path, json=payload, headers=_auth())
         return response.status_code, response.json() if response.content else None
 
+    def test_agent_activity_lists_mcp_tool_calls(self):
+        conn = sqlite.connect(self.cfg.db_path)
+        api._record_event(
+            conn,
+            "mcp.tool",
+            "platform_contract",
+            {"transport": "http", "ok": True, "duration_ms": 1.5, "error": ""},
+        )
+        conn.commit()
+        conn.close()
+
+        status, payload = self._get("/api/agents/activity")
+
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["items"][0]["tool"], "platform_contract")
+        self.assertTrue(payload["items"][0]["ok"])
+
     def test_search_can_explain_the_match(self):
         status, payload = self._get("/api/search?q=Alpha&explain=1")
         self.assertEqual(status, 200, payload)

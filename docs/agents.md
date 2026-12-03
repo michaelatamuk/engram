@@ -79,6 +79,8 @@ write access is a human decision.
 
 Every tool call writes an `events` row with kind `mcp.tool` and
 `{transport, ok, duration_ms, error}`. It never stores note text or prompt text.
+**Settings → Agent activity** lists the latest calls with their transport,
+status and duration.
 
 The HTTP transport allows 120 calls per minute per client by default; change it
 with `ENGRAM_MCP_RATE_LIMIT`. The stdio transport is local and is not rate

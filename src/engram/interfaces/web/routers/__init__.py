@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from . import (
+    agents,
     backups,
     curation,
     daily,
@@ -18,6 +19,7 @@ from . import (
 
 ROUTERS = (
     stats.router,
+    agents.router,
     notes.router,
     settings.router,
     reading.router,

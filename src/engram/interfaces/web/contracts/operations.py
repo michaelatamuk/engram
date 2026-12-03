@@ -64,6 +64,19 @@ class ImportResponse(Model):
     result: dict[str, int]
 
 
+class AgentCall(Model):
+    ts: str
+    tool: str
+    transport: str
+    ok: bool
+    duration_ms: float
+    error: str = ""
+
+
+class AgentActivityResponse(Model):
+    items: list[AgentCall]
+
+
 class RestoreResponse(Model):
     result: dict[str, int]
 
@@ -102,6 +115,8 @@ class ReindexRequest(Body):
 
 
 __all__ = [
+    "AgentActivityResponse",
+    "AgentCall",
     "ExportTextResponse",
     "ExtractRequest",
     "ExtractResponse",

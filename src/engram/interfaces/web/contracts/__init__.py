@@ -89,6 +89,8 @@ from .notes import (
     UndoResponse,
 )
 from .operations import (
+    AgentActivityResponse,
+    AgentCall,
     ExportTextResponse,
     ExtractRequest,
     ExtractResponse,
@@ -191,6 +193,8 @@ from .settings import (
 )
 
 __all__ = [
+    "AgentActivityResponse",
+    "AgentCall",
     "AskRequest",
     "AskResponse",
     "Body",

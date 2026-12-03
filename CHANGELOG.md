@@ -56,7 +56,8 @@ settings keys and canonical routes are unchanged; see
   aliases and embeds.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
-  access; mcp 2.x is supported.
+  access; mcp 2.x is supported. Settings → Agent activity shows the latest
+  tool calls.
 - Proposal generation also suggests links between similar notes from vector
   similarity, not only shared entities. Link proposals are capped at 20 per
   day, and a rejected pair is remembered across both generators.
