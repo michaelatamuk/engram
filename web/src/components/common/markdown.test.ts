@@ -35,4 +35,44 @@ describe("renderMarkdown", () => {
       'src="/api/attachment?path=attachments%2Fab12-shot.png"',
     );
   });
+
+  it("renders wikilinks with a note path and alias", () => {
+    const html = renderMarkdown("See [[notes/beta|Beta]].");
+    expect(html).toContain('class="wikilink"');
+    expect(html).toContain('data-path="notes/beta.md"');
+    expect(html).toContain(">Beta</a>");
+  });
+
+  it("renders block links and anchors", () => {
+    const html = renderMarkdown("A block ^b1\n\nSee [[notes/beta#^b1]].");
+    expect(html).toContain('id="^b1"');
+    expect(html).toContain('data-anchor="^b1"');
+  });
+
+  it("adds heading ids for heading links", () => {
+    const html = renderMarkdown(
+      "# Why it matters\n\nSee [[notes/beta#Why it matters]].",
+    );
+    expect(html).toContain('<h1 id="why-it-matters">');
+    expect(html).toContain('data-anchor="why-it-matters"');
+  });
+
+  it("leaves wikilinks in code fences alone", () => {
+    const html = renderMarkdown("```\n[[notes/beta]]\n```");
+    expect(html).not.toContain('class="wikilink"');
+  });
+
+  it("leaves wikilinks in inline code alone", () => {
+    const html = renderMarkdown("Use `[[notes/beta]]` literally.");
+    expect(html).not.toContain('class="wikilink"');
+  });
+
+  it("escapes an alias and marks embeds", () => {
+    const html = renderMarkdown(
+      "See [[notes/beta|<img src=x onerror=alert(1)>]] and ![[notes/beta]].",
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img");
+    expect(html).toContain('class="wikilink embed"');
+  });
 });

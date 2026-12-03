@@ -84,7 +84,9 @@ vault = home / "vault"
 _write_pdf(vault / "reading" / "visual.pdf")
 
 (vault / "notes" / "atlas.md").write_text(
-    "---\ntags: [atlas]\n---\n# Atlas\n\nAtlas Search replaced the old index.\n",
+    "---\ntags: [atlas]\n---\n# Atlas\n\nAtlas Search replaced the old index.\n\n"
+    "See [[reading/slow|Slow productivity]].\n\n"
+    "A quotable paragraph. ^quote\n",
     encoding="utf-8",
 )
 (vault / "reading" / "slow.md").write_text(

@@ -65,3 +65,27 @@
   padding: 6px 8px;
 }
 
+.markdown a.wikilink {
+  text-decoration: none;
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent-text) 55%, transparent);
+}
+
+.markdown a.wikilink:hover {
+  border-bottom-style: solid;
+}
+
+.markdown a.wikilink.embed::before {
+  content: "↪ ";
+  color: var(--muted);
+}
+
+.markdown .block-anchor {
+  display: block;
+  height: 0;
+  scroll-margin-top: 80px;
+}
+
+.markdown :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: 80px;
+}
+

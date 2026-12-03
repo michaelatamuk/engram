@@ -1,12 +1,23 @@
 import DOMPurify from "dompurify";
 import { marked } from "marked";
+import { useEffect, useRef } from "preact/hooks";
+
+import {
+  addHeadingIds,
+  expandBlockAnchors,
+  expandWikilinks,
+} from "../../lib/wikilinks";
+import { navigate } from "../../store";
 
 marked.setOptions({ gfm: true });
 
 /** Markdown to sanitised HTML. Every render goes through DOMPurify. */
 export function renderMarkdown(text: string): string {
-  const html = marked.parse(text, { async: false }) as string;
-  const safe = DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+  const expanded = expandBlockAnchors(expandWikilinks(text));
+  const html = marked.parse(expanded, { async: false }) as string;
+  const safe = DOMPurify.sanitize(addHeadingIds(html), {
+    USE_PROFILES: { html: true },
+  });
   // Attachments live in the vault, not in the static bundle.
   return safe.replace(
     /src="(attachments\/[^"]+)"/g,
@@ -16,8 +27,44 @@ export function renderMarkdown(text: string): string {
 }
 
 export function Markdown({ text }: { text: string }) {
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const raw = window.location.hash.replace(/^#/, "");
+    if (!raw) return;
+    const id = decodeURIComponent(raw);
+    const target = host.current?.querySelector(
+      `#${CSS.escape(id)}`,
+    ) as HTMLElement | null;
+    target?.scrollIntoView({ block: "start" });
+  }, [text]);
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest(
+        "a.wikilink",
+      ) as HTMLAnchorElement | null;
+      if (!link) return;
+      const path = link.dataset.path;
+      if (!path) return;
+      event.preventDefault();
+      navigate({ name: "note", path });
+      const anchor = link.dataset.anchor;
+      if (anchor) {
+        window.setTimeout(() => {
+          window.location.hash = anchor;
+        }, 0);
+      }
+    };
+    node.addEventListener("click", onClick);
+    return () => node.removeEventListener("click", onClick);
+  }, []);
+
   return (
     <div
+      ref={host}
       class="markdown"
       // Sanitised immediately above; never pass raw input to this prop.
       dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }}
