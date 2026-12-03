@@ -74,7 +74,8 @@ A first, single-user slice is on `main`:
 
 - `engram remember "My birthday is July 30." --on 07-30` writes
   `memory/<key>.md` with `type: memory`, `key`, `subject`, `created`,
-  `source: user`, `tags: [memory]` and an optional `remind: MM-DD`;
+  `source: user`, `tags: [memory]`, an optional `remind: MM-DD` and an
+  optional `expires: YYYY-MM-DD`;
 - `engram recall "birthday"` searches the vault and limits results to
   `memory/`; an empty query lists all facts;
 - `POST /api/memory/remember`, `GET /api/memory/recall`,
@@ -85,8 +86,9 @@ A first, single-user slice is on `main`:
   controls.
 
 `forget` moves the note to `.engram-trash`; it is recoverable. An annual
-`remind` appears in the digest within seven days. This slice has a flat user
-scope. Scopes, TTL/decay, supersede chains and approval-gated agent writes
+`remind` appears in the digest within seven days; `expires` hides a fact from
+recall and the digest while `why` keeps its provenance. This slice has a flat
+user scope. Scopes, decay, supersede chains and approval-gated agent writes
 remain M2–M5.
 
 ## API and MCP tools

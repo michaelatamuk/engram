@@ -155,7 +155,11 @@ def build_server(
         @mcp.tool()
         @audit
         def remember_memory(
-            text: str, key: str = "", subject: str = "me", remind: str = ""
+            text: str,
+            key: str = "",
+            subject: str = "me",
+            remind: str = "",
+            expires: str = "",
         ) -> dict:
             """Remember a fact locally or queue it for approval over HTTP."""
             if allow_write:
@@ -165,9 +169,15 @@ def build_server(
                     key=key or None,
                     subject=subject,
                     remind=remind or None,
+                    expires=expires or None,
                 )
             return api.propose_memory(
-                cfg, text, key=key, subject=subject, remind=remind
+                cfg,
+                text,
+                key=key,
+                subject=subject,
+                remind=remind,
+                expires=expires,
             )
 
     if allow_write and "write" in scopes:

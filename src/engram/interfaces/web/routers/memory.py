@@ -69,6 +69,7 @@ def remember(request: Request, payload: RememberRequest) -> RememberResponse:
                 key=payload.key,
                 subject=payload.subject,
                 remind=payload.remind,
+                expires=payload.expires,
             )
         )
     except RuntimeError as exc:

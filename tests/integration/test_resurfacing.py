@@ -72,6 +72,10 @@ class ResurfacingTest(unittest.TestCase):
             "---\ntype: memory\nremind: 12-05\n---\nMy birthday is Dec 5.",
             encoding="utf-8",
         )
+        (self.cfg.vault / "memory" / "expired.md").write_text(
+            "---\ntype: memory\nremind: 12-04\nexpires: 2026-12-02\n---\nOld.",
+            encoding="utf-8",
+        )
         api.ingest(self.conn, self.cfg)
 
         data = api.digest(self.conn, self.cfg, now=NOW)
@@ -81,6 +85,10 @@ class ResurfacingTest(unittest.TestCase):
         )
         self.assertEqual(reminder["days"], 2)
         self.assertEqual(reminder["date"], "2026-12-05")
+        self.assertNotIn(
+            "memory/expired.md",
+            [item["path"] for item in data["reminders"]],
+        )
 
     def test_digest_collects_tasks_projects_and_the_day(self):
         data = api.digest(self.conn, self.cfg, now=NOW)

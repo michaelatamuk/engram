@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -21,10 +21,13 @@ from ..retrieval.search import search
 MEMORY_DIR = "memory"
 MAX_FACT = 4000
 _REMIND = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-def validate_fact(text: str, remind: str | None = None) -> tuple[str, str]:
-    """Clean and validate a fact and its optional annual reminder."""
+def validate_fact(
+    text: str, remind: str | None = None, expires: str | None = None
+) -> tuple[str, str, str]:
+    """Clean and validate a fact, its annual reminder and its expiry."""
     fact = text.strip()
     if not fact:
         raise EngramError("memory text is empty")
@@ -39,7 +42,16 @@ def validate_fact(text: str, remind: str | None = None) -> tuple[str, str]:
             datetime(2024, int(match.group(1)), int(match.group(2)))
         except ValueError as exc:
             raise EngramError("remind is not a real date") from exc
-    return fact, reminder
+
+    expiry = (expires or "").strip()
+    if expiry:
+        if not _DATE.match(expiry):
+            raise EngramError("expires must be YYYY-MM-DD")
+        try:
+            datetime.strptime(expiry, "%Y-%m-%d")
+        except ValueError as exc:
+            raise EngramError("expires is not a real date") from exc
+    return fact, reminder, expiry
 
 
 def remember_fact(
@@ -48,9 +60,10 @@ def remember_fact(
     key: str | None = None,
     subject: str = "me",
     remind: str | None = None,
+    expires: str | None = None,
 ) -> dict:
     """Write one personal fact as a markdown memory note."""
-    fact, reminder = validate_fact(text, remind)
+    fact, reminder, expiry = validate_fact(text, remind, expires)
     slug = slugify(key or fact, limit=60)
     rel = f"{MEMORY_DIR}/{slug}.md"
     existing = resolve_note(cfg, rel)
@@ -62,6 +75,7 @@ def remember_fact(
         )
         created = str(previous.get("created") or created)
         reminder = reminder or str(previous.get("remind") or "")
+        expiry = expiry or str(previous.get("expires") or "")
 
     meta = {
         "type": "memory",
@@ -73,6 +87,8 @@ def remember_fact(
     }
     if reminder:
         meta["remind"] = reminder
+    if expiry:
+        meta["expires"] = expiry
     front = yaml.safe_dump(
         meta,
         allow_unicode=True,
@@ -111,6 +127,7 @@ def why_fact(cfg: Settings, key: str) -> dict:
         "created": str(meta.get("created") or ""),
         "source": str(meta.get("source") or ""),
         "remind": str(meta.get("remind") or ""),
+        "expires": str(meta.get("expires") or ""),
         "text": body.strip()[:800],
         "revisions": history(cfg, rel),
     }
@@ -129,8 +146,14 @@ def _memory_note(cfg: Settings, rel: str) -> dict | None:
         "subject": str(meta.get("subject") or "me"),
         "created": str(meta.get("created") or ""),
         "remind": str(meta.get("remind") or ""),
+        "expires": str(meta.get("expires") or ""),
         "text": body.strip()[:800],
     }
+
+
+def _active(note: dict) -> bool:
+    expires = str(note.get("expires") or "")
+    return not expires or expires >= datetime.now(UTC).date().isoformat()
 
 
 def recall_facts(
@@ -146,7 +169,7 @@ def recall_facts(
                 continue
             seen.add(rel)
             note = _memory_note(cfg, rel)
-            if note:
+            if note and _active(note):
                 items.append(note)
             if len(items) >= limit:
                 break
@@ -158,6 +181,6 @@ def recall_facts(
     items = []
     for path in sorted(root.glob("*.md"))[: max(1, limit)]:
         note = _memory_note(cfg, path.relative_to(cfg.vault).as_posix())
-        if note:
+        if note and _active(note):
             items.append(note)
     return items

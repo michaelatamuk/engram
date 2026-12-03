@@ -116,6 +116,46 @@ class PersonalMemoryTest(unittest.TestCase):
                 self.cfg, "My birthday is July 30.", remind="02-31"
             )
 
+    def test_recall_hides_expired_facts_but_why_keeps_provenance(self):
+        api.remember_fact(
+            self.cfg,
+            "An old fact.",
+            key="old",
+            expires="2020-01-01",
+        )
+        api.remember_fact(
+            self.cfg,
+            "A current fact.",
+            key="current",
+            expires="2099-01-01",
+        )
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            recalled = api.recall_facts(conn, self.cfg, "")
+        finally:
+            conn.close()
+
+        self.assertEqual([item["key"] for item in recalled], ["current"])
+        why = api.why_fact(self.cfg, "old")
+        self.assertEqual(why["expires"], "2020-01-01")
+
+    def test_remember_preserves_expiry_when_updating(self):
+        api.remember_fact(
+            self.cfg, "A fact.", key="temp", expires="2099-01-01"
+        )
+        api.remember_fact(self.cfg, "A changed fact.", key="temp")
+
+        meta, _ = frontmatter.split(
+            (self.cfg.vault / "memory" / "temp.md").read_text(encoding="utf-8")
+        )
+        self.assertEqual(meta["expires"], "2099-01-01")
+
+    def test_remember_rejects_invalid_expiry(self):
+        with self.assertRaises(EngramError):
+            api.remember_fact(
+                self.cfg, "A fact.", key="bad", expires="2026-02-31"
+            )
+
     def test_remember_rejects_empty_and_oversized_facts(self):
         with self.assertRaises(EngramError):
             api.remember_fact(self.cfg, "   ")

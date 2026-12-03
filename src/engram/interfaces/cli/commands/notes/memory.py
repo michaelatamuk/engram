@@ -19,6 +19,7 @@ def _cmd_remember(args) -> int:
         key=args.key,
         subject=args.subject,
         remind=args.remind,
+        expires=args.expires,
     )
     print(f"remembered {result['key']} at {result['path']}")
     return 0
@@ -34,6 +35,8 @@ def _cmd_recall(args) -> int:
     for item in items:
         print(f"{item['key']}  {item['text'][:140]}")
         extra = f"  remind {item['remind']}" if item.get("remind") else ""
+        if item.get("expires"):
+            extra += f"  expires {item['expires']}"
         print(f"  {item['path']}  {item['created'][:10]}{extra}")
     return 0
 
@@ -52,6 +55,8 @@ def _cmd_why(args) -> int:
     print(f"created {result['created']}  source {result['source']}")
     if result.get("remind"):
         print(f"remind {result['remind']}")
+    if result.get("expires"):
+        print(f"expires {result['expires']}")
     for revision in result["revisions"]:
         print(f"  revision {revision['sha'][:12]}  {revision['created']}")
     return 0

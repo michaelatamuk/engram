@@ -18,6 +18,7 @@ export function MemoryPanel() {
   const error = useSignal("");
   const fact = useSignal("");
   const remind = useSignal("");
+  const expires = useSignal("");
   const recallQuery = useSignal("");
   const recalled = useSignal<Fact[] | null>(null);
   const whyRecord = useSignal<WhyRecord | null>(null);
@@ -41,10 +42,17 @@ export function MemoryPanel() {
     if (!text) return;
     busy.value = "remember";
     try {
-      const result = await api.remember(text, undefined, "me", remind.value);
+      const result = await api.remember(
+        text,
+        undefined,
+        "me",
+        remind.value,
+        expires.value,
+      );
       pushToast(`Remembered ${result.key}`);
       fact.value = "";
       remind.value = "";
+      expires.value = "";
       recalled.value = (await api.recall(recallQuery.value)).items;
       error.value = "";
     } catch (cause) {
@@ -152,6 +160,14 @@ export function MemoryPanel() {
             remind.value = (event.currentTarget as HTMLInputElement).value;
           }}
         />
+        <input
+          value={expires.value}
+          placeholder="2027-01-01"
+          aria-label="Expires YYYY-MM-DD"
+          onInput={(event) => {
+            expires.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
         <button
           class="button"
           type="button"
@@ -189,6 +205,7 @@ export function MemoryPanel() {
               <span class="muted">
                 {item.text} · {item.path}
                 {item.remind ? ` · ${item.remind}` : ""}
+                {item.expires ? ` · until ${item.expires}` : ""}
               </span>{" "}
               <button
                 class="chip"
@@ -217,6 +234,9 @@ export function MemoryPanel() {
             {whyRecord.value.path} · created{" "}
             {whyRecord.value.created.slice(0, 10)} · source{" "}
             {whyRecord.value.source}
+            {whyRecord.value.expires
+              ? ` · expires ${whyRecord.value.expires}`
+              : ""}
           </p>
           <p>{whyRecord.value.text}</p>
           <p class="muted">Revisions</p>

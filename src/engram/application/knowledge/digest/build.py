@@ -58,6 +58,9 @@ def _reminders(conn, cfg: Settings, now: datetime, days: int = 7) -> list[dict]:
             )
         except OSError:
             continue
+        expires = str(meta.get("expires") or "").strip()
+        if expires and expires < now.date().isoformat():
+            continue
         match = _REMIND.match(str(meta.get("remind") or "").strip())
         if not match:
             continue

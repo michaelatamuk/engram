@@ -4099,6 +4099,11 @@
             "title": "Remind",
             "default": ""
           },
+          "expires": {
+            "type": "string",
+            "title": "Expires",
+            "default": ""
+          },
           "text": {
             "type": "string",
             "title": "Text"
@@ -6255,6 +6260,17 @@
               }
             ],
             "title": "Remind"
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires"
           }
         },
         "additionalProperties": true,
@@ -7930,6 +7946,11 @@
           "remind": {
             "type": "string",
             "title": "Remind",
+            "default": ""
+          },
+          "expires": {
+            "type": "string",
+            "title": "Expires",
             "default": ""
           },
           "text": {

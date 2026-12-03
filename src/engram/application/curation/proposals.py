@@ -186,9 +186,10 @@ def propose_memory(
     key: str = "",
     subject: str = "me",
     remind: str = "",
+    expires: str = "",
 ) -> dict[str, object]:
     """Queue a personal fact for human approval; never writes it."""
-    fact, reminder = validate_fact(text, remind)
+    fact, reminder, expiry = validate_fact(text, remind, expires)
     conn = sqlite.connect(cfg.db_path)
     try:
         created = _add(
@@ -199,8 +200,9 @@ def propose_memory(
                 "key": key.strip(),
                 "subject": subject.strip() or "me",
                 "remind": reminder,
+                "expires": expiry,
             },
-            [subject.strip() or "me", reminder, fact[:120]],
+            [subject.strip() or "me", reminder, expiry, fact[:120]],
         )
         conn.commit()
     finally:
@@ -251,6 +253,7 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
             key=str(payload.get("key") or "") or None,
             subject=str(payload.get("subject") or "me"),
             remind=str(payload.get("remind") or "") or None,
+            expires=str(payload.get("expires") or "") or None,
         )
         return {"memory": result["path"], "key": result["key"]}
 

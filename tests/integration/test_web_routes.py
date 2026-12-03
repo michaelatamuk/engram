@@ -103,6 +103,7 @@ class WebRoutesTest(unittest.TestCase):
                 "text": "My birthday is July 30.",
                 "key": "birthday",
                 "remind": "07-30",
+                "expires": "2099-01-01",
             },
         )
         self.assertEqual(status, 200, remembered)
@@ -118,6 +119,7 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200, why)
         self.assertTrue(why["revisions"])
         self.assertEqual(why["remind"], "07-30")
+        self.assertEqual(why["expires"], "2099-01-01")
 
         status, forgotten = self._post(
             "/api/memory/forget", {"key": "birthday"}

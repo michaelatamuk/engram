@@ -1812,6 +1812,11 @@ export interface components {
              * @default
              */
             remind: string;
+            /**
+             * Expires
+             * @default
+             */
+            expires: string;
             /** Text */
             text: string;
         } & {
@@ -2746,6 +2751,8 @@ export interface components {
             subject: string;
             /** Remind */
             remind?: string | null;
+            /** Expires */
+            expires?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3472,6 +3479,11 @@ export interface components {
              * @default
              */
             remind: string;
+            /**
+             * Expires
+             * @default
+             */
+            expires: string;
             /** Text */
             text: string;
             /** Revisions */

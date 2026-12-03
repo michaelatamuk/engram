@@ -26,6 +26,7 @@ export type Fact = {
   subject: string;
   created: string;
   remind: string;
+  expires: string;
   text: string;
 };
 
@@ -56,6 +57,7 @@ export const memoryApi = {
     key?: string,
     subject = "me",
     remind?: string,
+    expires?: string,
   ) =>
     postJson<{ path: string; key: string; created: string }>(
       "/api/memory/remember",
@@ -64,6 +66,7 @@ export const memoryApi = {
         key: key || null,
         subject,
         remind: remind?.trim() || null,
+        expires: expires?.trim() || null,
       },
     ),
   recall: (q = "", limit = 10) =>

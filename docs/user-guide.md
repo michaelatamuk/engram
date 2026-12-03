@@ -70,6 +70,7 @@ day, and a rejected pair is remembered.
 
 ```bash
 engram remember "My birthday is July 30." --on 07-30
+engram remember "Temporary fact" --expires 2027-01-01
 engram recall "birthday"
 engram why my-birthday-is-july-30
 engram forget my-birthday-is-july-30
@@ -78,9 +79,11 @@ engram forget my-birthday-is-july-30
 `remember` writes a markdown note under `memory/` with a stable key; `recall`
 searches only that folder; `why` shows the note path and revisions; `forget`
 moves it to `.engram-trash`. `--on MM-DD` adds an annual reminder; the digest
-shows it within seven days. The same controls live in **Settings → Memory →
-Personal facts**. This is a flat, single-user memory slice: scopes, TTL and
-approval-gated agent writes are later memory slices.
+shows it within seven days. `--expires YYYY-MM-DD` hides the fact from `recall`
+and the digest after that date, while `why` keeps the provenance. The same
+controls live in **Settings → Memory → Personal facts**. This is a flat,
+single-user memory slice: scopes and approval-gated agent writes are later
+memory slices.
 
 ## Settings
 
