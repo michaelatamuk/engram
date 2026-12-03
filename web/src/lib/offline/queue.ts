@@ -1,10 +1,9 @@
 import { signal } from "@preact/signals";
 
-import { api } from "../api/client";
-import type { NoteResponse } from "../api/types";
-
-const DB_NAME = "engram-offline";
-const DB_VERSION = 1;
+import { api } from "../../api/client";
+import type { NoteResponse } from "../../api/types";
+import { cacheNote, clearCachedNotes } from "./cache";
+import { request } from "./storage";
 
 export type SyncState = "synced" | "pending" | "conflict" | "failed";
 
@@ -27,66 +26,14 @@ export const online = signal(
   typeof navigator === "undefined" ? true : navigator.onLine,
 );
 
-let memoryNotes = new Map<string, NoteResponse>();
 let memoryQueue: QueueItem[] = [];
-let dbPromise: Promise<IDBDatabase | null> | null = null;
 let flushing = false;
 
-function openDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === "undefined") return Promise.resolve(null);
-  if (dbPromise) return dbPromise;
-
-  dbPromise = new Promise((resolve) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains("notes")) {
-        db.createObjectStore("notes", { keyPath: "path" });
-      }
-      if (!db.objectStoreNames.contains("queue")) {
-        db.createObjectStore("queue", { keyPath: "id" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => resolve(null);
-  });
-  return dbPromise;
-}
-
-function request<T>(store: string, mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest): Promise<T | null> {
-  return openDb().then(
-    (db) =>
-      new Promise((resolve) => {
-        if (!db) return resolve(null);
-        const tx = db.transaction(store, mode);
-        const req = run(tx.objectStore(store));
-        req.onsuccess = () => resolve(req.result as T);
-        req.onerror = () => resolve(null);
-      }),
-  );
-}
-
-function allQueue(): Promise<QueueItem[]> {
+async function allQueue(): Promise<QueueItem[]> {
   if (typeof indexedDB === "undefined") return Promise.resolve([...memoryQueue]);
   return request<QueueItem[]>("queue", "readonly", (s) => s.getAll()).then(
     (rows) => rows ?? [...memoryQueue],
   );
-}
-
-export async function cacheNote(note: NoteResponse): Promise<void> {
-  memoryNotes.set(note.path, note);
-  await request("notes", "readwrite", (s) =>
-    s.put({ path: note.path, note, savedAt: Date.now() }),
-  );
-}
-
-export async function cachedNote(path: string): Promise<NoteResponse | null> {
-  const local = memoryNotes.get(path);
-  if (local) return local;
-  const row = await request<{ note: NoteResponse }>("notes", "readonly", (s) =>
-    s.get(path),
-  );
-  return row?.note ?? null;
 }
 
 export async function queueFor(path: string): Promise<QueueItem | null> {
@@ -279,20 +226,8 @@ export function queuePreview(item: QueueItem): string {
 }
 
 export async function clearAll(): Promise<void> {
-  memoryNotes = new Map();
   memoryQueue = [];
-  await request("notes", "readwrite", (s) => s.clear());
+  await clearCachedNotes();
   await request("queue", "readwrite", (s) => s.clear());
   await refreshStatuses();
-}
-
-if (typeof window !== "undefined") {
-  window.addEventListener("online", () => {
-    online.value = true;
-    void flushQueue();
-  });
-  window.addEventListener("offline", () => {
-    online.value = false;
-  });
-  void refreshStatuses();
 }

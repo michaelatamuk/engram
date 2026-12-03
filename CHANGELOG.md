@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The web offline layer is a package. `web/src/lib/offline.ts` became
+  `web/src/lib/offline/`: `storage.ts` holds the IndexedDB plumbing, `cache.ts`
+  the note cache and `queue.ts` the queue, sync signals and flush loop, while
+  `index.ts` re-exports every previous name and keeps the online/offline
+  listeners. Imports, types and behavior are unchanged.
 - The web components are grouped by feature. `web/src/components/` now has
   `app/`, `answer/`, `note/`, `search/`, `reader/` (with `reader/pdf/`),
   `settings/`, `capture/` and `common/`, and each file is named by its
