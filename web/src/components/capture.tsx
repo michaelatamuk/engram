@@ -41,6 +41,7 @@ export function CaptureModal() {
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const cancelled = useRef(false);
+  const textArea = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!captureOpen.value) return;
@@ -48,6 +49,7 @@ export function CaptureModal() {
     url.value = "";
     busy.value = "";
     error.value = "";
+    textArea.current?.focus();
   }, [captureOpen.value]);
 
   if (!captureOpen.value) return null;
@@ -141,7 +143,9 @@ export function CaptureModal() {
       };
       media.onstop = async () => {
         recording.value = false;
-        stream.getTracks().forEach((track) => track.stop());
+        stream.getTracks().forEach((track) => {
+          track.stop();
+        });
         if (cancelled.current) {
           cancelled.current = false;
           return;
@@ -179,13 +183,19 @@ export function CaptureModal() {
   };
 
   return (
-    <div class="modal-backdrop" role="presentation" onClick={close}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is a pointer-only dismiss target; Escape and the dialog buttons close it.
+    <div
+      class="modal-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
       <section
         class="modal capture"
         role="dialog"
         aria-modal="true"
         aria-label="Quick capture"
-        onClick={(event) => event.stopPropagation()}
       >
         <header class="modal-head">
           <h1>Quick capture</h1>
@@ -195,11 +205,11 @@ export function CaptureModal() {
         </header>
 
         <textarea
+          ref={textArea}
           class="capture-text"
           value={text.value}
           placeholder="A thought, a quote, or a link…"
           aria-label="Capture text"
-          autoFocus
           onInput={(event) => {
             text.value = (event.currentTarget as HTMLTextAreaElement).value;
           }}

@@ -1,3 +1,5 @@
+import type { JSX } from "preact";
+
 import type { SettingItem } from "../api/types";
 import { controlId, display } from "./settings-helpers";
 
@@ -23,7 +25,7 @@ export function SettingControl({
   const id = controlId(item.key);
   const locked = item.locked;
 
-  let input;
+  let input: JSX.Element;
   if (item.kind === "bool") {
     input = (
       <label class="switch">
@@ -36,7 +38,7 @@ export function SettingControl({
             onValue((event.currentTarget as HTMLInputElement).checked);
           }}
         />
-        <span>{Boolean(value) ? "On" : "Off"}</span>
+        <span>{value ? "On" : "Off"}</span>
       </label>
     );
   } else if (item.kind === "choice") {

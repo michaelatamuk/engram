@@ -33,6 +33,8 @@ function highlighted(
         class={`hl ${item.color}`}
         key={item.id}
         title={item.comment}
+        role="note"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: highlights are focusable so keyboard users can read the annotation text.
         tabIndex={0}
         aria-label={`Highlight: ${item.quote}. ${item.comment}`}
       >
@@ -293,6 +295,7 @@ export function ReaderView({ path }: { path: string }) {
       {article && !isPdf ? (
         <article
           class="reader-article"
+          aria-label="Reading text"
           onMouseUp={(event) =>
             selectText(null, body, event.currentTarget as HTMLElement)
           }
@@ -301,6 +304,7 @@ export function ReaderView({ path }: { path: string }) {
               selectText(null, body, event.currentTarget as HTMLElement);
             }
           }}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable read-only region for keyboard text selection.
           tabIndex={0}
         >
           <h1>{article.title || path.split("/").pop()?.replace(/\.md$/, "")}</h1>
@@ -344,6 +348,7 @@ export function ReaderView({ path }: { path: string }) {
                   class="pdf-page"
                   key={page.page}
                   data-page={page.page}
+                  aria-label={`Page ${page.page}`}
                   style={index > 2 ? "content-visibility:auto" : undefined}
                   onMouseUp={(event) =>
                     selectText(
@@ -361,6 +366,7 @@ export function ReaderView({ path }: { path: string }) {
                       );
                     }
                   }}
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable read-only region for keyboard text selection.
                   tabIndex={0}
                 >
                   <span class="page-label">page {page.page}</span>

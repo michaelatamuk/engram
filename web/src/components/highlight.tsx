@@ -1,11 +1,11 @@
-const escape = (value: string): string =>
+const escapeRegExp = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function Highlight({ text, query }: { text: string; query: string }) {
   const terms = query
     .split(/\s+/)
     .filter((term) => term.length > 1)
-    .map(escape);
+    .map(escapeRegExp);
 
   if (terms.length === 0) {
     return <>{text}</>;

@@ -19,6 +19,30 @@ it testable without a database or a network.
 and be re-exported from `api` only while old imports need it. The goal is that
 `api.py` shrinks over time, not that it becomes the place for everything.
 
+### Import contracts
+
+`lint-imports` (configured in `pyproject.toml`) enforces the boundaries that
+hold today:
+
+- `core` imports nothing else from `engram`.
+- `store` does not import `providers`, `application`, `api`, `parse` or
+  `interfaces`.
+- `providers` does not import `application`, `api` or `interfaces`.
+- `application` and `api` do not import `interfaces`.
+
+`interfaces` may import every lower layer, and `parse`, `config`, `log` and
+`settings_registry` are cross-cutting helpers that lower layers may use.
+
+One direction is deliberately not asserted yet: `application/backup.py` and
+`application/reading.py` lazily import `..api` for `resolve_note`, `ingest`,
+`digest`, `render_digest`, `_slug` and `write_note`. Those functions still live
+in the facade, so application sits above the facade in the import graph even
+though the architectural intent is the opposite. A `layers` contract would fail
+on that cycle today. The exception is limited to those two modules and the
+names above; it should disappear when the remaining use cases move out of
+`api.py`. Do not add the reverse rule (`application` must not import `api`)
+until that extraction is done.
+
 ## Data flow
 
 ```text

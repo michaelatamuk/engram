@@ -68,7 +68,7 @@ export function DigestView() {
     URL.revokeObjectURL(url);
   };
 
-  if (stats.value && stats.value.welcome_only) {
+  if (stats.value?.welcome_only) {
     return (
       <div class="onboarding">
         <span class="mark" aria-hidden="true" />

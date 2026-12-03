@@ -134,8 +134,10 @@ export function Palette() {
   };
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the overlay is a pointer-only dismiss target; Escape and the palette controls close it.
     <div
       class="overlay"
+      role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
@@ -171,20 +173,28 @@ export function Palette() {
           placeholder="Search or run a command…"
           aria-label="Command palette"
           aria-controls="palette-items"
+          aria-activedescendant={
+            items.length > 0 ? `palette-option-${index.value}` : undefined
+          }
           onInput={(event) => {
             query.value = (event.currentTarget as HTMLInputElement).value;
           }}
         />
-        <ul id="palette-items" role="listbox">
+        {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: listbox is a composite widget; focus stays in the input and arrow keys move aria-activedescendant. */}
+        <ul id="palette-items" role="listbox" aria-label="Commands">
           {items.length === 0 ? (
             <li class="muted" style="padding: 10px 12px">
               Nothing matches.
             </li>
           ) : (
             items.map((item, position) => (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard selection is handled by the palette's onKeyDown.
               <li
                 key={`${item.label}-${position}`}
+                id={`palette-option-${position}`}
+                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: option is part of the listbox composite widget.
                 role="option"
+                tabIndex={-1}
                 aria-selected={position === index.value}
                 class={position === index.value ? "option selected" : "option"}
                 onMouseEnter={() => {
@@ -209,7 +219,14 @@ export function Help() {
   }
 
   return (
-    <div class="overlay" onClick={() => (helpOpen.value = false)}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the overlay is a pointer-only dismiss target; Escape and the dialog buttons close it.
+    <div
+      class="overlay"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) helpOpen.value = false;
+      }}
+    >
       <div
         class="palette help"
         role="dialog"

@@ -90,11 +90,13 @@ export function NoteSidebar({
             const text =
               propDrafts.value[def.name] ??
               (Array.isArray(value) ? value.join(", ") : String(value ?? ""));
+            const id = `prop-${def.name.replace(/[^a-z0-9]+/gi, "-")}`;
             return (
-              <label class="property" key={def.name}>
+              <label class="property" key={def.name} for={id}>
                 <span>{def.name}</span>
                 {def.type === "checkbox" ? (
                   <input
+                    id={id}
                     type="checkbox"
                     checked={propChecked.value[def.name] ?? false}
                     onChange={(event) => {
@@ -114,6 +116,7 @@ export function NoteSidebar({
                   />
                 ) : def.type === "select" ? (
                   <select
+                    id={id}
                     value={text}
                     onChange={(event) => {
                       const next = (event.currentTarget as HTMLSelectElement)
@@ -134,6 +137,7 @@ export function NoteSidebar({
                   </select>
                 ) : (
                   <input
+                    id={id}
                     type={
                       def.type === "number"
                         ? "number"

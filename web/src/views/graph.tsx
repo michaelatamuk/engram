@@ -133,13 +133,23 @@ export function GraphView({ path }: { path: string }) {
             const point = points.get(item.path);
             if (!point) return null;
             return (
+              // biome-ignore lint/a11y/useSemanticElements: SVG nodes cannot be native button elements.
               <circle
                 key={item.path}
                 cx={point.x}
                 cy={point.y}
                 r={item.path === path ? 10 : 7}
                 class={item.path === path ? "node center" : "node"}
+                role="button"
+                tabIndex={0}
+                aria-label={item.path}
                 onClick={() => navigate({ name: "note", path: item.path })}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    navigate({ name: "note", path: item.path });
+                  }
+                }}
               >
                 <title>{item.path}</title>
               </circle>

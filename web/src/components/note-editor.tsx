@@ -231,6 +231,7 @@ export function NoteEditor({
           </div>
         </>
       ) : (
+        // biome-ignore lint/a11y/noStaticElementInteractions: selection capture is passive; the block has no click action.
         <div
           class="note-body"
           onMouseUp={() => {

@@ -97,7 +97,7 @@ export function SettingsView() {
     };
   }, [dirtyKeys.join(",")]);
 
-  function valueOf(item: SettingItem): unknown {
+  function currentValue(item: SettingItem): unknown {
     return item.key in pending.value ? pending.value[item.key] : item.value;
   }
 
@@ -285,7 +285,7 @@ export function SettingsView() {
   }));
 
   function renderControl(item: SettingItem) {
-    const value = valueOf(item);
+    const value = currentValue(item);
     return (
       <SettingControl
         key={item.key}

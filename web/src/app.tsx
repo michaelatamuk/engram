@@ -137,6 +137,7 @@ export function App() {
         paletteOpen.value = false;
         helpOpen.value = false;
         captureOpen.value = false;
+        mobileMenu.value = false;
         return;
       }
 
@@ -187,19 +188,16 @@ export function App() {
 
       <aside class="side" aria-label="Primary">
         {LINKS.map((link) => (
-          <a
+          <button
             key={link.label}
             class="nav"
-            href="#"
+            type="button"
             aria-current={current.name === link.target.name ? "page" : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(link.target);
-            }}
+            onClick={() => navigate(link.target)}
           >
             <span class="dot" aria-hidden="true" />
             {link.label}
-          </a>
+          </button>
         ))}
         <button class="nav" type="button" onClick={toggleTheme}>
           <span class="dot" aria-hidden="true" />
@@ -317,18 +315,15 @@ export function App() {
       </nav>
 
       {mobileMenu.value ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is a pointer-only dismiss target; the sheet buttons and Escape close it.
         <div
           class="sheet-backdrop"
           role="presentation"
-          onClick={() => {
-            mobileMenu.value = false;
+          onClick={(event) => {
+            if (event.target === event.currentTarget) mobileMenu.value = false;
           }}
         >
-          <aside
-            class="sheet"
-            aria-label="More pages"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <aside class="sheet" aria-label="More pages">
             {LINKS.filter(
               (link) =>
                 !["Search", "Notes", "Digest"].includes(link.label),

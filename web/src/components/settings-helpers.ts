@@ -18,5 +18,5 @@ export function display(value: unknown): string {
 }
 
 export function controlId(key: string): string {
-  return "setting-" + key.replace(/[^a-z0-9]+/g, "-");
+  return `setting-${key.replace(/[^a-z0-9]+/g, "-")}`;
 }

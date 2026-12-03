@@ -19,7 +19,14 @@ dependencies = [
 parsers = ["pymupdf>=1.24", "trafilatura>=1.12"]
 local = ["sentence-transformers>=3.0"]
 mcp = ["mcp>=1.2"]
-dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11", "build>=1.2", "coverage[toml]>=7.6"]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "build>=1.2",
+  "coverage[toml]>=7.6",
+  "import-linter>=2.0",
+]
 
 [project.scripts]
 engram = "engram.interfaces.cli:main"
@@ -58,6 +65,68 @@ ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
+
+[tool.importlinter]
+root_packages = ["engram"]
+
+[[tool.importlinter.contracts]]
+name = "core is independent of the rest of engram"
+type = "forbidden"
+source_modules = ["engram.core"]
+forbidden_modules = [
+  "engram.store",
+  "engram.providers",
+  "engram.application",
+  "engram.api",
+  "engram.parse",
+  "engram.interfaces",
+  "engram.config",
+  "engram.log",
+  "engram.settings_registry",
+  "engram.aliases",
+  "engram.evaluation",
+  "engram.version",
+]
+
+[[tool.importlinter.contracts]]
+name = "store is independent of the layers above it"
+type = "forbidden"
+source_modules = ["engram.store"]
+forbidden_modules = [
+  "engram.providers",
+  "engram.application",
+  "engram.api",
+  "engram.parse",
+  "engram.interfaces",
+  "engram.config",
+  "engram.log",
+  "engram.settings_registry",
+  "engram.aliases",
+  "engram.evaluation",
+  "engram.version",
+]
+
+[[tool.importlinter.contracts]]
+name = "providers do not import application, api or interfaces"
+type = "forbidden"
+source_modules = ["engram.providers"]
+forbidden_modules = [
+  "engram.application",
+  "engram.api",
+  "engram.interfaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "application does not import interfaces"
+type = "forbidden"
+source_modules = ["engram.application"]
+forbidden_modules = ["engram.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "api does not import interfaces"
+type = "forbidden"
+source_modules = ["engram.api"]
+forbidden_modules = ["engram.interfaces"]
 
 [tool.coverage.run]
 branch = true

@@ -7,6 +7,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint .",
     "test": "vitest run",
     "e2e": "playwright test",
     "api:types": "openapi-typescript openapi.json -o src/api/generated.ts",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.10",
     "@playwright/test": "^1.65.2",
     "@preact/preset-vite": "^2.9.0",
     "jsdom": "^31.0.1",

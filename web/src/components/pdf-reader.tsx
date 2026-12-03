@@ -249,7 +249,7 @@ function PdfPage({
     selectRef.current({
       quote,
       page: pageNumber,
-      start: start < 0 ? 0 : start,
+      start: Math.max(start, 0),
       end: start < 0 ? quote.length : start + quote.length,
       rects,
     });
@@ -267,7 +267,9 @@ function PdfPage({
       class="pdf-sheet"
       data-page={pageNumber}
       data-rendered={visible ? "true" : "false"}
+      aria-label={`Page ${pageNumber}`}
       ref={holder}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable read-only region for keyboard text selection.
       tabIndex={0}
       onMouseUp={reportSelection}
       onKeyUp={(event) => {
