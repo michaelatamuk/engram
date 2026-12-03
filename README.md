@@ -255,6 +255,7 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 | [GUI](docs/gui.md) | routes, tokens, keyboard, plain-language dictionary, budgets |
 | [Architecture](docs/architecture.md) | layers and the one-way dependency rule |
 | [Retrieval](docs/retrieval.md) | fusion, filters, chunking, reranking |
+| [Memory](docs/memory.md) | entities, salience, mentions and recall |
 | [Deployment](docs/deployment.md) | Docker, TLS, tunnel, Render |
 | [Troubleshooting](docs/troubleshooting.md) | failures we actually reproduced |
 | [Privacy](docs/privacy.md) | every egress flow, what is logged |
