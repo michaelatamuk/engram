@@ -69,6 +69,21 @@ engram proposals --accept 3         # apply one, reversibly
 engram contradictions               # conflicting notes, needs a model
 ```
 
+## Resurfacing
+
+```bash
+engram digest                       # what to look at today
+engram digest --write               # save it as notes/digest/<date>.md
+engram related notes/kafka.md       # notes near this one, with a reason
+engram saved --add atlas --query "Atlas Search"
+engram saved                        # list saved searches
+```
+
+The digest collects recent changes, open checkboxes, notes from this day in a
+previous year, projects in motion, searches that returned nothing, one note
+worth revisiting, and what saved searches found today. The digest file itself
+is excluded from its own inputs.
+
 `[[wikilinks]]` are parsed on ingest; renaming a note rewrites inbound links.
 `engram rm` trashes instead of deleting, and `.engram-trash` is excluded from
 the index. MCP writes go through the same `api.write_note` path as the CLI.

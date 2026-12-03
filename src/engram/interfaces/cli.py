@@ -518,6 +518,25 @@ def build_parser() -> argparse.ArgumentParser:
     contra.add_argument("--eval", default=None, help="score against a labelled file")
     contra.set_defaults(func=_cmd_contradictions)
 
+    dig = sub.add_parser("digest", help="what to look at today")
+    dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
+    dig.add_argument("--json", action="store_true")
+    dig.add_argument(
+        "--send", action="store_true", help="send to Telegram (needs env credentials)"
+    )
+    dig.set_defaults(func=_cmd_digest)
+
+    rel = sub.add_parser("related", help="notes near this one")
+    rel.add_argument("path")
+    rel.add_argument("-k", type=int, default=5)
+    rel.set_defaults(func=_cmd_related)
+
+    saved = sub.add_parser("saved", help="saved searches")
+    saved.add_argument("--add", default=None)
+    saved.add_argument("--query", default=None)
+    saved.add_argument("--remove", default=None)
+    saved.set_defaults(func=_cmd_saved)
+
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")
     evaluate.add_argument("--corpus", default="eval/corpus")
@@ -598,6 +617,70 @@ def _cmd_contradictions(args) -> int:
         print(item["entity"])
         print(f"  A: {item['a']['path']}  {item['a']['snippet'][:100]}")
         print(f"  B: {item['b']['path']}  {item['b']['snippet'][:100]}")
+    return 0
+
+
+def _cmd_digest(args) -> int:
+    cfg = config.load()
+    conn = _connect(cfg)
+    data = api.digest(conn, cfg)
+
+    if args.send:
+        from .telegram import HttpTransport
+
+        chat = os.getenv("ENGRAM_TELEGRAM_CHAT")
+        if not cfg.telegram_token or not chat:
+            raise EngramError(
+                "set ENGRAM_TELEGRAM_TOKEN and ENGRAM_TELEGRAM_CHAT to send the digest"
+            )
+        HttpTransport(cfg.telegram_token).send_message(int(chat), api.render_digest(data))
+        print("digest sent to telegram")
+        return 0
+
+    if args.write:
+        result = api.write_digest(cfg, data)
+        print(f"wrote {result['path']}")
+        return 0
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2, default=str))
+        return 0
+
+    print(api.render_digest(data), end="")
+    return 0
+
+
+def _cmd_related(args) -> int:
+    cfg = config.load()
+    rows = api.related(_connect(cfg), cfg, args.path, k=args.k)
+    if not rows:
+        print("nothing related yet")
+        return 0
+    for row in rows:
+        print(f"{row['score']:.3f}  {row['path']}  ({row['reason']})")
+    return 0
+
+
+def _cmd_saved(args) -> int:
+    cfg = config.load()
+
+    if args.add:
+        if not args.query:
+            raise EngramError("--add needs --query")
+        api.add_saved_search(cfg, args.add, args.query)
+        print(f"saved search {args.add!r}")
+        return 0
+
+    if args.remove:
+        result = api.remove_saved_search(cfg, args.remove)
+        print(f"removed {result['removed']}")
+        return 0
+
+    rows = api.saved_searches(cfg)
+    if not rows:
+        print("no saved searches")
+        return 0
+    for row in rows:
+        print(f"{row['name']}: {row['query']}")
     return 0
 
 

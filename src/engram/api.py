@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 import threading
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ from .core import links as core_links
 from .core import query as core_query
 from .core import search as core_search
 from .core import simhash as core_simhash
+from .core import tasks as core_tasks
 from .core.errors import Conflict, EngramError, IndexStale
 from .log import get
 from .parse import SUPPORTED, Document, frontmatter, read_document
@@ -295,6 +296,23 @@ def search(
     pool: int = 40,
     explain: bool = False,
 ) -> list[dict]:
+    results = _search(conn, cfg, query, k, pool, explain)
+    try:
+        sqlite.log_query(conn, _now(), query, "search", len(results))
+        conn.commit()
+    except Exception as exc:  # noqa: BLE001 - logging must not break search
+        log.warning("could not log the query: %s", exc)
+    return results
+
+
+def _search(
+    conn,
+    cfg: Settings,
+    query: str,
+    k: int = 5,
+    pool: int = 40,
+    explain: bool = False,
+) -> list[dict]:
     _ensure_model(conn, cfg)
 
     parsed = core_query.parse(query)
@@ -468,7 +486,13 @@ def matches(conn, cfg: Settings, query: str) -> dict:
 
 
 def answer(conn, cfg: Settings, question: str, k: int = 6) -> dict:
-    hits = search(conn, cfg, question, k=k)
+    hits = _search(conn, cfg, question, k=k)
+    try:
+        sqlite.log_query(conn, _now(), question, "answer", len(hits))
+        conn.commit()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("could not log the question: %s", exc)
+
     if not hits:
         return {"answer": core_answer.NO_ANSWER, "sources": []}
 
@@ -1152,3 +1176,261 @@ def evaluate_contradictions(cfg: Settings, path: Path) -> dict:
         else 1.0
     )
     return {"precision": precision, "recall": recall, "cases": len(cases)}
+
+
+# ----------------------------------------------------------- resurfacing
+DIGEST_DIR = "notes/digest/"
+
+
+def note_viewed(conn, path: str) -> None:
+    sqlite.record_view(conn, path, _now())
+    conn.commit()
+
+
+def related(conn, cfg: Settings, rel: str, k: int = 5) -> list[dict]:
+    """Notes near this one by content, plus shared entities as a tie-breaker."""
+    ids, matrix = _cache.load(conn, str(cfg.db_path))
+    if len(ids) == 0:
+        return []
+
+    row = conn.execute("SELECT id FROM files WHERE path = ?", (rel,)).fetchone()
+    if row is None:
+        return []
+
+    file_of = _cache.file_of
+    by_file: dict[int, list[int]] = {}
+    for index, chunk_id in enumerate(ids):
+        by_file.setdefault(file_of[chunk_id], []).append(index)
+
+    target = int(row["id"])
+    if target not in by_file:
+        return []
+
+    def centroid(file_id: int) -> list[float]:
+        return vectors.mean([matrix[index] for index in by_file[file_id]])
+
+    target_centroid = centroid(target)
+
+    entities_by_path: dict[str, set[str]] = {}
+    for mention in conn.execute(
+        "SELECT m.path AS path, e.name AS name FROM mentions m "
+        "JOIN entities e ON e.id = m.entity_id"
+    ).fetchall():
+        entities_by_path.setdefault(mention["path"], set()).add(mention["name"])
+    target_entities = entities_by_path.get(rel, set())
+
+    paths = {
+        int(item["id"]): item["path"]
+        for item in conn.execute("SELECT id, path FROM files").fetchall()
+    }
+
+    scored: list[dict] = []
+    for file_id in by_file:
+        if file_id == target:
+            continue
+        path = paths.get(file_id)
+        if path is None:
+            continue
+
+        similarity = vectors.cosine(target_centroid, [centroid(file_id)])[0]
+        shared = target_entities & entities_by_path.get(path, set())
+        bonus = 0.2 * (len(shared) / max(len(target_entities), 1))
+        scored.append(
+            {
+                "path": path,
+                "score": round(similarity + bonus, 4),
+                "reason": (
+                    f"shares {', '.join(sorted(shared))}" if shared else "similar content"
+                ),
+            }
+        )
+
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    return scored[:k]
+
+
+def _digest_paths(conn) -> list[str]:
+    return [
+        row["path"]
+        for row in sqlite.all_files(conn)
+        if not row["path"].startswith(DIGEST_DIR)
+    ]
+
+
+def _open_tasks(conn, cfg: Settings, limit: int = 20) -> list[dict]:
+    found: list[dict] = []
+    for path in _digest_paths(conn):
+        try:
+            document = read_document(cfg.vault / path)
+        except OSError:
+            continue
+        for task in core_tasks.open_tasks(document.text):
+            found.append({"path": path, "task": task})
+            if len(found) >= limit:
+                return found
+    return found
+
+
+def _on_this_day(conn, now: datetime) -> list[dict]:
+    marker = now.strftime("-%m-%d")
+    rows = conn.execute(
+        "SELECT path, created FROM files WHERE created LIKE ? AND created NOT LIKE ?",
+        (f"%{marker}%", f"{now.year}%"),
+    ).fetchall()
+    return [{"path": row["path"], "created": row["created"]} for row in rows]
+
+
+def _active_projects(cfg: Settings, recent: list[dict]) -> list[dict]:
+    seen: dict[str, set[str]] = {}
+    for event in recent:
+        path = event["ref"]
+        try:
+            meta, _ = frontmatter.split(
+                (cfg.vault / path).read_text(encoding="utf-8", errors="replace")
+            )
+        except OSError:
+            continue
+        project = meta.get("project")
+        if project:
+            seen.setdefault(str(project), set()).add(path)
+
+    ordered = sorted(seen.items(), key=lambda pair: len(pair[1]), reverse=True)
+    return [{"project": name, "notes": len(paths)} for name, paths in ordered]
+
+
+def _serendipity(conn, now: datetime) -> str | None:
+    paths = [path for path in _digest_paths(conn) if not path.startswith("inbox/")]
+    if not paths:
+        paths = _digest_paths(conn)
+    if not paths:
+        return None
+
+    recent = (now - timedelta(days=14)).isoformat(timespec="seconds")
+    viewed = sqlite.viewed_paths(conn, recent)
+    candidates = [path for path in paths if path not in viewed] or paths
+    index = (
+        int(hashlib.sha256(now.date().isoformat().encode("utf-8")).hexdigest(), 16)
+        % len(candidates)
+    )
+    return sorted(candidates)[index]
+
+
+def _saved_matches(conn, cfg: Settings) -> list[dict]:
+    found: list[dict] = []
+    for row in sqlite.saved_searches(conn):
+        hits = _search(conn, cfg, row["query"], k=3)
+        found.append(
+            {
+                "name": row["name"],
+                "query": row["query"],
+                "count": len(hits),
+                "top": hits[0]["path"] if hits else None,
+            }
+        )
+        sqlite.touch_saved_search(conn, row["id"], _now())
+    conn.commit()
+    return found
+
+
+def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
+    now = now or datetime.now(UTC)
+    week = (now - timedelta(days=7)).isoformat(timespec="seconds")
+    month = (now - timedelta(days=30)).isoformat(timespec="seconds")
+
+    recent = [dict(row) for row in sqlite.events_since(conn, week)][:20]
+
+    return {
+        "date": now.date().isoformat(),
+        "recent": recent,
+        "tasks": _open_tasks(conn, cfg),
+        "on_this_day": _on_this_day(conn, now),
+        "projects": _active_projects(cfg, recent),
+        "zero_results": [
+            dict(row) for row in sqlite.zero_result_queries(conn, month)
+        ],
+        "serendipity": _serendipity(conn, now),
+        "saved": _saved_matches(conn, cfg),
+    }
+
+
+def render_digest(data: dict) -> str:
+    lines = [f"# Digest {data['date']}", ""]
+
+    def section(title: str, items: list[str]) -> None:
+        if not items:
+            return
+        lines.append(f"## {title}")
+        lines.extend(items)
+        lines.append("")
+
+    section(
+        "Changed recently",
+        [f"- {item['ts'][:10]} {item['kind']} {item['ref']}" for item in data["recent"]],
+    )
+    section(
+        "Open tasks",
+        [f"- [ ] {item['task']} ({item['path']})" for item in data["tasks"]],
+    )
+    section(
+        "On this day",
+        [f"- {item['created'][:10]} {item['path']}" for item in data["on_this_day"]],
+    )
+    section(
+        "Projects in motion",
+        [f"- {item['project']} ({item['notes']} notes)" for item in data["projects"]],
+    )
+    section(
+        "Questions with no answer",
+        [f"- \"{item['text']}\" ({item['attempts']}x)" for item in data["zero_results"]],
+    )
+    if data["serendipity"]:
+        section("Worth revisiting", [f"- {data['serendipity']}"])
+    section(
+        "Saved searches",
+        [
+            f"- {item['name']}: {item['count']} results"
+            + (f", top {item['top']}" if item["top"] else "")
+            for item in data["saved"]
+        ],
+    )
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def write_digest(cfg: Settings, data: dict) -> dict:
+    return write_note(cfg, f"{DIGEST_DIR}{data['date']}.md", render_digest(data))
+
+
+def add_saved_search(cfg: Settings, name: str, query: str) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        sqlite.add_saved_search(conn, name, query, _now())
+        conn.commit()
+    finally:
+        conn.close()
+    return {"name": name, "query": query}
+
+
+def saved_searches(cfg: Settings) -> list[dict]:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        return [
+            {
+                "name": row["name"],
+                "query": row["query"],
+                "last_run": row["last_run"],
+            }
+            for row in sqlite.saved_searches(conn)
+        ]
+    finally:
+        conn.close()
+
+
+def remove_saved_search(cfg: Settings, name: str) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        removed = sqlite.remove_saved_search(conn, name)
+        conn.commit()
+    finally:
+        conn.close()
+    return {"removed": removed}

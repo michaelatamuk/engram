@@ -1,4 +1,4 @@
-"""Vector math: float32 packing and cosine similarity."""
+"""Vector math: float32 packing, cosine similarity and centroids."""
 
 from __future__ import annotations
 
@@ -34,3 +34,23 @@ def cosine(query: Sequence[float], matrix: Sequence[Sequence[float]]) -> list[fl
     q = np.asarray(query, dtype="float32")
     m = np.asarray(matrix, dtype="float32")
     return (m @ q).tolist()
+
+
+def mean(rows: Sequence[Sequence[float]]) -> list[float]:
+    """Centroid of several vectors, normalised."""
+    if len(rows) == 0:
+        return []
+
+    try:
+        import numpy as np
+
+        values = np.asarray(rows, dtype="float32").mean(axis=0)
+        centroid = [float(value) for value in values]
+    except ImportError:
+        length = len(rows)
+        centroid = [
+            sum(row[index] for row in rows) / length for index in range(len(rows[0]))
+        ]
+
+    norm = float((sum(value * value for value in centroid)) ** 0.5) or 1.0
+    return [float(value) / norm for value in centroid]

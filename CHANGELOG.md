@@ -77,6 +77,13 @@
 - Contradictions: `engram contradictions` asks the model about pairs of
   mentions of the same entity; `--eval eval/contradictions.yaml` scores
   precision and recall on ten labelled pairs.
+- Resurfacing: every search and answer is logged with its result count;
+  `engram digest` assembles recent changes, open tasks, "on this day",
+  projects in motion, zero-result queries, one note worth revisiting and
+  saved searches. `engram related` ranks neighbours by content plus shared
+  entities and prints the reason. `engram saved` manages saved searches.
+- Fixed: a UTF-8 BOM (common from Windows editors) made front matter
+  invisible, which silently dropped `project`, `created` and `tags`.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

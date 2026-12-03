@@ -33,6 +33,11 @@ class FrontmatterTest(unittest.TestCase):
     def test_missing_tags(self):
         self.assertEqual(frontmatter.tags_of({}), ())
 
+    def test_a_bom_does_not_break_front_matter(self):
+        meta, body = frontmatter.split("\ufeff---\nproject: atlas\n---\n# Atlas")
+        self.assertEqual(meta["project"], "atlas")
+        self.assertEqual(body, "# Atlas")
+
 
 if __name__ == "__main__":
     unittest.main()

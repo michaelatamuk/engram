@@ -332,22 +332,22 @@ contradictions are flagged with both sources.
 **Exit criterion:** `engram digest` produces a dated note with at least five
 useful items, and the GUI shows it as the home page.
 
-- [ ] **S6.1** `queries` and `note_views` tables, written by `api.search` and
+- [x] **S6.1** `queries` and `note_views` tables, written by `api.search` and
       `api.answer`; no browser storage required.
-- [ ] **S6.2** `engram digest`: recent changes, notes tied to active projects,
+- [x] **S6.2** `engram digest`: recent changes, notes tied to active projects,
       zero-result queries, "on this day", open tasks.
-- [ ] **S6.3** "Active project" defined as a frontmatter `project:` value.
-- [ ] **S6.4** Task extraction: open `- [ ]` items from recent notes, with
+- [x] **S6.3** "Active project" defined as a frontmatter `project:` value.
+- [x] **S6.4** Task extraction: open `- [ ]` items from recent notes, with
       source links.
-- [ ] **S6.5** Related notes: chunk centroids plus shared entities, with a
+- [x] **S6.5** Related notes: chunk centroids plus shared entities, with a
       reason per suggestion; `GET /api/related?path=`.
-- [ ] **S6.6** Serendipity: one note per day, de-prioritising recently viewed.
-- [ ] **S6.7** Digest writes `notes/digest/YYYY-MM-DD.md`; digest inputs
+- [x] **S6.6** Serendipity: one note per day, de-prioritising recently viewed.
+- [x] **S6.7** Digest writes `notes/digest/YYYY-MM-DD.md`; digest inputs
       exclude `notes/digest/` so two consecutive digests never feed on each
       other.
-- [ ] **S6.8** Optional delivery to Telegram **[key]**.
+- [x] **S6.8** Optional delivery to Telegram **[key]**.
 - [ ] **S6.9** GUI digest as the default route (depends on S7).
-- [ ] **S6.10** Saved searches: a named query with its filters; the digest
+- [x] **S6.10** Saved searches: a named query with its filters; the digest
       lists new matches since the last run; a watch toggle per saved search.
 - [ ] **S6.11** Digest surfaces reviews that are due (S14.12) and stale saved
       searches; the same item is never shown twice in one day.

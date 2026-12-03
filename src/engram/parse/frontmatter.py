@@ -11,6 +11,7 @@ _FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n?", re.S)
 
 def split(text: str) -> tuple[dict, str]:
     """Return (metadata, body). Bad YAML degrades to empty metadata."""
+    text = text.lstrip("\ufeff")  # Windows editors like to add a BOM
     match = _FRONT.match(text)
     if not match:
         return {}, text
