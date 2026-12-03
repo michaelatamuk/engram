@@ -33,6 +33,7 @@ engram = [
   "interfaces/web/static/*",
   "interfaces/web/dist/*",
   "interfaces/web/dist/assets/*",
+  "interfaces/web/dist/icons/*",
 ]
 
 [tool.pytest.ini_options]

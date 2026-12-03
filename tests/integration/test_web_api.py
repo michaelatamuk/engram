@@ -297,6 +297,50 @@ class WebApiTest(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             return exc.code, json.loads(exc.read())
 
+    def test_share_target_captures_text_multipart(self):
+        boundary = "----engramshare"
+        body = b"".join(
+            [
+                f"--{boundary}\r\n".encode(),
+                b'Content-Disposition: form-data; name="title"\r\n\r\n',
+                b"Shared thought\r\n",
+                f"--{boundary}\r\n".encode(),
+                b'Content-Disposition: form-data; name="text"\r\n\r\n',
+                b"Remember the shared target.\r\n",
+                f"--{boundary}--\r\n".encode(),
+            ]
+        )
+        request = urllib.request.Request(
+            self.base + "/share", data=body, method="POST"
+        )
+        request.add_header(
+            "Content-Type", f"multipart/form-data; boundary={boundary}"
+        )
+        request.add_header(
+            "Authorization",
+            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        )
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(NoRedirect)
+        try:
+            opener.open(request, timeout=10)
+            self.fail("the share target should redirect to the note")
+        except urllib.error.HTTPError as exc:
+            self.assertEqual(exc.code, 303)
+            location = exc.headers["Location"]
+            exc.close()
+
+        self.assertIn("/note?path=", location)
+        inbox = list((self.cfg.vault / "inbox").glob("*.md"))
+        self.assertTrue(inbox)
+        self.assertIn(
+            "shared target", inbox[-1].read_text(encoding="utf-8")
+        )
+
     def test_settings_are_masked_and_hot_reloaded(self):
         status, payload = self._post_json(
             "/api/settings",

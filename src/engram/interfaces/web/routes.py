@@ -441,3 +441,25 @@ def transcribe_and_capture(
         return 200, {"error": "nothing was said"}
     result = api.add_capture(cfg, text, source="voice")
     return 200, {"text": text, "path": result["path"]}
+
+
+def share(cfg: Settings, fields: dict[str, str]) -> tuple[int, object]:
+    """PWA share target: a phone sends title/text/url as multipart fields."""
+    text = fields.get("text", "").strip()
+    url = fields.get("url", "").strip()
+    title = fields.get("title", "").strip()
+
+    if not url and text.startswith(("http://", "https://")):
+        url, text = text.split()[0], ""
+    try:
+        if url:
+            result = api.capture_url(cfg, url)
+        elif text:
+            result = api.add_capture(
+                cfg, text, source="share", title=title or None
+            )
+        else:
+            return 400, {"error": "nothing to capture"}
+    except RuntimeError as exc:
+        return 200, {"error": str(exc)}
+    return 200, {"path": result["path"], "duplicate": result.get("duplicate", False)}

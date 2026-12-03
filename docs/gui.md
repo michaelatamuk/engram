@@ -49,6 +49,18 @@ choices; Advanced adds eight searchable groups, technical names behind "What
 does this mean?", current defaults, per-control reset and an impact sentence
 before re-analysis. Secrets are write-only and never returned by the API.
 
+## Offline and install
+
+When `ENGRAM_PWA` is on (the default) and the page is served over HTTPS or
+localhost, the built client registers a versioned service worker. The shell is
+precached; a new build offers **Reload**, never swaps under an open page. The
+manifest supplies 192/512/maskable icons, a standalone display mode and a share
+target (`POST /share`, multipart title/text/url). The last opened notes are
+cached in IndexedDB for reading only; search still needs the server. Captures
+and edits made while offline wait in an IndexedDB queue and flush on reconnect.
+A note shows `pending`, `conflict` or `failed` with a resolution panel; nothing
+is overwritten silently.
+
 ## Keyboard
 
 | Key | Action |
@@ -90,8 +102,8 @@ spinners. Search announces the result count with `aria-live="polite"`.
 
 | Asset | Budget | Current |
 |---|---|---|
-| JS | 150 kB gzip | 54.8 kB (+1.1 kB graph chunk) |
-| CSS | 20 kB gzip | 4.0 kB |
+| JS | 150 kB gzip | 56.3 kB (+1.1 graph, +2.8 PWA client) |
+| CSS | 20 kB gzip | 4.5 kB |
 
 `npm run size` fails the build above budget and runs in CI after
 `npm run build`.

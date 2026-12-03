@@ -9,6 +9,7 @@ import {
   pushToast,
   settingsDirty,
 } from "../store";
+import { installEvent, installed, promptInstall } from "../lib/pwa";
 
 const SIMPLE = [
   "appearance.theme",
@@ -583,6 +584,21 @@ export function SettingsView() {
             <span class="muted">
               {job.value.status} · {job.value.counters?.chunks ?? 0} passages
             </span>
+          ) : null}
+          {installed.value ? (
+            <span class="muted">Installed as an app.</span>
+          ) : installEvent.value ? (
+            <button
+              class="button ghost"
+              type="button"
+              onClick={() => {
+                void promptInstall().then((outcome) => {
+                  if (outcome === "accepted") installed.value = true;
+                });
+              }}
+            >
+              Install engram
+            </button>
           ) : null}
         </div>
         <div class="toolbar">

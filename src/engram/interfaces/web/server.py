@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from ... import api
 from ...config import Settings
@@ -159,8 +159,8 @@ class Handler(BaseHTTPRequestHandler):
         self._unauthorized()
         return False
 
-    def _multipart(self, length: int) -> list[dict] | None:
-        """Minimal multipart/form-data reader; the client only uploads files."""
+    def _multipart(self, length: int) -> dict | None:
+        """Minimal multipart/form-data reader for uploads and share sheets."""
         header = self.headers.get("Content-Type", "")
         boundary_match = re.search(r'boundary="?([^";]+)"?', header)
         if not boundary_match:
@@ -173,6 +173,7 @@ class Handler(BaseHTTPRequestHandler):
 
         raw = self.rfile.read(length)
         files: list[dict] = []
+        fields: dict[str, str] = {}
         for chunk in raw.split(b"--" + boundary):
             if chunk.startswith(b"\r\n"):
                 chunk = chunk[2:]
@@ -184,11 +185,13 @@ class Handler(BaseHTTPRequestHandler):
             if not separator:
                 continue
             disposition = head.decode("latin-1", errors="replace")
-            name = re.search(r'filename="([^"]*)"', disposition)
-            if not name:
-                continue
-            files.append({"filename": name.group(1), "data": body})
-        return files
+            filename = re.search(r'filename="([^"]*)"', disposition)
+            name = re.search(r'name="([^"]*)"', disposition)
+            if filename:
+                files.append({"filename": filename.group(1), "data": body})
+            elif name:
+                fields[name.group(1)] = body.decode("utf-8", errors="replace")
+        return {"files": files, "fields": fields}
 
     def _attachment(self, route) -> None:
         rel = (parse_qs(route.query).get("path") or [""])[0].strip()
@@ -273,12 +276,15 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         ctype = self.headers.get("Content-Type", "")
 
-        if route.path in ("/api/upload", "/api/transcribe") or ctype.startswith(
-            "multipart/form-data"
-        ):
-            files = self._multipart(length)
-            if files is None:
+        if route.path in (
+            "/api/upload",
+            "/api/transcribe",
+            "/share",
+        ) or ctype.startswith("multipart/form-data"):
+            parts = self._multipart(length)
+            if parts is None:
                 return self._json({"error": "bad or oversized upload"}, 400)
+            files = parts["files"]
             if route.path == "/api/upload":
                 status, payload = routes.upload(self._cfg(), files)
             elif route.path == "/api/transcribe":
@@ -289,6 +295,17 @@ class Handler(BaseHTTPRequestHandler):
                     files[0]["filename"],
                     files[0]["data"],
                 )
+            elif route.path == "/share":
+                status, payload = routes.share(self._cfg(), parts["fields"])
+                if status == 200 and isinstance(payload, dict) and payload.get("path"):
+                    self.send_response(303)
+                    self.send_header(
+                        "Location",
+                        "/note?path=" + quote(str(payload["path"]), safe=""),
+                    )
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
             else:
                 status, payload = 404, {"error": "not found"}
             return self._json(payload, status)

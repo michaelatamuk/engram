@@ -6,6 +6,7 @@ import type { Hit } from "../api/types";
 import { AnswerPanel } from "../components/answer";
 import { Highlight } from "../components/highlight";
 import { SourcePanel } from "../components/source";
+import { isOfflineError } from "../lib/offline";
 import { navigate, pushToast, rememberQuery, route, searchResults, selected, source } from "../store";
 
 export function SearchView({ query }: { query: string }) {
@@ -88,7 +89,11 @@ export function SearchView({ query }: { query: string }) {
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          error.value = cause instanceof Error ? cause.message : String(cause);
+          error.value = isOfflineError(cause)
+            ? "Search needs a connection. Notes you opened before are still readable offline."
+            : cause instanceof Error
+              ? cause.message
+              : String(cause);
         }
       })
       .finally(() => {

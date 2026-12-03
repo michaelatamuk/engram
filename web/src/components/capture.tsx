@@ -2,6 +2,14 @@ import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../api/client";
+import {
+  enqueueCapture,
+  enqueueUrl,
+  flushQueue,
+  isOfflineError,
+  online,
+  pendingCount,
+} from "../lib/offline";
 import { bumpData, captureOpen, navigate, pushToast } from "../store";
 
 type Upload = {
@@ -71,6 +79,12 @@ export function CaptureModal() {
       captureOpen.value = false;
       navigate({ name: "note", path: result.path });
     } catch (cause) {
+      if (isOfflineError(cause)) {
+        await enqueueUrl(target, asTags(tags.value));
+        pushToast("Link saved on this device");
+        captureOpen.value = false;
+        return;
+      }
       error.value = cause instanceof Error ? cause.message : String(cause);
     } finally {
       busy.value = "";
@@ -96,6 +110,12 @@ export function CaptureModal() {
       captureOpen.value = false;
       navigate({ name: "note", path: result.path });
     } catch (cause) {
+      if (isOfflineError(cause)) {
+        await enqueueCapture(body, asTags(tags.value));
+        pushToast("Saved on this device; it will sync when online");
+        captureOpen.value = false;
+        return;
+      }
       error.value = cause instanceof Error ? cause.message : String(cause);
     } finally {
       busy.value = "";
@@ -228,6 +248,27 @@ export function CaptureModal() {
             {recording.value ? "Stop and transcribe" : "Record voice"}
           </button>
         </div>
+
+        {!online.value ? (
+          <p class="muted">
+            You are offline. Captures stay on this device and are sent when the
+            connection returns.
+          </p>
+        ) : null}
+        {pendingCount.value > 0 ? (
+          <p class="muted">
+            {pendingCount.value} waiting to sync ·{" "}
+            <button
+              class="chip"
+              type="button"
+              onClick={() => {
+                void flushQueue();
+              }}
+            >
+              try now
+            </button>
+          </p>
+        ) : null}
 
         {busy.value ? <p class="muted">{busy.value}</p> : null}
         {error.value ? <p class="panel warning">{error.value}</p> : null}

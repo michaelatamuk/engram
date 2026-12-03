@@ -63,6 +63,17 @@ quick capture for text, tags, a URL and voice (`ENGRAM_STT_MODEL`, default
 notes, images and documents go to `attachments/` (25 MB, deduplicated by hash)
 and resolve through `GET /api/attachment`.
 
+## Offline and mobile
+
+On HTTPS or localhost the client installs as an app: a versioned service worker
+precaches the shell, the manifest carries 192/512/maskable icons and a phone
+share target, and small screens get a bottom bar. The last opened notes are
+readable offline from IndexedDB. Captures and edits made offline queue locally
+and flush on reconnect; a conflicting edit shows **pending**, **conflict** or
+**failed** with keep-mine / keep-theirs / keep-both rather than overwriting.
+Search, answers and indexing still require the server. Turn the whole feature
+off with `privacy.offline_app = false` (or `ENGRAM_PWA=off`).
+
 ## Notes
 
 ```bash

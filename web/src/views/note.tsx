@@ -10,6 +10,16 @@ import type {
   RelatedHit,
   Stats,
 } from "../api/types";import { Markdown } from "../components/markdown";
+import {
+  cacheNote,
+  cachedNote,
+  enqueueSave,
+  isOfflineError,
+  queueFor,
+  removeQueue,
+  syncStatus,
+  type QueueItem,
+} from "../lib/offline";
 import { navigate, pushToast } from "../store";
 
 const EMPTY_LINKS: LinksResponse = { backlinks: [], outgoing: [] };
@@ -24,6 +34,11 @@ function headings(text: string): string[] {
 function readingMinutes(text: string): number {
   const words = text.split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
+}
+
+function bodyOf(raw: string): string {
+  const match = raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
+  return match ? raw.slice(match[0].length) : raw;
 }
 
 export function NoteView({ path }: { path: string }) {
@@ -44,6 +59,8 @@ export function NoteView({ path }: { path: string }) {
   const props = useSignal<NoteProperties>({ schema: [], values: {} });
   const propDrafts = useSignal<Record<string, string>>({});
   const propChecked = useSignal<Record<string, boolean>>({});
+  const offlineCopy = useSignal(false);
+  const queued = useSignal<QueueItem | null>(null);
 
   function syncProperties(data: NoteProperties) {
     props.value = data;
@@ -73,6 +90,7 @@ export function NoteView({ path }: { path: string }) {
 
     picked.value = "";
     comment.value = "";
+    offlineCopy.value = false;
 
     api
       .note(path)
@@ -80,12 +98,24 @@ export function NoteView({ path }: { path: string }) {
         if (cancelled) return;
         note.value = data;
         draft.value = data.raw;
+        void cacheNote(data);
       })
-      .catch((cause: unknown) => {
-        if (!cancelled) {
+      .catch(async (cause: unknown) => {
+        const cached = await cachedNote(path);
+        if (cancelled) return;
+        if (cached) {
+          note.value = cached;
+          draft.value = cached.raw;
+          offlineCopy.value = true;
+          error.value = "";
+        } else {
           error.value = cause instanceof Error ? cause.message : String(cause);
         }
       });
+
+    void queueFor(path).then((item) => {
+      if (!cancelled) queued.value = item;
+    });
 
     api
       .links(path)
@@ -138,6 +168,7 @@ export function NoteView({ path }: { path: string }) {
   }
 
   const current = note.value;
+  const status = syncStatus.value[path] ?? (queued.value ? "pending" : "synced");
 
   const save = async () => {
     try {
@@ -146,13 +177,66 @@ export function NoteView({ path }: { path: string }) {
       note.value = fresh;
       draft.value = fresh.raw;
       conflict.value = false;
+      offlineCopy.value = false;
+      queued.value = null;
       mode.value = "view";
+      void cacheNote(fresh);
       pushToast("Saved");
     } catch (cause) {
+      if (isOfflineError(cause)) {
+        const item = await enqueueSave(current, draft.value);
+        queued.value = item;
+        const offlineNote = {
+          ...current,
+          raw: draft.value,
+          text: bodyOf(draft.value),
+        };
+        note.value = offlineNote;
+        void cacheNote(offlineNote);
+        offlineCopy.value = true;
+        mode.value = "view";
+        pushToast("Saved on this device; it will sync when online");
+        return;
+      }
       const status = (cause as { status?: number }).status;
       conflict.value = status === 409;
       error.value = cause instanceof Error ? cause.message : String(cause);
       if (!conflict.value) pushToast(error.value);
+    }
+  };
+
+  const resolveQueued = async (choice: "mine" | "theirs" | "both") => {
+    const item = queued.value;
+    if (!item) return;
+    try {
+      if (choice === "theirs") {
+        await removeQueue(item.id);
+        const fresh = await api.note(path);
+        note.value = fresh;
+        draft.value = fresh.raw;
+        queued.value = null;
+        return;
+      }
+      if (choice === "both") {
+        const result = await api.saveCapture(bodyOf(item.content), []);
+        await removeQueue(item.id);
+        queued.value = null;
+        pushToast("Your version was saved as a new note");
+        navigate({ name: "note", path: result.path });
+        return;
+      }
+
+      const fresh = await api.note(path);
+      await api.saveNote(path, item.content, fresh.sha);
+      await removeQueue(item.id);
+      const updated = await api.note(path);
+      note.value = updated;
+      draft.value = updated.raw;
+      queued.value = null;
+      conflict.value = false;
+      pushToast("Your version is saved");
+    } catch (cause) {
+      pushToast(cause instanceof Error ? cause.message : String(cause));
     }
   };
 
@@ -235,6 +319,56 @@ export function NoteView({ path }: { path: string }) {
             </>
           ) : null}
         </p>
+
+        <div class="badges">
+          {!offlineCopy.value ? (
+            <span class={status === "synced" ? "chip sync" : "chip sync pending"}>
+              {status === "synced" ? "synced" : status}
+            </span>
+          ) : null}
+          {offlineCopy.value ? (
+            <span class="chip">offline copy</span>
+          ) : null}
+        </div>
+
+        {queued.value && (status === "conflict" || status === "failed") ? (
+          <div class="panel warning sync-panel" role="alert">
+            <h2>
+              {status === "conflict"
+                ? "This note changed elsewhere"
+                : "This change did not reach the server"}
+            </h2>
+            <p class="muted">
+              Your offline version starts: “{queued.value.content.slice(0, 120)}”
+            </p>
+            {queued.value.error ? (
+              <p class="muted">{queued.value.error}</p>
+            ) : null}
+            <div class="toolbar">
+              <button
+                class="button"
+                type="button"
+                onClick={() => resolveQueued("mine")}
+              >
+                Keep mine
+              </button>
+              <button
+                class="button ghost"
+                type="button"
+                onClick={() => resolveQueued("theirs")}
+              >
+                Keep theirs
+              </button>
+              <button
+                class="button ghost"
+                type="button"
+                onClick={() => resolveQueued("both")}
+              >
+                Keep both
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         <div class="toolbar">
           {mode.value === "view" ? (

@@ -6,6 +6,15 @@ import type { Stats } from "./api/types";
 import { CaptureModal, DropZone } from "./components/capture";
 import { Toasts } from "./components/toasts";
 import { Help, Palette } from "./components/palette";
+import { flushQueue, pendingCount, online } from "./lib/offline";
+import {
+  applyPwaUpdate,
+  installEvent,
+  installed,
+  promptInstall,
+  pwaUpdate,
+  registerPwa,
+} from "./lib/pwa";
 import type { Route } from "./router";
 import {
   applyAppearance,
@@ -65,6 +74,7 @@ function StatusBar() {
 }
 
 export function App() {
+  const mobileMenu = useSignal(false);
   useEffect(() => startRouter(), []);
 
   useEffect(() => {
@@ -77,12 +87,20 @@ export function App() {
         const sizeItem = data.settings.find(
           (item) => item.key === "appearance.text_size",
         );
+        const pwaItem = data.settings.find(
+          (item) => item.key === "privacy.offline_app",
+        );
         applyAppearance(
           String(themeItem?.value ?? "system"),
           String(sizeItem?.value ?? "medium"),
         );
+        void registerPwa(Boolean(pwaItem?.value));
       })
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (online.value) void flushQueue();
   }, []);
 
   useEffect(() => {
@@ -184,6 +202,23 @@ export function App() {
 
       <header class="top">
         <span class="brand">engram</span>
+        {!online.value ? <span class="chip offline">offline</span> : null}
+        {pendingCount.value > 0 ? (
+          <span class="chip pending">{pendingCount.value} waiting</span>
+        ) : null}
+        {installEvent.value && !installed.value ? (
+          <button
+            class="button ghost install-button"
+            type="button"
+            onClick={() => {
+              void promptInstall().then((outcome) => {
+                if (outcome === "accepted") installed.value = true;
+              });
+            }}
+          >
+            Install app
+          </button>
+        ) : null}
         <button
           class="button ghost capture-button"
           type="button"
@@ -195,6 +230,15 @@ export function App() {
         </button>
         <span class="muted">{current.name}</span>
       </header>
+
+      {pwaUpdate.value ? (
+        <div class="pwa-update panel" role="status">
+          <span>A new version of engram is ready.</span>
+          <button class="button" type="button" onClick={applyPwaUpdate}>
+            Reload
+          </button>
+        </div>
+      ) : null}
 
       <main
         id="main"
@@ -213,6 +257,109 @@ export function App() {
           <NotesView where={current.where} sort={current.sort} />
         ) : null}
       </main>
+
+      <nav class="bottom-nav" aria-label="Mobile">
+        <button
+          type="button"
+          class={current.name === "search" ? "active" : ""}
+          onClick={() => navigate({ name: "search", q: "" })}
+        >
+          Search
+        </button>
+        <button
+          type="button"
+          class={current.name === "notes" ? "active" : ""}
+          onClick={() => navigate({ name: "notes", where: "", sort: "path" })}
+        >
+          Notes
+        </button>
+        <button
+          type="button"
+          class="capture-fab"
+          aria-label="Quick capture"
+          onClick={() => {
+            captureOpen.value = true;
+          }}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          class={current.name === "digest" ? "active" : ""}
+          onClick={() => navigate({ name: "digest" })}
+        >
+          Digest
+        </button>
+        <button
+          type="button"
+          aria-expanded={mobileMenu.value}
+          onClick={() => {
+            mobileMenu.value = !mobileMenu.value;
+          }}
+        >
+          Menu
+        </button>
+      </nav>
+
+      {mobileMenu.value ? (
+        <div
+          class="sheet-backdrop"
+          role="presentation"
+          onClick={() => {
+            mobileMenu.value = false;
+          }}
+        >
+          <aside
+            class="sheet"
+            aria-label="More pages"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {LINKS.filter(
+              (link) =>
+                !["Search", "Notes", "Digest"].includes(link.label),
+            ).map((link) => (
+              <button
+                type="button"
+                class="nav"
+                key={link.label}
+                onClick={() => {
+                  mobileMenu.value = false;
+                  navigate(link.target);
+                }}
+              >
+                <span class="dot" aria-hidden="true" />
+                {link.label}
+              </button>
+            ))}
+            <button
+              class="nav"
+              type="button"
+              onClick={() => {
+                mobileMenu.value = false;
+                toggleTheme();
+              }}
+            >
+              <span class="dot" aria-hidden="true" />
+              {theme.value === "dark" ? "Light" : "Dark"} theme
+            </button>
+            {installEvent.value && !installed.value ? (
+              <button
+                class="nav"
+                type="button"
+                onClick={() => {
+                  mobileMenu.value = false;
+                  void promptInstall().then((outcome) => {
+                    if (outcome === "accepted") installed.value = true;
+                  });
+                }}
+              >
+                <span class="dot" aria-hidden="true" />
+                Install app
+              </button>
+            ) : null}
+          </aside>
+        </div>
+      ) : null}
 
       <StatusBar />
       <Palette />

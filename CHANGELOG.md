@@ -172,6 +172,15 @@
   request, and the rest say "restart". Every change lands in the event log.
 - Migration race fixed: first connections from several request threads now
   take a process-wide lock, so a fresh database cannot be half-migrated.
+- Offline and mobile: `vite-plugin-pwa` emits a versioned service worker and a
+  manifest with 192/512/maskable icons, standalone display and a share target
+  (`POST /share`, multipart). The shell precaches; a new build offers Reload.
+  The last opened notes live in IndexedDB for offline reading only. Captures,
+  URLs and note edits made offline wait in a queue and flush on reconnect;
+  notes show pending/conflict/failed with keep-mine, keep-theirs or keep-both.
+  Small screens get a bottom bar, capture button, safe-area insets and 44 px
+  touch targets. The install prompt appears in the header and the menu sheet.
+  Recorded usability pass in `docs/usability.md`.
 
 ## 0.1.0 — 2026-12-03
 
