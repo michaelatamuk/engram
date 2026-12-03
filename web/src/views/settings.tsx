@@ -7,6 +7,7 @@ import { SettingsMaintenance } from "../components/settings/maintenance";
 import { SettingsSaveBar } from "../components/settings/save-bar";
 import { SettingsSections } from "../components/settings/sections";
 import { BookmarkletPanel } from "../components/settings/bookmarklet";
+import { DailyPanel } from "../components/settings/daily";
 import { ImportPanel } from "../components/settings/imports";
 import { MemoryPanel } from "../components/settings/memory";
 import { PropertySchemaPanel } from "../components/settings/property-schema";
@@ -46,6 +47,7 @@ export function SettingsView() {
       <PropertySchemaPanel />
       <ProposalsPanel />
       <MemoryPanel />
+      <DailyPanel />
       <ImportPanel />
       <BookmarkletPanel />
       <SavedSearchesPanel />

@@ -152,7 +152,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 
 ### 0.4 - Thinking surface
 
-- [ ] **K1 - Daily notes and templates.** One workflow, not two thin slices.
+- [x] **K1 - Daily notes and templates.** One workflow, not two thin slices.
   Depends: digest, template storage, timezone rules. `M`. Exit: one click opens
   today; template fields validate; date navigation; digest link; DST tests.
 - [ ] **K2 - Block references and transclusion.** Depends: parser/chunk/links/

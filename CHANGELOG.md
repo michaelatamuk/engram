@@ -36,6 +36,10 @@ settings keys and canonical routes are unchanged; see
 - Browser capture starts with a bookmarklet. Settings shows a draggable and
   copyable link; `/capture?url=...&text=...` opens the prefilled capture modal.
   A native extension can follow without changing the contract.
+- Daily notes and templates are available. `Today` in the header opens
+  `daily/<date>.md` once, the template supports `{{date}}` and `{{weekday}}`,
+  and Settings edits the daily template. New routes: `GET /api/templates`,
+  `GET /api/templates/content`, `POST /api/templates` and `POST /api/daily`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

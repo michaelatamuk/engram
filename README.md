@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="380 Python, 31 Vitest, 11 Playwright tests" src="https://img.shields.io/badge/tests-380%20Python%20%2B%2031%20Vitest%20%2B%2011%20Playwright-2ea043">
+  <img alt="384 Python, 31 Vitest, 12 Playwright tests" src="https://img.shields.io/badge/tests-384%20Python%20%2B%2031%20Vitest%20%2B%2012%20Playwright-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -269,12 +269,12 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 ## Develop
 
 ```bash
-python -m unittest discover -s tests -t . -v   # 380 tests
+python -m unittest discover -s tests -t . -v   # 384 tests
 lint-imports                                    # layer contracts
 npm --prefix web run typecheck
 npm --prefix web run lint                       # Biome
 npm --prefix web run test                      # 31 Vitest
-npm --prefix web run e2e                       # 11 Playwright: flow, PDF, axe, mobile
+npm --prefix web run e2e                       # 12 Playwright: flow, PDF, axe, mobile
 npm --prefix web run build                     # emits src/engram/interfaces/web/dist
 engram eval --baseline eval/baseline.json      # recall@5 / MRR / nDCG@5 gate
 ```

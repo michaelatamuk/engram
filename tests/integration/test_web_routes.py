@@ -243,6 +243,24 @@ class WebRoutesTest(unittest.TestCase):
             (self.cfg.vault / "imported/test/notes/a.md").is_file()
         )
 
+    def test_daily_note_and_templates(self):
+        status, payload = self._get("/api/templates")
+        self.assertEqual(status, 200, payload)
+        self.assertIn("daily", payload["items"])
+
+        status, payload = self._get("/api/templates/content?name=daily")
+        self.assertEqual(status, 200, payload)
+        self.assertIn("{{date}}", payload["content"])
+
+        status, payload = self._post("/api/daily", {"date": "2026-12-03"})
+        self.assertEqual(status, 200, payload)
+        self.assertTrue(payload["created"])
+        self.assertEqual(payload["path"], "daily/2026-12-03.md")
+
+        status, payload = self._get("/api/note?path=daily/2026-12-03.md")
+        self.assertEqual(status, 200, payload)
+        self.assertIn("2026-12-03", payload["raw"])
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

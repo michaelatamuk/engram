@@ -43,6 +43,12 @@ from .application.content.notes import (  # noqa: F401
     undo_bulk,
     write_note,
 )
+from .application.content.notes.daily import (  # noqa: F401
+    daily_note,
+    save_template,
+    template_content,
+    templates,
+)
 from .application.content.properties import (  # noqa: F401
     _migrate_property,
     note_list,

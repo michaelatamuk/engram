@@ -1137,6 +1137,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Note templates */
+        get: operations["templates_api_templates_get"];
+        put?: never;
+        /** Save a template */
+        post: operations["save_template_api_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one template */
+        get: operations["template_api_templates_content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open or create a daily note */
+        post: operations["daily_api_daily_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/note": {
         parameters: {
             query?: never;
@@ -1406,6 +1458,27 @@ export interface components {
         Csrf: {
             /** Token */
             token: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DailyRequest */
+        DailyRequest: {
+            /** Date */
+            date?: string | null;
+            /**
+             * Template
+             * @default daily
+             */
+            template: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DailyResponse */
+        DailyResponse: {
+            /** Path */
+            path: string;
+            /** Created */
+            created: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -2875,6 +2948,37 @@ export interface components {
             path: string;
             /** Sha */
             sha?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** TemplateResponse */
+        TemplateResponse: {
+            /** Name */
+            name: string;
+            /** Content */
+            content: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** TemplateSaveRequest */
+        TemplateSaveRequest: {
+            /**
+             * Name
+             * @default daily
+             */
+            name: string;
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** TemplatesResponse */
+        TemplatesResponse: {
+            /** Items */
+            items: string[];
         } & {
             [key: string]: unknown;
         };
@@ -5071,6 +5175,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryRebuildResponse"];
+                };
+            };
+        };
+    };
+    templates_api_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplatesResponse"];
+                };
+            };
+        };
+    };
+    save_template_api_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TemplateSaveRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_api_templates_content_get: {
+        parameters: {
+            query?: {
+                name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    daily_api_daily_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DailyRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

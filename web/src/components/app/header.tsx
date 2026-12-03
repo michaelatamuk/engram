@@ -12,9 +12,18 @@ import {
   pwaUpdate,
 } from "../../lib/pwa";
 import type { Route } from "../../router";
-import { captureOpen, dataVersion } from "../../store";
+import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
 
 export function TopBar({ current }: { current: Route }) {
+  const openToday = async () => {
+    try {
+      const result = await api.daily();
+      navigate({ name: "note", path: result.path });
+    } catch (cause) {
+      pushToast(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
   return (
     <header class="top">
       <span class="brand">engram</span>
@@ -35,6 +44,9 @@ export function TopBar({ current }: { current: Route }) {
           Install app
         </button>
       ) : null}
+      <button class="button ghost" type="button" onClick={() => void openToday()}>
+        Today
+      </button>
       <button
         class="button ghost capture-button"
         type="button"

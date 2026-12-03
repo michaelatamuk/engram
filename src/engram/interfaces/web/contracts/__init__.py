@@ -28,6 +28,13 @@ from .curation import (
     ProposalsResponse,
     ProposeResponse,
 )
+from .daily import (
+    DailyRequest,
+    DailyResponse,
+    TemplateResponse,
+    TemplateSaveRequest,
+    TemplatesResponse,
+)
 from .memory import (
     EntitiesResponse,
     Entity,
@@ -322,7 +329,12 @@ __all__ = [
     "ProposeResponse",
     "EntitiesResponse",
     "Entity",
+    "DailyRequest",
+    "DailyResponse",
     "MemoryRebuildResponse",
     "MemoryRecord",
     "Mention",
+    "TemplateResponse",
+    "TemplatesResponse",
+    "TemplateSaveRequest",
 ]
