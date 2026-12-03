@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import threading
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -1434,3 +1435,54 @@ def remove_saved_search(cfg: Settings, name: str) -> dict:
     finally:
         conn.close()
     return {"removed": removed}
+
+
+# ----------------------------------------------------------------- jobs
+_JOBS: dict[str, dict] = {}
+_JOBS_LOCK = threading.Lock()
+_JOBS_KEEP = 20
+
+
+def _job_update(job_id: str, **fields) -> None:
+    with _JOBS_LOCK:
+        if job_id in _JOBS:
+            _JOBS[job_id].update(fields)
+
+
+def _run_reindex(cfg: Settings, job_id: str) -> None:
+    try:
+        conn = sqlite.connect(cfg.db_path)
+        try:
+            counters = ingest(conn, cfg)
+        finally:
+            conn.close()
+        _job_update(job_id, status="done", counters=counters, finished=_now())
+    except Exception as exc:  # noqa: BLE001 - the job reports, it does not crash
+        log.warning("reindex job failed: %s", exc)
+        _job_update(job_id, status="failed", error=str(exc), finished=_now())
+
+
+def start_reindex(cfg: Settings) -> dict:
+    job_id = uuid.uuid4().hex[:12]
+    with _JOBS_LOCK:
+        _JOBS[job_id] = {
+            "id": job_id,
+            "kind": "reindex",
+            "status": "running",
+            "started": _now(),
+            "counters": None,
+        }
+        if len(_JOBS) > _JOBS_KEEP:
+            for stale in sorted(_JOBS)[: len(_JOBS) - _JOBS_KEEP]:
+                _JOBS.pop(stale, None)
+
+    threading.Thread(
+        target=_run_reindex, args=(cfg, job_id), name=f"reindex-{job_id}", daemon=True
+    ).start()
+    return _JOBS[job_id]
+
+
+def job(job_id: str) -> dict | None:
+    with _JOBS_LOCK:
+        found = _JOBS.get(job_id)
+        return dict(found) if found else None

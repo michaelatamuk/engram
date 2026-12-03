@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>engram — interface prototype</title>
+<style>
+  :root{
+    --ink:#1A1A1A; --paper:#F7F5EF; --card:#FFFFFF;
+    --amber:#E0A33E; --accent-text:#8A5A12;
+    --muted:#6F6A60; --line:rgba(0,0,0,.09);
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --r:10px; --r-lg:16px;
+    --font:"Segoe UI",system-ui,-apple-system,sans-serif;
+    --mono:ui-monospace,Consolas,"Cascadia Mono",monospace;
+    --dur:160ms; --ease:cubic-bezier(.2,.7,.3,1);
+  }
+  [data-theme="dark"]{
+    --ink:#EDE9E1; --paper:#141311; --card:#1D1B18;
+    --muted:#9A948A; --line:rgba(255,255,255,.10); --accent-text:#F0C066;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#E9E6DF;color:var(--ink);font:14px/1.5 var(--font);
+       padding:40px 24px;display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+  .caption{font:12px var(--mono);color:#6F6A60;margin-bottom:10px}
+
+  .frame{background:var(--paper);border-radius:18px;overflow:hidden;
+         box-shadow:0 30px 60px -40px rgba(0,0,0,.6),0 2px 0 rgba(0,0,0,.05);
+         display:flex;flex-direction:column;height:720px}
+  .desktop{width:1120px}
+  .mobile{width:390px;height:720px}
+  .m-header{display:flex;align-items:center;justify-content:space-between;
+            padding:14px var(--s5);border-bottom:1px solid var(--line)}
+  .wordmark{font-weight:600;letter-spacing:-.01em}
+  .status{font:12px var(--mono);color:var(--muted)}
+  .body{display:grid;grid-template-columns:200px 1fr;flex:1;min-height:0}
+  .nav{padding:var(--s4);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;
+         color:var(--ink);text-decoration:none;font-size:13px}
+  .nav a.active{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:600}
+  .nav .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+  .nav a.active .dot{background:var(--amber)}
+
+  main{padding:var(--s5) var(--s6);overflow:auto;display:grid;grid-template-columns:1fr 320px;gap:var(--s5)}
+  .col{min-width:0}
+  .searchbar{display:flex;gap:var(--s2);margin-bottom:var(--s4)}
+  .searchbar input{flex:1;padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);
+                   background:var(--card);font:inherit;color:inherit}
+  .btn{padding:12px 16px;border-radius:var(--r);border:0;background:var(--ink);color:var(--paper);
+       font:600 13px var(--font);cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+
+  .hit{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+       margin-bottom:10px}
+  .hit .top{display:flex;justify-content:space-between;gap:12px;font:11px var(--mono);color:var(--muted)}
+  .hit h3{margin:6px 0 6px;font-size:14px}
+  .hit p{margin:0;color:#3D3A35;font-size:13px}
+  mark{background:rgba(224,163,62,.28);color:inherit;border-radius:3px;padding:0 2px}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .panel h2{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .cite{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;
+        border-radius:5px;background:var(--accent-text);color:#fff;font:600 11px var(--mono);
+        vertical-align:1px;margin:0 1px;padding:0 4px;text-decoration:none}
+  .quote{border-left:3px solid var(--amber);padding:6px 0 6px 12px;margin:12px 0 0;
+         font:12px/1.6 var(--mono);color:var(--muted)}
+
+  .statusbar{display:flex;gap:var(--s4);padding:8px var(--s5);border-top:1px solid var(--line);
+             font:11px var(--mono);color:var(--muted)}
+
+  /* mobile */
+  .m-main{flex:1;overflow:auto;padding:16px}
+  .m-main h1{font-size:20px;margin:8px 0 4px}
+  .m-nav{display:flex;justify-content:space-around;padding:10px 0 14px;border-top:1px solid var(--line);
+         font-size:11px;color:var(--muted)}
+  .m-nav span{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .m-nav .on{color:var(--accent-text);font-weight:600}
+  .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:rgba(224,163,62,.18);
+        color:var(--accent-text);font:11px var(--mono)}
+</style>
+</head>
+<body>
+
+<div>
+  <div class="caption">desktop · 1120 px</div>
+  <div class="frame desktop">
+    <div class="m-header">
+      <span class="wordmark">engram</span>
+      <span class="status">2 files · 4 passages · 63 ms</span>
+    </div>
+    <div class="body">
+      <nav class="nav">
+        <a class="active"><span class="dot"></span>Search</a>
+        <a><span class="dot"></span>Digest</a>
+        <a><span class="dot"></span>Notes</a>
+        <a><span class="dot"></span>Graph</a>
+        <a><span class="dot"></span>Settings</a>
+      </nav>
+      <main>
+        <div class="col">
+          <div class="searchbar">
+            <input value="atlas search">
+            <button class="btn">Search</button>
+            <button class="btn ghost">Ask</button>
+          </div>
+
+          <div class="hit">
+            <div class="top"><span>notes/atlas-plan.md</span><span>0.775</span></div>
+            <h3>Atlas Rollout</h3>
+            <p><mark>Atlas Search</mark> rollout runs in three waves.</p>
+          </div>
+          <div class="hit">
+            <div class="top"><span>notes/atlas.md</span><span>0.612</span></div>
+            <h3>Atlas Search</h3>
+            <p><mark>Atlas Search</mark> replaced the old index.</p>
+          </div>
+          <div class="hit">
+            <div class="top"><span>inbox/2026-12-03-welcome.md</span><span>bm25</span></div>
+            <h3>Welcome to engram</h3>
+            <p>Hybrid: vector search for meaning plus BM25 for exact words.</p>
+          </div>
+
+          <div class="panel" style="margin-top:16px">
+            <h2>Answer</h2>
+            <p style="margin:0">Atlas Search replaced the old index and rolled out in three waves
+              <a class="cite">1</a><a class="cite">2</a>.</p>
+            <div class="quote">[1] notes/atlas.md › Atlas Search — “Atlas Search replaced the old index.”</div>
+          </div>
+        </div>
+
+        <aside class="col">
+          <div class="panel">
+            <h2>Sources</h2>
+            <p class="status" style="margin:0 0 8px">notes/atlas.md › Atlas Search</p>
+            <div class="quote">Atlas Search replaced the old index.<br><br>
+              - [ ] document the migration</div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <h2>Related</h2>
+            <p style="margin:0 0 6px;font-size:13px">notes/atlas-plan.md <span class="status">0.775</span></p>
+            <p class="status" style="margin:0">shares atlas search</p>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <div class="statusbar">
+      <span>vault C:\notes</span><span>embedder hash:64</span><span>answers qwen2.5:14b</span>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="caption">mobile · 390 px</div>
+  <div class="frame mobile">
+    <div class="m-header" style="padding:12px 16px">
+      <span class="wordmark">engram</span>
+      <span class="status">4 passages</span>
+    </div>
+    <div class="m-main">
+      <div class="searchbar">
+        <input value="atlas search">
+        <button class="btn">Go</button>
+      </div>
+      <span class="pill">3 results</span>
+      <h1>Atlas Rollout</h1>
+      <p class="status" style="margin:0 0 10px">notes/atlas-plan.md</p>
+      <p style="margin:0 0 14px"><mark>Atlas Search</mark> rollout runs in three waves.</p>
+
+      <h1>Atlas Search</h1>
+      <p class="status" style="margin:0 0 10px">notes/atlas.md</p>
+      <p style="margin:0"><mark>Atlas Search</mark> replaced the old index.</p>
+    </div>
+    <div class="m-nav">
+      <span class="on">●<br>Search</span>
+      <span>○<br>Digest</span>
+      <span>○<br>Notes</span>
+      <span>○<br>Settings</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

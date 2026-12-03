@@ -370,7 +370,7 @@ laptop and phone; page weight under 120 KB uncompressed.
 8 pt spacing, motion 120–200 ms ease-out, dark mode first-class, no
 decorative glassmorphism.
 
-- [ ] **S7.0** Static design prototype (`docs/prototype/`): search, note,
+- [x] **S7.0** Static design prototype (`docs/prototype/`): search, note,
       capture, digest at 1280 px and 390 px. Accepted before S7.1.
 - [ ] **S7.1** `web/src/` scaffold: `main.tsx`, `router.ts`, `store.ts`,
       `api/client.ts`, `views/*.tsx`, `components/*.tsx`, `styles/*.css`;

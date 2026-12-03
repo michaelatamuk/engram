@@ -84,6 +84,10 @@
   entities and prints the reason. `engram saved` manages saved searches.
 - Fixed: a UTF-8 BOM (common from Windows editors) made front matter
   invisible, which silently dropped `project`, `created` and `tags`.
+- Web API: `/api/digest`, `/api/related`, and a reindex job
+  (`POST /api/jobs/reindex`, `GET /api/jobs/{id}`) that runs in a background
+  thread and reports counters. `docs/prototype/index.html` is the interface
+  prototype: desktop and mobile, with the token palette.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

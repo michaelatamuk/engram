@@ -10,16 +10,20 @@ from ...config import Settings
 from ...store import sqlite
 
 
+def _conn(cfg: Settings):
+    return sqlite.connect(cfg.db_path)
+
+
 def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
     if path == "/api/stats":
-        with closing(sqlite.connect(cfg.db_path)) as conn:
+        with closing(_conn(cfg)) as conn:
             return 200, api.stats(conn, cfg)
 
     if path == "/api/search":
         question = (parse_qs(query).get("q") or [""])[0].strip()
         if not question:
             return 200, {"items": []}
-        with closing(sqlite.connect(cfg.db_path)) as conn:
+        with closing(_conn(cfg)) as conn:
             try:
                 hits = api.search(conn, cfg, question, k=8)
             except RuntimeError as exc:
@@ -27,6 +31,24 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         for hit in hits:
             hit["text"] = hit["text"][:2000]
         return 200, {"items": hits}
+
+    if path == "/api/digest":
+        with closing(_conn(cfg)) as conn:
+            return 200, api.digest(conn, cfg)
+
+    if path == "/api/related":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        with closing(_conn(cfg)) as conn:
+            return 200, {"items": api.related(conn, cfg, rel)}
+
+    if path.startswith("/api/jobs/"):
+        job_id = path.rsplit("/", 1)[-1]
+        found = api.job(job_id)
+        if found is None:
+            return 404, {"error": "no such job"}
+        return 200, found
 
     return 404, {"error": "not found"}
 
@@ -36,10 +58,13 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
         question = (body.get("q") or "").strip()
         if not question:
             return 400, {"error": "empty question"}
-        with closing(sqlite.connect(cfg.db_path)) as conn:
+        with closing(_conn(cfg)) as conn:
             try:
                 return 200, api.answer(conn, cfg, question)
             except RuntimeError as exc:
                 return 200, {"error": str(exc)}
+
+    if path == "/api/jobs/reindex":
+        return 202, api.start_reindex(cfg)
 
     return 404, {"error": "not found"}

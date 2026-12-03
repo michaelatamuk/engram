@@ -2,6 +2,7 @@ import base64
 import json
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -84,6 +85,49 @@ class WebApiTest(unittest.TestCase):
         with urllib.request.urlopen(request, timeout=5) as response:
             self.assertEqual(response.status, 200)
             self.assertIn(b"engram", response.read())
+
+    def _post(self, path: str, payload: dict):
+        credentials = base64.b64encode(f"engram:{TOKEN}".encode()).decode()
+        request = urllib.request.Request(
+            self.base + path,
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Basic {credentials}",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return response.status, json.loads(response.read())
+
+    def test_digest_endpoint(self):
+        status, payload = self._request("/api/digest", TOKEN)
+        self.assertEqual(status, 200)
+        self.assertIn("date", payload)
+        self.assertIn("tasks", payload)
+
+    def test_related_endpoint(self):
+        status, payload = self._request("/api/related?path=kafka.md", TOKEN)
+        self.assertEqual(status, 200)
+        self.assertIn("items", payload)
+
+    def test_reindex_job_runs_to_completion(self):
+        status, job = self._post("/api/jobs/reindex", {})
+        self.assertEqual(status, 202)
+        self.assertEqual(job["status"], "running")
+
+        for _ in range(50):
+            _, current = self._request(f"/api/jobs/{job['id']}", TOKEN)
+            if current["status"] != "running":
+                break
+            time.sleep(0.1)
+
+        self.assertEqual(current["status"], "done")
+        self.assertIsNotNone(current["counters"])
+
+    def test_unknown_job_is_404(self):
+        status, _ = self._request("/api/jobs/nope", TOKEN)
+        self.assertEqual(status, 404)
 
 
 if __name__ == "__main__":
