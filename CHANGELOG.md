@@ -14,6 +14,14 @@
   `config.registry` re-exports the same public names, and setting labels,
   values, precedence, secret handling, error messages and the file format are
   unchanged.
+- The HTTP routers are grouped by domain. `interfaces/web/routers/notes.py`
+  became `notes/` with `read.py` (notes, links, list, properties), `schema.py`,
+  `write.py` (create, rename, delete), `bulk.py` (tags, bulk, undo, property)
+  and `capture.py`; `reading.py` became `reading/` with `items.py`,
+  `highlights.py` (including the deprecated annotation aliases and PDF pages)
+  and `reviews.py`. Each `__init__.py` includes its sub-routers in the original
+  registration order, so every path, method, handler name, decorator and the
+  generated `openapi.json` / `generated.ts` are unchanged.
 - The web components are grouped by feature. `web/src/components/` now has
   `app/`, `answer/`, `note/`, `search/`, `reader/` (with `reader/pdf/`),
   `settings/`, `capture/` and `common/`, and each file is named by its

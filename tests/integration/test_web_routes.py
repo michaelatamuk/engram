@@ -304,7 +304,7 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(changed["value"], "done")
 
         with patch(
-            "engram.interfaces.web.routers.reading.api.save_reading",
+            "engram.interfaces.web.routers.reading.items.api.save_reading",
             return_value={"path": "reading/new.md", "duplicate": False},
         ):
             status, saved = self._post(
@@ -315,7 +315,7 @@ class WebRoutesTest(unittest.TestCase):
 
     def test_capture_and_model_backed_ops(self):
         with patch(
-            "engram.interfaces.web.routers.notes.api.capture_url",
+            "engram.interfaces.web.routers.notes.capture.api.capture_url",
             return_value={"path": "inbox/captured.md", "duplicate": False},
         ):
             status, captured = self._post(

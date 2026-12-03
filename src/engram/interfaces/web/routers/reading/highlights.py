@@ -1,11 +1,11 @@
-"""Saved reading, highlights, PDF pages and spaced reviews."""
+"""Highlights, annotation aliases, PDF pages and highlight exports."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Query, Request
 
-from .... import api
-from ..contracts.reading import (
+from ..... import api
+from ...contracts.reading import (
     ExportHighlightResponse,
     HighlightCreateRequest,
     HighlightCreateResponse,
@@ -15,70 +15,11 @@ from ..contracts.reading import (
     HighlightNoteResponse,
     HighlightsResponse,
     PdfResponse,
-    ReadingResponse,
-    ReadingSaveRequest,
-    ReadingSaveResponse,
-    ReadingStatusRequest,
-    ReadingStatusResponse,
-    ReviewAddRequest,
-    ReviewAddResponse,
-    ReviewAnswerRequest,
-    ReviewAnswerResponse,
-    ReviewsResponse,
 )
-from ..deps import connection
-from ..security import cfg_of, fail
+from ...deps import connection
+from ...security import cfg_of, fail
 
 router = APIRouter()
-
-
-@router.get("/api/reading", response_model=ReadingResponse)
-def reading_get(request: Request) -> ReadingResponse:
-    cfg = cfg_of(request)
-    with connection(cfg) as conn:
-        return ReadingResponse.model_validate(
-            {"items": api.reading_items(conn, cfg)}
-        )
-
-
-@router.post(
-    "/api/reading",
-    response_model=ReadingSaveResponse,
-    response_model_exclude_none=True,
-    openapi_extra={"summary": "Save a reading item"},
-)
-def reading_post(
-    request: Request, payload: ReadingSaveRequest | None = None
-) -> dict:
-    body = payload or ReadingSaveRequest()
-    url = body.url.strip()
-    if not url:
-        fail(400, "missing url")
-    cfg = cfg_of(request)
-    try:
-        return api.save_reading(cfg, url, body.author)
-    except RuntimeError as exc:
-        return {"error": str(exc)}
-
-
-@router.post(
-    "/api/reading/status",
-    response_model=ReadingStatusResponse,
-    response_model_exclude_none=True,
-    openapi_extra={"summary": "Set reading status"},
-)
-def reading_status(
-    request: Request, payload: ReadingStatusRequest | None = None
-) -> dict:
-    body = payload or ReadingStatusRequest()
-    target = body.path.strip()
-    if not target:
-        fail(400, "missing path")
-    cfg = cfg_of(request)
-    try:
-        return api.set_reading_status(cfg, target, body.status.strip())
-    except RuntimeError as exc:
-        fail(409, str(exc))
 
 
 @router.get(
@@ -244,53 +185,3 @@ def pdf(request: Request, path: str = Query(default="")) -> PdfResponse:
         return PdfResponse.model_validate(api.pdf_pages(cfg, rel))
     except RuntimeError as exc:
         fail(400, str(exc))
-
-
-@router.get("/api/reviews/due", response_model=ReviewsResponse)
-def reviews_due(
-    request: Request, limit: int = Query(default=20)
-) -> ReviewsResponse:
-    cfg = cfg_of(request)
-    with connection(cfg) as conn:
-        return ReviewsResponse.model_validate(
-            {"items": api.due_reviews(conn, limit=int(limit or 20))}
-        )
-
-
-@router.post(
-    "/api/reviews",
-    response_model=ReviewAddResponse,
-    openapi_extra={"summary": "Add a review card"},
-)
-def reviews_add(
-    request: Request, payload: ReviewAddRequest | None = None
-) -> ReviewAddResponse:
-    body = payload or ReviewAddRequest()
-    cfg = cfg_of(request)
-    try:
-        return ReviewAddResponse.model_validate(
-            api.add_review(
-                cfg,
-                int(body.highlight_id or body.annotation_id or 0),
-            )
-        )
-    except (RuntimeError, ValueError) as exc:
-        fail(409, str(exc))
-
-
-@router.post(
-    "/api/reviews/answer",
-    response_model=ReviewAnswerResponse,
-    openapi_extra={"summary": "Answer a review card"},
-)
-def reviews_answer(
-    request: Request, payload: ReviewAnswerRequest | None = None
-) -> ReviewAnswerResponse:
-    body = payload or ReviewAnswerRequest()
-    cfg = cfg_of(request)
-    try:
-        return ReviewAnswerResponse.model_validate(
-            api.answer_review(cfg, int(body.id or 0), body.result)
-        )
-    except (RuntimeError, ValueError) as exc:
-        fail(409, str(exc))
