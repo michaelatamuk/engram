@@ -563,6 +563,48 @@
         }
       }
     },
+    "/api/agents/activity": {
+      "get": {
+        "summary": "Recent MCP tool calls",
+        "operationId": "agent_activity_api_agents_activity_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentActivityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/note": {
       "get": {
         "summary": "Note",
@@ -3084,6 +3126,62 @@
   },
   "components": {
     "schemas": {
+      "AgentActivityResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentCall"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AgentActivityResponse"
+      },
+      "AgentCall": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "title": "Ts"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "transport": {
+            "type": "string",
+            "title": "Transport"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "duration_ms": {
+            "type": "number",
+            "title": "Duration Ms"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "ts",
+          "tool",
+          "transport",
+          "ok",
+          "duration_ms"
+        ],
+        "title": "AgentCall"
+      },
       "AskRequest": {
         "properties": {
           "q": {
