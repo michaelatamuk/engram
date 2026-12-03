@@ -1,12 +1,12 @@
-import http.client
 import tempfile
-import threading
 import unittest
 from dataclasses import replace
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from engram import config
-from engram.interfaces.web.server import EngramServer, Handler
+from engram.interfaces.web.asgi import create_app
 
 
 class StaticServingTest(unittest.TestCase):
@@ -24,40 +24,32 @@ class StaticServingTest(unittest.TestCase):
         (root / "outside.txt").write_text("secret", encoding="utf-8")
 
         cfg = replace(config.load(home=root), token="")
-        self.server = EngramServer(("127.0.0.1", 0), Handler, cfg, static_dir=static)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.port = self.server.server_address[1]
+        self.app = create_app(cfg, static_dir=static)
+        self.client = TestClient(self.app, base_url="http://127.0.0.1")
 
     def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
+        self.client.close()
         self._tmp.cleanup()
 
     def _get(self, path: str):
-        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
-        connection.request("GET", path)
-        response = connection.getresponse()
-        body = response.read()
-        headers = dict(response.getheaders())
-        connection.close()
-        return response.status, headers, body
+        response = self.client.get(path)
+        return response.status_code, dict(response.headers), response.content
 
     def test_nested_static_file_is_served(self):
         status, headers, body = self._get("/assets/app.js")
         self.assertEqual(status, 200)
-        self.assertIn("javascript", headers["Content-Type"])
+        self.assertIn("javascript", headers["content-type"])
         self.assertIn(b"export const", body)
 
     def test_manifest_has_the_right_type(self):
         status, headers, _ = self._get("/manifest.webmanifest")
         self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "application/manifest+json")
+        self.assertEqual(headers["content-type"], "application/manifest+json")
 
     def test_binary_icon_is_served(self):
         status, headers, body = self._get("/icons/icon-192.png")
         self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "image/png")
+        self.assertEqual(headers["content-type"], "image/png")
         self.assertTrue(body.startswith(b"\x89PNG"))
 
     def test_traversal_outside_the_root_is_refused(self):
@@ -67,7 +59,7 @@ class StaticServingTest(unittest.TestCase):
     def test_spa_routes_fall_back_to_the_index(self):
         status, headers, body = self._get("/settings")
         self.assertEqual(status, 200)
-        self.assertIn("text/html", headers["Content-Type"])
+        self.assertIn("text/html", headers["content-type"])
         self.assertIn(b"engram", body)
 
     def test_api_paths_do_not_fall_back(self):

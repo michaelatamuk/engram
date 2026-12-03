@@ -8,14 +8,14 @@ import base64
 import json
 import re
 import tempfile
-import threading
 import unittest
-import urllib.request
 from dataclasses import replace
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from engram import api, config
-from engram.interfaces.web.server import EngramServer, Handler
+from engram.interfaces.web.asgi import create_app
 from engram.store import sqlite
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,12 +24,27 @@ TOKEN = "secret"
 
 
 def required_fields(type_name: str) -> set[str]:
-    """Top-level, non-optional fields of a `export type X = { ... }` block."""
+    """Top-level, non-optional fields of an exported client type."""
     text = TYPES.read_text(encoding="utf-8")
     block = re.search(rf"export type {type_name} = \{{(.*?)\n\}};", text, re.S)
-    if block is None:
+    if block is not None:
+        return set(re.findall(r"^  (\w+):", block.group(1), re.M))
+
+    alias = re.search(
+        rf'export type {type_name} = components\["schemas"\]\["(\w+)"\];', text
+    )
+    if alias is None:
         raise AssertionError(f"{type_name} is missing from types.ts")
-    return set(re.findall(r"^  (\w+):", block.group(1), re.M))
+
+    generated = (ROOT / "web" / "src" / "api" / "generated.ts").read_text(
+        encoding="utf-8"
+    )
+    schema = re.search(
+        rf"^        {alias.group(1)}: \{{(.*?)^        \}}", generated, re.S | re.M
+    )
+    if schema is None:
+        raise AssertionError(f"{alias.group(1)} is missing from generated.ts")
+    return set(re.findall(r"^            (\w+):", schema.group(1), re.M))
 
 
 class ApiContractTest(unittest.TestCase):
@@ -76,30 +91,26 @@ class ApiContractTest(unittest.TestCase):
             16,
         )
 
-        self.server = EngramServer(("127.0.0.1", 0), Handler, self.cfg)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.client = TestClient(
+            create_app(self.cfg), base_url="http://127.0.0.1"
+        )
 
     def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
+        self.client.close()
         self._tmp.cleanup()
 
     def _request(self, path: str, method: str = "GET", body: dict | None = None):
         credentials = base64.b64encode(f"engram:{TOKEN}".encode()).decode()
-        data = json.dumps(body).encode("utf-8") if body is not None else None
-        request = urllib.request.Request(
-            self.base + path,
-            data=data,
-            method=method,
+        response = self.client.request(
+            method,
+            path,
+            json=body,
             headers={
                 "Authorization": f"Basic {credentials}",
                 "Content-Type": "application/json",
             },
         )
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return response.status, json.loads(response.read())
+        return response.status_code, json.loads(response.read())
 
     def test_stats_matches_the_client_type(self):
         status, payload = self._request("/api/stats")
@@ -163,6 +174,15 @@ class ApiContractTest(unittest.TestCase):
         status, job = self._request("/api/jobs/reindex", method="POST", body={})
         self.assertEqual(status, 202)
         self.assertLessEqual(required_fields("Job"), set(job))
+
+        # Let the worker close its connection before the temp vault disappears.
+        import time
+
+        for _ in range(50):
+            _, current = self._request(f"/api/jobs/{job['id']}")
+            if current["status"] != "running":
+                break
+            time.sleep(0.1)
 
 
 if __name__ == "__main__":

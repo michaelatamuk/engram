@@ -1,20 +1,24 @@
 import base64
 import json
 import tempfile
-import threading
 import time
 import unittest
-import urllib.error
-import urllib.request
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+
 from engram import api, config
-from engram.interfaces.web.server import EngramServer, Handler
+from engram.interfaces.web.asgi import create_app
 from engram.store import sqlite
 
 TOKEN = "secret"
+
+
+def _auth(token: str) -> dict[str, str]:
+    credentials = base64.b64encode(f"engram:{token}".encode()).decode()
+    return {"Authorization": f"Basic {credentials}"}
 
 
 class WebApiTest(unittest.TestCase):
@@ -42,16 +46,12 @@ class WebApiTest(unittest.TestCase):
         api.ingest(conn, self.cfg)
         conn.close()
 
-        self.server = EngramServer(
-            ("127.0.0.1", 0), Handler, self.cfg, static_dir=self._ui()
-        )
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.app = create_app(self.cfg, static_dir=self._ui())
+        self.client = TestClient(self.app, base_url="http://127.0.0.1")
+        self.base = "http://127.0.0.1"
 
     def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
+        self.client.close()
         self._tmp.cleanup()
 
     def _ui(self) -> Path:
@@ -61,16 +61,13 @@ class WebApiTest(unittest.TestCase):
         return ui
 
     def _request(self, path: str, token: str | None = None):
-        request = urllib.request.Request(self.base + path)
-        if token is not None:
-            credentials = base64.b64encode(f"engram:{token}".encode()).decode()
-            request.add_header("Authorization", f"Basic {credentials}")
+        headers = _auth(token) if token is not None else {}
+        response = self.client.get(path, headers=headers)
         try:
-            with urllib.request.urlopen(request, timeout=5) as response:
-                return response.status, json.loads(response.read())
-        except urllib.error.HTTPError as exc:
-            exc.close()
-            return exc.code, None
+            payload = response.json()
+        except ValueError:
+            payload = None
+        return response.status_code, payload
 
     def test_requires_auth(self):
         status, _ = self._request("/api/stats")
@@ -88,26 +85,13 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(payload["items"][0]["path"], "kafka.md")
 
     def test_index_page_is_served(self):
-        request = urllib.request.Request(self.base + "/")
-        credentials = base64.b64encode(f"engram:{TOKEN}".encode()).decode()
-        request.add_header("Authorization", f"Basic {credentials}")
-        with urllib.request.urlopen(request, timeout=5) as response:
-            self.assertEqual(response.status, 200)
-            self.assertIn(b"engram", response.read())
+        response = self.client.get("/", headers=_auth(TOKEN))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"engram", response.content)
 
     def _post(self, path: str, payload: dict):
-        credentials = base64.b64encode(f"engram:{TOKEN}".encode()).decode()
-        request = urllib.request.Request(
-            self.base + path,
-            data=json.dumps(payload).encode("utf-8"),
-            method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Basic {credentials}",
-            },
-        )
-        with urllib.request.urlopen(request, timeout=5) as response:
-            return response.status, json.loads(response.read())
+        response = self.client.post(path, json=payload, headers=_auth(TOKEN))
+        return response.status_code, response.json()
 
     def test_digest_endpoint(self):
         status, payload = self._request("/api/digest", TOKEN)
@@ -138,28 +122,28 @@ class WebApiTest(unittest.TestCase):
         status, _ = self._request("/api/jobs/nope", TOKEN)
         self.assertEqual(status, 404)
 
-    def test_answer_stream_reports_sources_and_errors(self):
-        from unittest.mock import patch
+    def test_openapi_document_lists_real_endpoints(self):
+        status, payload = self._request("/api/openapi.json", TOKEN)
+        self.assertEqual(status, 200)
+        self.assertIn("/api/stats", payload["paths"])
+        self.assertIn("/api/ask", payload["paths"])
+        self.assertEqual(payload["openapi"], "3.1.0")
 
+    def test_answer_stream_reports_sources_and_errors(self):
         from engram.core.errors import ModelUnavailable
 
-        request = urllib.request.Request(
-            self.base + "/api/ask/stream",
-            data=json.dumps({"q": "Kafka"}).encode("utf-8"),
-            method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Basic "
-                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
-            },
-        )
         with patch(
             "engram.api.llm.chat_stream",
             side_effect=ModelUnavailable("endpoint is down"),
-        ), urllib.request.urlopen(request, timeout=10) as response:
+        ):
+            response = self.client.post(
+                "/api/ask/stream",
+                json={"q": "Kafka"},
+                headers=_auth(TOKEN),
+            )
             events = [
                 json.loads(line)
-                for line in response.read().decode("utf-8").splitlines()
+                for line in response.text.splitlines()
                 if line.strip()
             ]
 
@@ -168,34 +152,14 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(events[-1]["type"], "error")
         self.assertIn("endpoint is down", events[-1]["error"])
 
-
     def _multipart(self, path: str, filename: str, data: bytes, token=TOKEN):
-        boundary = "----engramtest"
-        body = b"".join(
-            [
-                f"--{boundary}\r\n".encode(),
-                (
-                    "Content-Disposition: form-data; name=\"file\"; "
-                    f'filename="{filename}"\r\n'
-                ).encode(),
-                b"Content-Type: application/octet-stream\r\n\r\n",
-                data,
-                f"\r\n--{boundary}--\r\n".encode(),
-            ]
+        headers = _auth(token) if token is not None else {}
+        response = self.client.post(
+            path,
+            files={"file": (filename, data, "application/octet-stream")},
+            headers=headers,
         )
-        request = urllib.request.Request(
-            self.base + path, data=body, method="POST"
-        )
-        request.add_header(
-            "Content-Type", f"multipart/form-data; boundary={boundary}"
-        )
-        if token is not None:
-            request.add_header(
-                "Authorization",
-                "Basic " + base64.b64encode(f"engram:{token}".encode()).decode(),
-            )
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return response.status, json.loads(response.read())
+        return response.status_code, response.json()
 
     def test_upload_note_becomes_indexed(self):
         status, payload = self._multipart(
@@ -240,35 +204,22 @@ class WebApiTest(unittest.TestCase):
         self.assertTrue(second["files"][0]["duplicate"])
         self.assertEqual(first["files"][0]["path"], second["files"][0]["path"])
 
-        request = urllib.request.Request(
-            self.base
-            + "/api/attachment?path="
-            + first["files"][0]["path"]
+        response = self.client.get(
+            "/api/attachment?path=" + first["files"][0]["path"],
+            headers=_auth(TOKEN),
         )
-        request.add_header(
-            "Authorization",
-            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
-        )
-        with urllib.request.urlopen(request, timeout=5) as response:
-            self.assertEqual(response.status, 200)
-            self.assertEqual(response.read(), png)
-            self.assertEqual(response.headers["Content-Type"], "image/png")
-            self.assertIn("inline", response.headers["Content-Disposition"])
-            self.assertIn("private", response.headers["Cache-Control"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, png)
+        self.assertEqual(response.headers["Content-Type"], "image/png")
+        self.assertIn("inline", response.headers["Content-Disposition"])
+        self.assertIn("private", response.headers["Cache-Control"])
 
         evil = self.cfg.vault / "attachments" / "evil.svg"
         evil.write_text("<svg><script>alert(1)</script></svg>", encoding="utf-8")
-        bad = urllib.request.Request(
-            self.base + "/api/attachment?path=attachments/evil.svg"
+        bad = self.client.get(
+            "/api/attachment?path=attachments/evil.svg", headers=_auth(TOKEN)
         )
-        bad.add_header(
-            "Authorization",
-            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
-        )
-        with self.assertRaises(urllib.error.HTTPError) as caught:
-            urllib.request.urlopen(bad, timeout=5)
-        self.assertEqual(caught.exception.code, 404)
-        caught.exception.close()
+        self.assertEqual(bad.status_code, 404)
 
     def test_transcribe_mocked_becomes_a_note(self):
         with patch(
@@ -295,61 +246,23 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("no speech endpoint", payload["error"])
 
-
     def _post_json(self, path: str, payload: dict, token=TOKEN):
-        request = urllib.request.Request(
-            self.base + path,
-            data=json.dumps(payload).encode(),
-            method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Basic "
-                + base64.b64encode(f"engram:{token}".encode()).decode(),
-            },
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=10) as response:
-                return response.status, json.loads(response.read())
-        except urllib.error.HTTPError as exc:
-            return exc.code, json.loads(exc.read())
+        response = self.client.post(path, json=payload, headers=_auth(token))
+        return response.status_code, response.json()
 
     def test_share_target_captures_text_multipart(self):
-        boundary = "----engramshare"
-        body = b"".join(
-            [
-                f"--{boundary}\r\n".encode(),
-                b'Content-Disposition: form-data; name="title"\r\n\r\n',
-                b"Shared thought\r\n",
-                f"--{boundary}\r\n".encode(),
-                b'Content-Disposition: form-data; name="text"\r\n\r\n',
-                b"Remember the shared target.\r\n",
-                f"--{boundary}--\r\n".encode(),
-            ]
-        )
-        request = urllib.request.Request(
-            self.base + "/share", data=body, method="POST"
-        )
-        request.add_header(
-            "Content-Type", f"multipart/form-data; boundary={boundary}"
-        )
-        request.add_header(
-            "Authorization",
-            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        response = self.client.post(
+            "/share",
+            files={
+                "title": (None, "Shared thought"),
+                "text": (None, "Remember the shared target."),
+            },
+            headers=_auth(TOKEN),
+            follow_redirects=False,
         )
 
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                return None
-
-        opener = urllib.request.build_opener(NoRedirect)
-        try:
-            opener.open(request, timeout=10)
-            self.fail("the share target should redirect to the note")
-        except urllib.error.HTTPError as exc:
-            self.assertEqual(exc.code, 303)
-            location = exc.headers["Location"]
-            exc.close()
-
+        self.assertEqual(response.status_code, 303)
+        location = response.headers["Location"]
         self.assertIn("/note?path=", location)
         inbox = list((self.cfg.vault / "inbox").glob("*.md"))
         self.assertTrue(inbox)
@@ -357,96 +270,67 @@ class WebApiTest(unittest.TestCase):
             "shared target", inbox[-1].read_text(encoding="utf-8")
         )
 
+    def test_vault_export_is_a_zip_download(self):
+        response = self.client.get("/api/export/vault", headers=_auth(TOKEN))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Content-Type"], "application/zip")
+        self.assertTrue(response.content.startswith(b"PK"))
+        self.assertIn(
+            "attachment", response.headers["Content-Disposition"]
+        )
+
     def test_security_headers_and_csrf(self):
-        request = urllib.request.Request(self.base + "/api/stats")
-        request.add_header(
-            "Authorization",
-            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        response = self.client.get("/api/stats", headers=_auth(TOKEN))
+        self.assertIn(
+            "default-src 'self'", response.headers["Content-Security-Policy"]
         )
-        with urllib.request.urlopen(request, timeout=5) as response:
-            self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
-            self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
-            self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
 
-        token_request = urllib.request.Request(self.base + "/api/csrf")
-        token_request.add_header(
-            "Authorization",
-            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
-        )
-        with urllib.request.urlopen(token_request, timeout=5) as response:
-            csrf = json.loads(response.read())["token"]
+        token_response = self.client.get("/api/csrf", headers=_auth(TOKEN))
+        csrf = token_response.json()["token"]
 
-        forged = urllib.request.Request(
-            self.base + "/api/settings",
-            data=b'{"values":{"search.results_per_page":7}}',
-            method="POST",
+        forged = self.client.post(
+            "/api/settings",
+            content=b'{"values":{"search.results_per_page":7}}',
             headers={
                 "Content-Type": "application/json",
                 "Origin": "https://evil.example",
-                "Authorization": "Basic "
-                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+                **_auth(TOKEN),
             },
         )
-        with self.assertRaises(urllib.error.HTTPError) as caught:
-            urllib.request.urlopen(forged, timeout=5)
-        self.assertEqual(caught.exception.code, 403)
-        caught.exception.close()
+        self.assertEqual(forged.status_code, 403)
 
-        good = urllib.request.Request(
-            self.base + "/api/settings",
-            data=b'{"values":{"search.results_per_page":6}}',
-            method="POST",
+        good = self.client.post(
+            "/api/settings",
+            content=b'{"values":{"search.results_per_page":6}}',
             headers={
                 "Content-Type": "application/json",
                 "Origin": self.base,
                 "X-CSRF-Token": csrf,
-                "Authorization": "Basic "
-                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+                **_auth(TOKEN),
             },
         )
-        with urllib.request.urlopen(good, timeout=5) as response:
-            self.assertEqual(response.status, 200)
+        self.assertEqual(good.status_code, 200)
 
     def test_foreign_host_is_rejected(self):
-        request = urllib.request.Request(self.base + "/healthz")
-        request.add_header("Host", "evil.example")
-        with self.assertRaises(urllib.error.HTTPError) as caught:
-            urllib.request.urlopen(request, timeout=5)
-        self.assertEqual(caught.exception.code, 421)
-        caught.exception.close()
+        response = self.client.get("/healthz", headers={"Host": "evil.example"})
+        self.assertEqual(response.status_code, 421)
 
     def test_oversized_json_is_rejected(self):
-        request = urllib.request.Request(
-            self.base + "/api/settings",
-            data=b"x" * (3 * 1024 * 1024),
-            method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Basic "
-                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
-            },
+        response = self.client.post(
+            "/api/settings",
+            content=b"x" * (3 * 1024 * 1024),
+            headers={"Content-Type": "application/json", **_auth(TOKEN)},
         )
-        try:
-            urllib.request.urlopen(request, timeout=10)
-            self.fail("the oversized body should be rejected")
-        except urllib.error.HTTPError as exc:
-            self.assertEqual(exc.code, 413)
-            exc.close()
-        except (
-            ConnectionAbortedError,
-            ConnectionResetError,
-            urllib.error.URLError,
-        ):
-            # The server refuses before reading three megabytes; the client may
-            # see the socket close instead of a response. Both are a rejection.
-            pass
+        self.assertEqual(response.status_code, 413)
 
     def test_health_and_readiness_need_no_auth(self):
         for path, key in (("/healthz", "ok"), ("/readyz", "ready")):
-            with urllib.request.urlopen(self.base + path, timeout=5) as response:
-                self.assertEqual(response.status, 200)
-                payload = json.loads(response.read())
-                self.assertIn(key, payload)
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            payload = response.json()
+            self.assertIn(key, payload)
 
         status, _ = self._request("/api/stats")
         self.assertEqual(status, 401)
@@ -483,7 +367,7 @@ class RateLimitTest(WebApiTest):
     def setUp(self):
         super().setUp()
         self.cfg = replace(self.cfg, rate_limit=2)
-        self.server.cfg = self.cfg
+        self.app.state.cfg = self.cfg
 
     def test_third_model_call_is_429(self):
         for _ in range(2):

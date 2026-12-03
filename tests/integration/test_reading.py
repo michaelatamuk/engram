@@ -277,9 +277,10 @@ if __name__ == "__main__":
 
 class SchemaValidationTest(unittest.TestCase):
     def test_openapi_document_has_components(self):
-        from engram.interfaces.web import openapi
+        from engram.interfaces.web.asgi import create_app
 
-        document = openapi.document()
+        with tempfile.TemporaryDirectory() as tmp:
+            document = create_app(config.load(home=Path(tmp))).openapi()
         self.assertEqual(document["openapi"], "3.1.0")
         self.assertIn("ReadingItem", document["components"]["schemas"])
         self.assertIn("/api/reading", document["paths"])

@@ -2,20 +2,84 @@
   "openapi": "3.1.0",
   "info": {
     "title": "engram",
-    "version": "0.1.0",
-    "description": "Local-first knowledge base with cited answers."
+    "description": "Local-first knowledge base with cited answers.",
+    "version": "0.1.0"
   },
   "paths": {
-    "/api/health": {
+    "/healthz": {
       "get": {
+        "summary": "Liveness probe",
+        "operationId": "healthz_healthz_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Health"
-                }
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Readiness probe",
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/csrf": {
+      "get": {
+        "summary": "Browser CSRF token",
+        "operationId": "csrf_api_csrf_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attachment": {
+      "get": {
+        "summary": "Serve an attachment",
+        "operationId": "attachment_api_attachment_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/vault": {
+      "get": {
+        "summary": "Download the vault",
+        "operationId": "export_vault_api_export_vault_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -24,9 +88,11 @@
     },
     "/api/stats": {
       "get": {
+        "summary": "Stats",
+        "operationId": "stats_api_stats_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
@@ -40,19 +106,11 @@
     },
     "/api/search": {
       "get": {
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "summary": "Search",
+        "operationId": "search_api_search_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
@@ -64,21 +122,49 @@
         }
       }
     },
-    "/api/note": {
+    "/api/digest": {
       "get": {
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "summary": "Digest",
+        "operationId": "digest_api_digest_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Digest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/related": {
+      "get": {
+        "summary": "Related",
+        "operationId": "related_api_related_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/note": {
+      "get": {
+        "summary": "Note",
+        "operationId": "note_api_note_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
@@ -90,11 +176,319 @@
         }
       }
     },
-    "/api/reading": {
+    "/api/links": {
       "get": {
+        "summary": "Links",
+        "operationId": "links_api_links_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinksResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "summary": "All tags",
+        "operationId": "tags_api_tags_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timeline": {
+      "get": {
+        "summary": "Monthly timeline",
+        "operationId": "timeline_api_timeline_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graph": {
+      "get": {
+        "summary": "Link graph",
+        "operationId": "graph_api_graph_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/neighbourhood": {
+      "get": {
+        "summary": "Nearby notes",
+        "operationId": "neighbourhood_api_neighbourhood_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/annotations": {
+      "get": {
+        "summary": "Annotations",
+        "operationId": "annotations_get_api_annotations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add an annotation",
+        "operationId": "annotations_create_api_annotations_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/list": {
+      "get": {
+        "summary": "List notes",
+        "operationId": "notes_list_api_notes_list_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/properties": {
+      "get": {
+        "summary": "Note properties",
+        "operationId": "properties_api_properties_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schema": {
+      "get": {
+        "summary": "Property schema",
+        "operationId": "schema_get_api_schema_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save the property schema",
+        "operationId": "schema_post_api_schema_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "summary": "Settings Get",
+        "operationId": "settings_get_api_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Change settings",
+        "operationId": "settings_post_api_settings_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/impact": {
+      "get": {
+        "summary": "Setting impact",
+        "operationId": "settings_impact_api_settings_impact_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/export": {
+      "get": {
+        "summary": "Export settings",
+        "operationId": "settings_export_api_settings_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/usage": {
+      "get": {
+        "summary": "Usage",
+        "operationId": "usage_api_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/note": {
+      "get": {
+        "summary": "Export one note",
+        "operationId": "export_note_api_export_note_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/digest": {
+      "get": {
+        "summary": "Export the digest",
+        "operationId": "export_digest_api_export_digest_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading": {
+      "get": {
+        "summary": "Reading Get",
+        "operationId": "reading_get_api_reading_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
@@ -104,13 +498,29 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Save a reading item",
+        "operationId": "reading_post_api_reading_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
       }
     },
     "/api/highlights": {
       "get": {
+        "summary": "Highlights Get",
+        "operationId": "highlights_get_api_highlights_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
@@ -122,11 +532,45 @@
         }
       }
     },
-    "/api/reviews/due": {
+    "/api/highlights/export": {
       "get": {
+        "summary": "Export highlight",
+        "operationId": "highlights_export_api_highlights_export_get",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pdf": {
+      "get": {
+        "summary": "PDF passages",
+        "operationId": "pdf_api_pdf_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/due": {
+      "get": {
+        "summary": "Reviews Due",
+        "operationId": "reviews_due_api_reviews_due_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
@@ -138,16 +582,455 @@
         }
       }
     },
-    "/api/settings": {
+    "/api/jobs/{job_id}": {
       "get": {
+        "summary": "Job Get",
+        "operationId": "job_get_api_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsResponse"
+                  "$ref": "#/components/schemas/Job"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "summary": "Ask a question",
+        "operationId": "ask_api_ask_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/stream": {
+      "post": {
+        "summary": "Stream an answer",
+        "operationId": "ask_stream_api_ask_stream_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes": {
+      "post": {
+        "summary": "Create or edit a note",
+        "operationId": "notes_create_api_notes_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/rename": {
+      "post": {
+        "summary": "Rename a note",
+        "operationId": "notes_rename_api_notes_rename_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/delete": {
+      "post": {
+        "summary": "Delete a note",
+        "operationId": "notes_delete_api_notes_delete_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/tags": {
+      "post": {
+        "summary": "Set note tags",
+        "operationId": "notes_tags_api_notes_tags_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/bulk": {
+      "post": {
+        "summary": "Bulk note action",
+        "operationId": "notes_bulk_api_notes_bulk_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/undo": {
+      "post": {
+        "summary": "Undo a bulk action",
+        "operationId": "notes_undo_api_notes_undo_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/property": {
+      "post": {
+        "summary": "Set a property",
+        "operationId": "notes_property_api_notes_property_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/annotations/delete": {
+      "post": {
+        "summary": "Remove an annotation",
+        "operationId": "annotations_delete_api_annotations_delete_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feedback": {
+      "post": {
+        "summary": "Record answer feedback",
+        "operationId": "feedback_api_feedback_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verify": {
+      "post": {
+        "summary": "Verify an answer",
+        "operationId": "verify_api_verify_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/extract": {
+      "post": {
+        "summary": "Extract a table",
+        "operationId": "extract_api_extract_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capture/url": {
+      "post": {
+        "summary": "Capture a URL",
+        "operationId": "capture_url_api_capture_url_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/reset": {
+      "post": {
+        "summary": "Reset a setting",
+        "operationId": "settings_reset_api_settings_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/reset-all": {
+      "post": {
+        "summary": "Reset all settings",
+        "operationId": "settings_reset_all_api_settings_reset_all_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/import": {
+      "post": {
+        "summary": "Import settings",
+        "operationId": "settings_import_api_settings_import_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/test": {
+      "post": {
+        "summary": "Test a service",
+        "operationId": "settings_test_api_settings_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/reindex": {
+      "post": {
+        "summary": "Start a reindex",
+        "operationId": "jobs_reindex_api_jobs_reindex_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading/status": {
+      "post": {
+        "summary": "Set reading status",
+        "operationId": "reading_status_api_reading_status_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/highlights/note": {
+      "post": {
+        "summary": "Highlight to note",
+        "operationId": "highlights_note_api_highlights_note_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews": {
+      "post": {
+        "summary": "Add a review card",
+        "operationId": "reviews_add_api_reviews_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/answer": {
+      "post": {
+        "summary": "Answer a review card",
+        "operationId": "reviews_answer_api_reviews_answer_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/upload": {
+      "post": {
+        "summary": "Upload files",
+        "operationId": "upload_api_upload_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcribe": {
+      "post": {
+        "summary": "Transcribe a recording",
+        "operationId": "transcribe_api_transcribe_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/share": {
+      "post": {
+        "summary": "PWA share target",
+        "operationId": "share_share_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -157,92 +1040,291 @@
   },
   "components": {
     "schemas": {
-      "Error": {
-        "additionalProperties": true,
+      "Digest": {
         "properties": {
-          "error": {
-            "title": "Error",
-            "type": "string"
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "recent": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "tasks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "on_this_day": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "On This Day"
+          },
+          "projects": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "zero_results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Zero Results"
+          },
+          "serendipity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serendipity"
+          },
+          "saved": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Saved"
+          },
+          "reviews": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reviews"
           }
         },
-        "required": [
-          "error"
-        ],
-        "title": "Error",
-        "type": "object"
-      },
-      "Stats": {
         "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "date",
+          "recent",
+          "tasks",
+          "on_this_day",
+          "projects",
+          "zero_results",
+          "saved",
+          "reviews"
+        ],
+        "title": "Digest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
         "properties": {
           "files": {
-            "title": "Files",
-            "type": "integer"
+            "type": "integer",
+            "title": "Files"
           },
-          "chunks": {
-            "title": "Chunks",
-            "type": "integer"
+          "passages": {
+            "type": "integer",
+            "title": "Passages"
           },
-          "vectors": {
-            "title": "Vectors",
-            "type": "integer"
+          "last_changed": {
+            "type": "string",
+            "title": "Last Changed"
           },
-          "embedder": {
-            "title": "Embedder",
-            "type": "string"
+          "answer_model": {
+            "type": "string",
+            "title": "Answer Model"
           },
-          "vault": {
-            "title": "Vault",
-            "type": "string"
+          "answer_local": {
+            "type": "boolean",
+            "title": "Answer Local"
           },
-          "vault_name": {
-            "title": "Vault Name",
-            "type": "string"
+          "last_event": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Event"
           },
-          "obsidian": {
-            "title": "Obsidian",
-            "type": "boolean"
+          "settings_file": {
+            "type": "string",
+            "title": "Settings File"
           },
-          "graph": {
-            "title": "Graph",
-            "type": "boolean"
-          },
-          "welcome_only": {
-            "title": "Welcome Only",
-            "type": "boolean"
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "files",
-          "chunks",
-          "vectors",
-          "embedder",
-          "vault",
-          "vault_name",
-          "obsidian",
-          "graph",
-          "welcome_only"
+          "passages",
+          "last_changed",
+          "answer_model",
+          "answer_local",
+          "settings_file",
+          "sentence"
         ],
-        "title": "Stats",
-        "type": "object"
+        "title": "Health"
       },
-      "Hit": {
-        "additionalProperties": true,
+      "Highlight": {
         "properties": {
-          "n": {
-            "title": "N",
-            "type": "integer"
+          "id": {
+            "type": "integer",
+            "title": "Id"
           },
           "path": {
-            "title": "Path",
-            "type": "string"
+            "type": "string",
+            "title": "Path"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "start_off": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Off"
+          },
+          "end_off": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Off"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "orphaned": {
+            "type": "boolean",
+            "title": "Orphaned"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "rects": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Rects"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "quote",
+          "comment",
+          "created",
+          "color",
+          "orphaned",
+          "rects"
+        ],
+        "title": "Highlight"
+      },
+      "HighlightsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Highlight"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "HighlightsResponse"
+      },
+      "Hit": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
           },
           "heading": {
-            "title": "Heading",
-            "type": "string"
+            "type": "string",
+            "title": "Heading"
           },
           "text": {
-            "title": "Text",
-            "type": "string"
+            "type": "string",
+            "title": "Text"
           },
           "start": {
             "anyOf": [
@@ -253,7 +1335,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Start"
           },
           "end": {
@@ -265,18 +1346,19 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "End"
           },
           "cosine": {
-            "title": "Cosine",
-            "type": "number"
+            "type": "number",
+            "title": "Cosine"
           },
           "bm25": {
-            "title": "Bm25",
-            "type": "number"
+            "type": "number",
+            "title": "Bm25"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "n",
           "path",
@@ -285,333 +1367,21 @@
           "cosine",
           "bm25"
         ],
-        "title": "Hit",
-        "type": "object"
-      },
-      "SearchResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Hit"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Error"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "SearchResponse",
-        "type": "object"
-      },
-      "NoteResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          },
-          "raw": {
-            "title": "Raw",
-            "type": "string"
-          },
-          "sha": {
-            "title": "Sha",
-            "type": "string"
-          },
-          "modified": {
-            "title": "Modified",
-            "type": "string"
-          },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array"
-          },
-          "title": {
-            "default": "",
-            "title": "Title",
-            "type": "string"
-          },
-          "url": {
-            "default": "",
-            "title": "Url",
-            "type": "string"
-          },
-          "author": {
-            "default": "",
-            "title": "Author",
-            "type": "string"
-          },
-          "status": {
-            "default": "",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "path",
-          "text",
-          "raw",
-          "sha",
-          "modified",
-          "tags"
-        ],
-        "title": "NoteResponse",
-        "type": "object"
-      },
-      "LinksResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "backlinks": {
-            "items": {
-              "$ref": "#/components/schemas/Link"
-            },
-            "title": "Backlinks",
-            "type": "array"
-          },
-          "outgoing": {
-            "items": {
-              "$ref": "#/components/schemas/Outgoing"
-            },
-            "title": "Outgoing",
-            "type": "array"
-          }
-        },
-        "required": [
-          "backlinks",
-          "outgoing"
-        ],
-        "title": "LinksResponse",
-        "type": "object"
-      },
-      "Link": {
-        "additionalProperties": true,
-        "properties": {
-          "src": {
-            "title": "Src",
-            "type": "string"
-          },
-          "alias": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Alias"
-          }
-        },
-        "required": [
-          "src"
-        ],
-        "title": "Link",
-        "type": "object"
-      },
-      "Outgoing": {
-        "additionalProperties": true,
-        "properties": {
-          "dst": {
-            "title": "Dst",
-            "type": "string"
-          },
-          "anchor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Anchor"
-          },
-          "alias": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Alias"
-          }
-        },
-        "required": [
-          "dst"
-        ],
-        "title": "Outgoing",
-        "type": "object"
-      },
-      "RelatedResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/RelatedHit"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "RelatedResponse",
-        "type": "object"
-      },
-      "RelatedHit": {
-        "additionalProperties": true,
-        "properties": {
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "path",
-          "score",
-          "reason"
-        ],
-        "title": "RelatedHit",
-        "type": "object"
-      },
-      "Digest": {
-        "additionalProperties": true,
-        "properties": {
-          "date": {
-            "title": "Date",
-            "type": "string"
-          },
-          "recent": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Recent",
-            "type": "array"
-          },
-          "tasks": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Tasks",
-            "type": "array"
-          },
-          "on_this_day": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "On This Day",
-            "type": "array"
-          },
-          "projects": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Projects",
-            "type": "array"
-          },
-          "zero_results": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Zero Results",
-            "type": "array"
-          },
-          "serendipity": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Serendipity"
-          },
-          "saved": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Saved",
-            "type": "array"
-          },
-          "reviews": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Reviews",
-            "type": "array"
-          }
-        },
-        "required": [
-          "date",
-          "recent",
-          "tasks",
-          "on_this_day",
-          "projects",
-          "zero_results",
-          "saved",
-          "reviews"
-        ],
-        "title": "Digest",
-        "type": "object"
+        "title": "Hit"
       },
       "Job": {
-        "additionalProperties": true,
         "properties": {
           "id": {
-            "title": "Id",
-            "type": "string"
+            "type": "string",
+            "title": "Id"
           },
           "kind": {
-            "title": "Kind",
-            "type": "string"
+            "type": "string",
+            "title": "Kind"
           },
           "status": {
-            "title": "Status",
-            "type": "string"
+            "type": "string",
+            "title": "Status"
           },
           "counters": {
             "anyOf": [
@@ -623,7 +1393,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Counters"
           },
           "error": {
@@ -635,59 +1404,410 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Error"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "id",
           "kind",
           "status"
         ],
-        "title": "Job",
-        "type": "object"
+        "title": "Job"
+      },
+      "Link": {
+        "properties": {
+          "src": {
+            "type": "string",
+            "title": "Src"
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "src"
+        ],
+        "title": "Link"
+      },
+      "LinksResponse": {
+        "properties": {
+          "backlinks": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Backlinks"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/Outgoing"
+            },
+            "type": "array",
+            "title": "Outgoing"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "backlinks",
+          "outgoing"
+        ],
+        "title": "LinksResponse"
+      },
+      "NoteResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          },
+          "sha": {
+            "type": "string",
+            "title": "Sha"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "text",
+          "raw",
+          "sha",
+          "modified",
+          "tags"
+        ],
+        "title": "NoteResponse"
+      },
+      "Outgoing": {
+        "properties": {
+          "dst": {
+            "type": "string",
+            "title": "Dst"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "dst"
+        ],
+        "title": "Outgoing"
+      },
+      "ReadingItem": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "saved": {
+            "type": "string",
+            "title": "Saved"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "highlights": {
+            "type": "integer",
+            "title": "Highlights"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "title",
+          "url",
+          "author",
+          "saved",
+          "status",
+          "highlights",
+          "words"
+        ],
+        "title": "ReadingItem"
+      },
+      "ReadingResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ReadingResponse"
+      },
+      "RelatedHit": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "score",
+          "reason"
+        ],
+        "title": "RelatedHit"
+      },
+      "RelatedResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedHit"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RelatedResponse"
+      },
+      "ReviewCard": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "annotation_id": {
+            "type": "integer",
+            "title": "Annotation Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due"
+          },
+          "interval": {
+            "type": "integer",
+            "title": "Interval"
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak"
+          },
+          "orphaned": {
+            "type": "boolean",
+            "title": "Orphaned"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "annotation_id",
+          "path",
+          "quote",
+          "comment",
+          "due",
+          "interval",
+          "streak",
+          "orphaned"
+        ],
+        "title": "ReviewCard"
+      },
+      "ReviewsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewCard"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ReviewsResponse"
+      },
+      "SearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SearchResponse"
       },
       "SettingItem": {
-        "additionalProperties": true,
         "properties": {
           "key": {
-            "title": "Key",
-            "type": "string"
+            "type": "string",
+            "title": "Key"
           },
           "label": {
-            "title": "Label",
-            "type": "string"
+            "type": "string",
+            "title": "Label"
           },
           "help": {
-            "title": "Help",
-            "type": "string"
+            "type": "string",
+            "title": "Help"
           },
           "group": {
-            "title": "Group",
-            "type": "string"
+            "type": "string",
+            "title": "Group"
           },
           "level": {
-            "title": "Level",
-            "type": "string"
+            "type": "string",
+            "title": "Level"
           },
           "kind": {
-            "title": "Kind",
-            "type": "string"
+            "type": "string",
+            "title": "Kind"
           },
           "value": {
-            "default": null,
             "title": "Value"
           },
           "default": {
-            "default": null,
             "title": "Default"
           },
           "choices": {
             "items": {
               "type": "string"
             },
-            "title": "Choices",
-            "type": "array"
+            "type": "array",
+            "title": "Choices"
           },
           "minimum": {
             "anyOf": [
@@ -698,7 +1818,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Minimum"
           },
           "maximum": {
@@ -710,38 +1829,39 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Maximum"
           },
           "unit": {
-            "title": "Unit",
-            "type": "string"
+            "type": "string",
+            "title": "Unit"
           },
           "restart": {
-            "title": "Restart",
-            "type": "boolean"
+            "type": "boolean",
+            "title": "Restart"
           },
           "secret": {
-            "title": "Secret",
-            "type": "boolean"
+            "type": "boolean",
+            "title": "Secret"
           },
           "is_set": {
-            "title": "Is Set",
-            "type": "boolean"
+            "type": "boolean",
+            "title": "Is Set"
           },
           "source": {
-            "title": "Source",
-            "type": "string"
+            "type": "string",
+            "title": "Source"
           },
           "locked": {
-            "title": "Locked",
-            "type": "boolean"
+            "type": "boolean",
+            "title": "Locked"
           },
           "impact": {
-            "title": "Impact",
-            "type": "string"
+            "type": "string",
+            "title": "Impact"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "key",
           "label",
@@ -758,380 +1878,165 @@
           "locked",
           "impact"
         ],
-        "title": "SettingItem",
-        "type": "object"
+        "title": "SettingItem"
       },
       "SettingsResponse": {
-        "additionalProperties": true,
         "properties": {
           "settings": {
             "items": {
               "$ref": "#/components/schemas/SettingItem"
             },
-            "title": "Settings",
-            "type": "array"
+            "type": "array",
+            "title": "Settings"
           },
           "groups": {
             "items": {
               "type": "string"
             },
-            "title": "Groups",
-            "type": "array"
+            "type": "array",
+            "title": "Groups"
           },
           "file": {
-            "title": "File",
-            "type": "string"
+            "type": "string",
+            "title": "File"
           },
           "version": {
-            "title": "Version",
-            "type": "integer"
+            "type": "integer",
+            "title": "Version"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "settings",
           "groups",
           "file",
           "version"
         ],
-        "title": "SettingsResponse",
-        "type": "object"
+        "title": "SettingsResponse"
       },
-      "ReadingItem": {
-        "additionalProperties": true,
-        "properties": {
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          },
-          "author": {
-            "title": "Author",
-            "type": "string"
-          },
-          "saved": {
-            "title": "Saved",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "highlights": {
-            "title": "Highlights",
-            "type": "integer"
-          },
-          "words": {
-            "title": "Words",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "path",
-          "title",
-          "url",
-          "author",
-          "saved",
-          "status",
-          "highlights",
-          "words"
-        ],
-        "title": "ReadingItem",
-        "type": "object"
-      },
-      "Highlight": {
-        "additionalProperties": true,
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "quote": {
-            "title": "Quote",
-            "type": "string"
-          },
-          "comment": {
-            "title": "Comment",
-            "type": "string"
-          },
-          "start_off": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Start Off"
-          },
-          "end_off": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "End Off"
-          },
-          "created": {
-            "title": "Created",
-            "type": "string"
-          },
-          "color": {
-            "title": "Color",
-            "type": "string"
-          },
-          "orphaned": {
-            "title": "Orphaned",
-            "type": "boolean"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Page"
-          },
-          "rects": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Rects",
-            "type": "array"
-          },
-          "tags": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array"
-          }
-        },
-        "required": [
-          "id",
-          "path",
-          "quote",
-          "comment",
-          "created",
-          "color",
-          "orphaned",
-          "rects"
-        ],
-        "title": "Highlight",
-        "type": "object"
-      },
-      "ReviewCard": {
-        "additionalProperties": true,
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "annotation_id": {
-            "title": "Annotation Id",
-            "type": "integer"
-          },
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "quote": {
-            "title": "Quote",
-            "type": "string"
-          },
-          "comment": {
-            "title": "Comment",
-            "type": "string"
-          },
-          "due": {
-            "title": "Due",
-            "type": "string"
-          },
-          "interval": {
-            "title": "Interval",
-            "type": "integer"
-          },
-          "streak": {
-            "title": "Streak",
-            "type": "integer"
-          },
-          "orphaned": {
-            "title": "Orphaned",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "annotation_id",
-          "path",
-          "quote",
-          "comment",
-          "due",
-          "interval",
-          "streak",
-          "orphaned"
-        ],
-        "title": "ReviewCard",
-        "type": "object"
-      },
-      "Health": {
-        "additionalProperties": true,
+      "Stats": {
         "properties": {
           "files": {
-            "title": "Files",
-            "type": "integer"
+            "type": "integer",
+            "title": "Files"
           },
-          "passages": {
-            "title": "Passages",
-            "type": "integer"
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
           },
-          "last_changed": {
-            "title": "Last Changed",
-            "type": "string"
+          "vectors": {
+            "type": "integer",
+            "title": "Vectors"
           },
-          "answer_model": {
-            "title": "Answer Model",
-            "type": "string"
+          "embedder": {
+            "type": "string",
+            "title": "Embedder"
           },
-          "answer_local": {
-            "title": "Answer Local",
-            "type": "boolean"
+          "vault": {
+            "type": "string",
+            "title": "Vault"
           },
-          "last_event": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Last Event"
+          "vault_name": {
+            "type": "string",
+            "title": "Vault Name"
           },
-          "settings_file": {
-            "title": "Settings File",
-            "type": "string"
+          "obsidian": {
+            "type": "boolean",
+            "title": "Obsidian"
           },
-          "sentence": {
-            "title": "Sentence",
-            "type": "string"
+          "graph": {
+            "type": "boolean",
+            "title": "Graph"
+          },
+          "welcome_only": {
+            "type": "boolean",
+            "title": "Welcome Only"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "files",
-          "passages",
-          "last_changed",
-          "answer_model",
-          "answer_local",
-          "settings_file",
-          "sentence"
+          "chunks",
+          "vectors",
+          "embedder",
+          "vault",
+          "vault_name",
+          "obsidian",
+          "graph",
+          "welcome_only"
         ],
-        "title": "Health",
-        "type": "object"
-      },
-      "ReadingResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadingItem"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "ReadingResponse",
-        "type": "object"
-      },
-      "HighlightsResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Highlight"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "HighlightsResponse",
-        "type": "object"
-      },
-      "ReviewsResponse": {
-        "additionalProperties": true,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReviewCard"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "ReviewsResponse",
-        "type": "object"
+        "title": "Stats"
       },
       "UsageResponse": {
-        "additionalProperties": true,
         "properties": {
           "items": {
             "items": {
               "additionalProperties": true,
               "type": "object"
             },
-            "title": "Items",
-            "type": "array"
+            "type": "array",
+            "title": "Items"
           },
           "totals": {
             "additionalProperties": true,
-            "title": "Totals",
-            "type": "object"
+            "type": "object",
+            "title": "Totals"
           },
           "days": {
-            "title": "Days",
-            "type": "integer"
+            "type": "integer",
+            "title": "Days"
           }
         },
+        "additionalProperties": true,
+        "type": "object",
         "required": [
           "items",
           "totals",
           "days"
         ],
-        "title": "UsageResponse",
-        "type": "object"
+        "title": "UsageResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     }
   }
