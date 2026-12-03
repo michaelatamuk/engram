@@ -1137,6 +1137,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/remember": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remember a personal fact */
+        post: operations["remember_api_memory_remember_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recall personal facts */
+        get: operations["recall_api_memory_recall_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entities/rebuild": {
         parameters: {
             query?: never;
@@ -1711,6 +1745,21 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        } & {
+            [key: string]: unknown;
+        };
+        /** Fact */
+        Fact: {
+            /** Path */
+            path: string;
+            /** Key */
+            key: string;
+            /** Subject */
+            subject: string;
+            /** Created */
+            created: string;
+            /** Text */
+            text: string;
         } & {
             [key: string]: unknown;
         };
@@ -2576,6 +2625,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RecallResponse */
+        RecallResponse: {
+            /** Items */
+            items: components["schemas"]["Fact"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** ReindexRequest */
         ReindexRequest: {
             [key: string]: unknown;
@@ -2595,6 +2651,31 @@ export interface components {
         RelatedResponse: {
             /** Items */
             items: components["schemas"]["RelatedHit"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** RememberRequest */
+        RememberRequest: {
+            /** Text */
+            text: string;
+            /** Key */
+            key?: string | null;
+            /**
+             * Subject
+             * @default me
+             */
+            subject: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** RememberResponse */
+        RememberResponse: {
+            /** Path */
+            path: string;
+            /** Key */
+            key: string;
+            /** Created */
+            created: string;
         } & {
             [key: string]: unknown;
         };
@@ -5311,6 +5392,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remember_api_memory_remember_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RememberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RememberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recall_api_memory_recall_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecallResponse"];
                 };
             };
             /** @description Validation Error */

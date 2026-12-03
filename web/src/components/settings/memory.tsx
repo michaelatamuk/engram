@@ -2,7 +2,7 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../../api/client";
-import type { Entity, MemoryRecord } from "../../api/endpoints/memory";
+import type { Entity, Fact, MemoryRecord } from "../../api/endpoints/memory";
 import { pushToast } from "../../store";
 
 export function MemoryPanel() {
@@ -11,6 +11,9 @@ export function MemoryPanel() {
   const selected = useSignal("");
   const busy = useSignal("");
   const error = useSignal("");
+  const fact = useSignal("");
+  const recallQuery = useSignal("");
+  const recalled = useSignal<Fact[] | null>(null);
 
   const load = async () => {
     try {
@@ -25,6 +28,35 @@ export function MemoryPanel() {
   useEffect(() => {
     void load();
   }, []);
+
+  const remember = async () => {
+    const text = fact.value.trim();
+    if (!text) return;
+    busy.value = "remember";
+    try {
+      const result = await api.remember(text);
+      pushToast(`Remembered ${result.key}`);
+      fact.value = "";
+      recalled.value = (await api.recall(recallQuery.value)).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const recall = async () => {
+    busy.value = "recall";
+    try {
+      recalled.value = (await api.recall(recallQuery.value)).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
 
   const inspect = async (name: string) => {
     selected.value = name;
@@ -61,8 +93,61 @@ export function MemoryPanel() {
     <section class="section">
       <h2>Memory</h2>
       <p class="muted">
-        Entities the base remembers, their salience, and where they appeared.
+        Personal facts and entities the base remembers, their salience, and
+        where they appeared.
       </p>
+      <h3>Personal facts</h3>
+      <div class="toolbar">
+        <input
+          value={fact.value}
+          placeholder="My birthday is July 30"
+          aria-label="Fact to remember"
+          onInput={(event) => {
+            fact.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+        <button
+          class="button"
+          type="button"
+          disabled={busy.value !== "" || !fact.value.trim()}
+          onClick={() => void remember()}
+        >
+          {busy.value === "remember" ? "Remembering…" : "Remember"}
+        </button>
+      </div>
+      <div class="toolbar">
+        <input
+          value={recallQuery.value}
+          placeholder="birthday"
+          aria-label="Recall facts"
+          onInput={(event) => {
+            recallQuery.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+        <button
+          class="button ghost"
+          type="button"
+          disabled={busy.value !== ""}
+          onClick={() => void recall()}
+        >
+          {busy.value === "recall" ? "Recalling…" : "Recall"}
+        </button>
+      </div>
+      {recalled.value === null ? null : recalled.value.length === 0 ? (
+        <p class="muted">Nothing remembered for that query.</p>
+      ) : (
+        <ul>
+          {recalled.value.map((item) => (
+            <li key={item.path}>
+              <strong>{item.key}</strong>{" "}
+              <span class="muted">
+                {item.text} · {item.path}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3>Entities</h3>
       <div class="toolbar">
         <button
           class="button ghost"

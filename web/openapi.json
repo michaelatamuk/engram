@@ -2540,6 +2540,96 @@
         }
       }
     },
+    "/api/memory/remember": {
+      "post": {
+        "summary": "Remember a personal fact",
+        "operationId": "remember_api_memory_remember_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RememberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RememberResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/recall": {
+      "get": {
+        "summary": "Recall personal facts",
+        "operationId": "recall_api_memory_recall_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/entities/rebuild": {
       "post": {
         "summary": "Rebuild entity memory",
@@ -3870,6 +3960,40 @@
           "values"
         ],
         "title": "ExtractRow"
+      },
+      "Fact": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "key",
+          "subject",
+          "created",
+          "text"
+        ],
+        "title": "Fact"
       },
       "FeedbackRequest": {
         "properties": {
@@ -5863,6 +5987,23 @@
         ],
         "title": "Readyz"
       },
+      "RecallResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RecallResponse"
+      },
       "ReindexRequest": {
         "properties": {},
         "additionalProperties": true,
@@ -5909,6 +6050,60 @@
           "items"
         ],
         "title": "RelatedResponse"
+      },
+      "RememberRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "default": "me"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "RememberRequest"
+      },
+      "RememberResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "key",
+          "created"
+        ],
+        "title": "RememberResponse"
       },
       "RenameResponse": {
         "properties": {

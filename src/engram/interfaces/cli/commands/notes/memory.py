@@ -8,6 +8,31 @@ from ..... import api, config
 from ... import runtime
 
 
+def _cmd_remember(args) -> int:
+    cfg = config.load()
+    text = " ".join(args.text).strip() if args.text else ""
+    if not text:
+        raise SystemExit("usage: engram remember \"a fact\"")
+    result = api.remember_fact(
+        cfg, text, key=args.key, subject=args.subject
+    )
+    print(f"remembered {result['key']} at {result['path']}")
+    return 0
+
+
+def _cmd_recall(args) -> int:
+    cfg = config.load()
+    conn = runtime._connect(cfg)
+    items = api.recall_facts(conn, cfg, args.query or "", limit=args.limit)
+    if not items:
+        print("nothing remembered")
+        return 0
+    for item in items:
+        print(f"{item['key']}  {item['text'][:140]}")
+        print(f"  {item['path']}  {item['created'][:10]}")
+    return 0
+
+
 def _cmd_memory(args) -> int:
     cfg = config.load()
     record = api.memory(runtime._connect(cfg), cfg, args.entity)

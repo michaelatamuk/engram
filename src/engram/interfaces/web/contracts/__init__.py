@@ -46,9 +46,13 @@ from .hygiene import (
 from .memory import (
     EntitiesResponse,
     Entity,
+    Fact,
     MemoryRebuildResponse,
     MemoryRecord,
     Mention,
+    RecallResponse,
+    RememberRequest,
+    RememberResponse,
 )
 from .notes import (
     BulkResponse,
@@ -213,6 +217,7 @@ __all__ = [
     "Error",
     "EventRef",
     "ExportHighlightResponse",
+    "Fact",
     "ExportTextResponse",
     "ExtractRequest",
     "ExtractResponse",
@@ -274,6 +279,9 @@ __all__ = [
     "ReadingSaveResponse",
     "ReadingStatusRequest",
     "ReadingStatusResponse",
+    "RecallResponse",
+    "RememberRequest",
+    "RememberResponse",
     "Readyz",
     "ReindexRequest",
     "RestoreResponse",

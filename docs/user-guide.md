@@ -66,6 +66,18 @@ entity links and links between similar notes. Accepting a link appends a
 wikilink; nothing is applied automatically. Link proposals are capped at 20 per
 day, and a rejected pair is remembered.
 
+## Personal memory
+
+```bash
+engram remember "My birthday is July 30."
+engram recall "birthday"
+```
+
+`remember` writes a markdown note under `memory/` with a stable key; `recall`
+searches only that folder. The same controls live in **Settings → Memory →
+Personal facts**. This is a flat, single-user memory slice: scopes, TTL,
+`why`, `forget` and approval-gated agent writes are later memory slices.
+
 ## Settings
 
 Settings opens in **Simple** mode with ten everyday choices. **Advanced** adds

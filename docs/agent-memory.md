@@ -68,6 +68,21 @@ lifetimes:
 No raw transcripts by default. A transcript can be summarized into memories
 only through an explicit, auditable call.
 
+## Current implementation (M1-lite)
+
+A first, single-user slice is on `main`:
+
+- `engram remember "My birthday is July 30."` writes
+  `memory/<key>.md` with `type: memory`, `key`, `subject`, `created`,
+  `source: user` and `tags: [memory]`;
+- `engram recall "birthday"` searches the vault and limits results to
+  `memory/`; an empty query lists all facts;
+- `POST /api/memory/remember` and `GET /api/memory/recall` expose the same;
+- **Settings → Memory → Personal facts** has Remember and Recall controls.
+
+This slice has a flat user scope. Scopes, `why`, `forget`, TTL/decay,
+supersede chains and approval-gated agent writes remain M2–M5.
+
 ## API and MCP tools
 
 HTTP (behind A0 auth and scopes):

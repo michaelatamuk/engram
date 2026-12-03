@@ -1,8 +1,8 @@
-"""Entity memory: the entity list, one memory record and rebuild."""
+"""Entity memory and curated personal facts."""
 
 from __future__ import annotations
 
-from .common import Model
+from .common import Body, Model
 
 
 class Entity(Model):
@@ -32,3 +32,27 @@ class MemoryRecord(Model):
 class MemoryRebuildResponse(Model):
     entities: int
     mentions: int
+
+
+class Fact(Model):
+    path: str
+    key: str
+    subject: str
+    created: str
+    text: str
+
+
+class RecallResponse(Model):
+    items: list[Fact]
+
+
+class RememberRequest(Body):
+    text: str
+    key: str | None = None
+    subject: str = "me"
+
+
+class RememberResponse(Model):
+    path: str
+    key: str
+    created: str

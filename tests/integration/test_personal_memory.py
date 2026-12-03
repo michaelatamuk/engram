@@ -1,0 +1,80 @@
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from engram import api, config
+from engram.core.errors import EngramError
+from engram.parse import frontmatter
+from engram.store import sqlite
+
+
+class PersonalMemoryTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.cfg = replace(
+            config.load(home=self.root),
+            vault=self.root / "vault",
+            db_path=self.root / "data" / "index.db",
+            embed_backend="hash",
+            embed_dim=64,
+            rewrite="off",
+            aliases=self.root / "missing.toml",
+        )
+        self.cfg.vault.mkdir(parents=True)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_remember_writes_a_markdown_memory_note(self):
+        result = api.remember_fact(
+            self.cfg, "My birthday is July 30.", key="birthday"
+        )
+
+        self.assertEqual(result["key"], "birthday")
+        target = self.cfg.vault / "memory" / "birthday.md"
+        self.assertTrue(target.is_file())
+        meta, body = frontmatter.split(target.read_text(encoding="utf-8"))
+        self.assertEqual(meta["type"], "memory")
+        self.assertEqual(meta["subject"], "me")
+        self.assertIn("July 30", body)
+
+    def test_recall_finds_a_fact_by_text_and_lists_all(self):
+        api.remember_fact(self.cfg, "My birthday is July 30.", key="birthday")
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            hits = api.recall_facts(conn, self.cfg, "birthday")
+            all_facts = api.recall_facts(conn, self.cfg, "")
+        finally:
+            conn.close()
+
+        self.assertEqual(hits[0]["key"], "birthday")
+        self.assertIn("July 30", hits[0]["text"])
+        self.assertEqual([item["key"] for item in all_facts], ["birthday"])
+
+    def test_remember_updates_the_same_key_and_keeps_created(self):
+        first = api.remember_fact(
+            self.cfg, "My birthday is July 30.", key="birthday"
+        )
+        second = api.remember_fact(
+            self.cfg, "My birthday is July 31.", key="birthday"
+        )
+
+        self.assertEqual(first["path"], second["path"])
+        self.assertEqual(first["created"], second["created"])
+        text = (self.cfg.vault / "memory" / "birthday.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("July 31", text)
+        self.assertNotIn("July 30", text)
+
+    def test_remember_rejects_empty_and_oversized_facts(self):
+        with self.assertRaises(EngramError):
+            api.remember_fact(self.cfg, "   ")
+        with self.assertRaises(EngramError):
+            api.remember_fact(self.cfg, "x" * 4001)
+
+
+if __name__ == "__main__":
+    unittest.main()

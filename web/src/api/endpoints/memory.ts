@@ -20,6 +20,14 @@ export type MemoryRecord = {
   mentions: MemoryMention[];
 };
 
+export type Fact = {
+  path: string;
+  key: string;
+  subject: string;
+  created: string;
+  text: string;
+};
+
 export const memoryApi = {
   entities: (limit = 50) =>
     getJson<{ items: Entity[] }>(`/api/entities?limit=${limit}`),
@@ -31,5 +39,14 @@ export const memoryApi = {
     postJson<{ entities: number; mentions: number }>(
       "/api/entities/rebuild",
       {},
+    ),
+  remember: (text: string, key?: string, subject = "me") =>
+    postJson<{ path: string; key: string; created: string }>(
+      "/api/memory/remember",
+      { text, key: key || null, subject },
+    ),
+  recall: (q = "", limit = 10) =>
+    getJson<{ items: Fact[] }>(
+      `/api/memory/recall?q=${encodeURIComponent(q)}&limit=${limit}`,
     ),
 };

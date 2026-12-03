@@ -1,0 +1,104 @@
+"""Curated personal facts stored as markdown memory notes."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from ...config import Settings
+from ...core.errors import EngramError
+from ...core.text.slug import slugify
+from ...parse import frontmatter
+from ..clock import now
+from ..content.notes.paths import resolve_note
+from ..content.notes.write import write_note
+from ..retrieval.search import search
+
+MEMORY_DIR = "memory"
+MAX_FACT = 4000
+
+
+def remember_fact(
+    cfg: Settings,
+    text: str,
+    key: str | None = None,
+    subject: str = "me",
+) -> dict:
+    """Write one personal fact as a markdown memory note."""
+    fact = text.strip()
+    if not fact:
+        raise EngramError("memory text is empty")
+    if len(fact) > MAX_FACT:
+        raise EngramError(f"memory text is too long (max {MAX_FACT} characters)")
+
+    slug = slugify(key or fact, limit=60)
+    rel = f"{MEMORY_DIR}/{slug}.md"
+    existing = resolve_note(cfg, rel)
+    created = now()
+    if existing.is_file():
+        meta, _ = frontmatter.split(
+            existing.read_text(encoding="utf-8", errors="replace")
+        )
+        created = str(meta.get("created") or created)
+
+    front = yaml.safe_dump(
+        {
+            "type": "memory",
+            "key": slug,
+            "subject": subject.strip() or "me",
+            "created": created,
+            "source": "user",
+            "tags": ["memory"],
+        },
+        allow_unicode=True,
+        sort_keys=False,
+    ).rstrip()
+    result = write_note(cfg, rel, f"---\n{front}\n---\n{fact}\n")
+    return {"path": result["path"], "key": slug, "created": created}
+
+
+def _memory_note(cfg: Settings, rel: str) -> dict | None:
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        return None
+    meta, body = frontmatter.split(
+        target.read_text(encoding="utf-8", errors="replace")
+    )
+    return {
+        "path": rel,
+        "key": str(meta.get("key") or Path(rel).stem),
+        "subject": str(meta.get("subject") or "me"),
+        "created": str(meta.get("created") or ""),
+        "text": body.strip()[:800],
+    }
+
+
+def recall_facts(
+    conn, cfg: Settings, query: str = "", limit: int = 10
+) -> list[dict]:
+    """Recall personal facts by text; an empty query lists them all."""
+    if query.strip():
+        seen: set[str] = set()
+        items: list[dict] = []
+        for hit in search(conn, cfg, query, k=max(limit * 10, 30)):
+            rel = hit["path"]
+            if not rel.startswith(f"{MEMORY_DIR}/") or rel in seen:
+                continue
+            seen.add(rel)
+            note = _memory_note(cfg, rel)
+            if note:
+                items.append(note)
+            if len(items) >= limit:
+                break
+        return items
+
+    root = cfg.vault / MEMORY_DIR
+    if not root.is_dir():
+        return []
+    items = []
+    for path in sorted(root.glob("*.md"))[: max(1, limit)]:
+        note = _memory_note(cfg, path.relative_to(cfg.vault).as_posix())
+        if note:
+            items.append(note)
+    return items

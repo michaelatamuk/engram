@@ -96,6 +96,20 @@ class WebRoutesTest(unittest.TestCase):
         response = self.client.post(path, json=payload, headers=_auth())
         return response.status_code, response.json() if response.content else None
 
+    def test_remember_and_recall_a_personal_fact(self):
+        status, remembered = self._post(
+            "/api/memory/remember",
+            {"text": "My birthday is July 30.", "key": "birthday"},
+        )
+        self.assertEqual(status, 200, remembered)
+        self.assertEqual(remembered["key"], "birthday")
+
+        status, recalled = self._get("/api/memory/recall?q=birthday")
+
+        self.assertEqual(status, 200, recalled)
+        self.assertEqual(recalled["items"][0]["key"], "birthday")
+        self.assertIn("July 30", recalled["items"][0]["text"])
+
     def test_agent_activity_lists_mcp_tool_calls(self):
         conn = sqlite.connect(self.cfg.db_path)
         api._record_event(

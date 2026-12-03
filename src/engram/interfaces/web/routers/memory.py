@@ -9,6 +9,9 @@ from ..contracts.memory import (
     EntitiesResponse,
     MemoryRebuildResponse,
     MemoryRecord,
+    RecallResponse,
+    RememberRequest,
+    RememberResponse,
 )
 from ..deps import connection
 from ..security import cfg_of, fail
@@ -46,6 +49,40 @@ def memory(request: Request, entity: str = Query(default="")) -> MemoryRecord:
     if record is None:
         fail(404, f"nothing remembered about {name!r}")
     return MemoryRecord.model_validate(record)
+
+
+@router.post(
+    "/api/memory/remember",
+    response_model=RememberResponse,
+    openapi_extra={"summary": "Remember a personal fact"},
+)
+def remember(request: Request, payload: RememberRequest) -> RememberResponse:
+    cfg = cfg_of(request)
+    try:
+        return RememberResponse.model_validate(
+            api.remember_fact(
+                cfg, payload.text, key=payload.key, subject=payload.subject
+            )
+        )
+    except RuntimeError as exc:
+        fail(400, str(exc))
+
+
+@router.get(
+    "/api/memory/recall",
+    response_model=RecallResponse,
+    openapi_extra={"summary": "Recall personal facts"},
+)
+def recall(
+    request: Request,
+    q: str = Query(default=""),
+    limit: int = Query(default=10, ge=1, le=50),
+) -> RecallResponse:
+    cfg = cfg_of(request)
+    with connection(cfg) as conn:
+        return RecallResponse.model_validate(
+            {"items": api.recall_facts(conn, cfg, q, limit=limit)}
+        )
 
 
 @router.post(

@@ -28,6 +28,17 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     memory.add_argument("entity")
     memory.set_defaults(func=notes._cmd_memory)
 
+    remember = sub.add_parser("remember", help="store a personal fact as memory")
+    remember.add_argument("text", nargs="+")
+    remember.add_argument("--key", default=None, help="stable key, derived by default")
+    remember.add_argument("--subject", default="me")
+    remember.set_defaults(func=notes._cmd_remember)
+
+    recall = sub.add_parser("recall", help="recall personal facts")
+    recall.add_argument("query", nargs="?", default="")
+    recall.add_argument("--limit", type=int, default=10)
+    recall.set_defaults(func=notes._cmd_recall)
+
     ent = sub.add_parser("entities", help="list, rebuild or score extracted entities")
     ent.add_argument("--rebuild", action="store_true")
     ent.add_argument("--eval", default=None, help="score against a labelled YAML file")
