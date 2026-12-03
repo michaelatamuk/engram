@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="364 Python tests" src="https://img.shields.io/badge/tests-364%20Python%20%2B%2025%20Vitest-2ea043">
+  <img alt="364 Python, 25 Vitest, 8 Playwright tests" src="https://img.shields.io/badge/tests-364%20Python%20%2B%2025%20Vitest%20%2B%208%20Playwright-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -48,7 +48,7 @@ flowchart LR
 
 ## 60-second start
 
-From a checkout (PyPI package and published image are not out yet):
+From a checkout (the GitHub Release wheel and GHCR image are also available):
 
 ```bash
 git clone https://github.com/michaelatamuk/engram.git
@@ -187,7 +187,9 @@ masked in the API. See [`docs/privacy.md`](docs/privacy.md).
 | With local embeddings | `pip install -e ".[local]"` | `sentence-transformers`, fully offline |
 | With PDF/HTML parsers | `pip install -e ".[parsers]"` | PyMuPDF + trafilatura |
 | With MCP | `pip install -e ".[mcp]"` | `engram mcp` |
-| Docker | `docker build -f deploy/Dockerfile -t engram .` | Multi-stage, non-root, healthcheck |
+| GitHub Release wheel | `pip install engram-0.1.3-py3-none-any.whl` | Download from Releases |
+| Container (pull) | `docker pull ghcr.io/michaelatamuk/engram:v0.1.3` | Multi-stage, non-root, healthcheck |
+| Docker (build) | `docker build -f deploy/Dockerfile -t engram .` | Multi-stage, non-root, healthcheck |
 | Render | `deploy/render.yaml` | Blueprint; tunnel is the better default |
 
 Run behind TLS at a tunnel or reverse proxy. Set
@@ -256,6 +258,8 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 | [Deployment](docs/deployment.md) | Docker, TLS, tunnel, Render |
 | [Troubleshooting](docs/troubleshooting.md) | failures we actually reproduced |
 | [Privacy](docs/privacy.md) | every egress flow, what is logged |
+| [Evaluation](docs/eval.md) | deterministic CI gate and the manual real-embedder run |
+| [Release](docs/release.md) | wheel/image flow and the cosign keyless steps |
 | [ADRs](docs/decisions/) | the decisions behind the shape |
 | [Roadmap](docs/roadmap.md) | 15 slices, 204 checkboxes — all closed |
 
@@ -267,7 +271,7 @@ lint-imports                                    # layer contracts
 npm --prefix web run typecheck
 npm --prefix web run lint                       # Biome
 npm --prefix web run test                      # 25 Vitest
-npm --prefix web run e2e                       # Playwright: flow, PDF, axe, mobile
+npm --prefix web run e2e                       # 8 Playwright: flow, PDF, axe, mobile
 npm --prefix web run build                     # emits src/engram/interfaces/web/dist
 engram eval --baseline eval/baseline.json      # recall@5 / MRR / nDCG@5 gate
 ```
@@ -285,7 +289,7 @@ embedder (recall@5 **0.860**); real-model numbers live separately in
 
 ## Status
 
-**204 / 204 roadmap checkboxes closed.** `v0.1.3` is the current release:
+**204 / 204 roadmap checkboxes closed.** [`v0.1.3`](https://github.com/michaelatamuk/engram/releases/tag/v0.1.3) is the current release:
 FastAPI transport, a validated Pydantic/OpenAPI contract, generated client
 types, axe checks, durable SQLite jobs/undo, a visual PDF.js reader, a
 single-worker runtime that keeps blocking work off the event loop, and a
