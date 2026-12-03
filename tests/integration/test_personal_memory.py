@@ -111,6 +111,10 @@ class PersonalMemoryTest(unittest.TestCase):
             api.remember_fact(
                 self.cfg, "My birthday is July 30.", remind="13-01"
             )
+        with self.assertRaises(EngramError):
+            api.remember_fact(
+                self.cfg, "My birthday is July 30.", remind="02-31"
+            )
 
     def test_remember_rejects_empty_and_oversized_facts(self):
         with self.assertRaises(EngramError):

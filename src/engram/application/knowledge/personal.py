@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -36,8 +37,14 @@ def remember_fact(
     if len(fact) > MAX_FACT:
         raise EngramError(f"memory text is too long (max {MAX_FACT} characters)")
     reminder = (remind or "").strip()
-    if reminder and not _REMIND.match(reminder):
+    match = _REMIND.match(reminder) if reminder else None
+    if reminder and not match:
         raise EngramError("remind must be MM-DD, for example 07-30")
+    if match:
+        try:
+            datetime(2024, int(match.group(1)), int(match.group(2)))
+        except ValueError as exc:
+            raise EngramError("remind is not a real date") from exc
 
     slug = slugify(key or fact, limit=60)
     rel = f"{MEMORY_DIR}/{slug}.md"
