@@ -69,10 +69,16 @@ def _audited(transport: str) -> Callable:
     return decorate
 
 
-def build_server(allow_write: bool = True, transport: str = "stdio"):
+def build_server(
+    allow_write: bool = True,
+    transport: str = "stdio",
+    scopes: set[str] | None = None,
+):
     mcp = _new_server()
     cfg = config.load()
     audit = _audited(transport)
+    if scopes is None:
+        scopes = {"read", "propose"} | ({"write"} if allow_write else set())
 
     def connection():
         return sqlite.connect(cfg.db_path)
@@ -87,19 +93,16 @@ def build_server(allow_write: bool = True, transport: str = "stdio"):
     @audit
     def platform_contract() -> dict:
         """Return the versioned MCP contract and this server's mode."""
-        tools = [
-            "search_notes",
-            "ask_notes",
-            "read_note",
-            "propose_note",
-            "platform_contract",
-        ]
-        if allow_write:
+        tools = ["search_notes", "ask_notes", "read_note", "platform_contract"]
+        if "propose" in scopes:
+            tools.insert(3, "propose_note")
+        if allow_write and "write" in scopes:
             tools.append("write_note")
         return {
             "version": "1",
             "transport": transport,
             "mode": "local-write" if allow_write else "read-only",
+            "scopes": sorted(scopes),
             "tools": tools,
             "approval": "Settings → Proposals",
         }
@@ -130,13 +133,15 @@ def build_server(allow_write: bool = True, transport: str = "stdio"):
         """Read one note by its vault-relative path."""
         return _resolve(path).read_text(encoding="utf-8")
 
-    @mcp.tool()
-    @audit
-    def propose_note(path: str, content: str, reason: str = "") -> dict:
-        """Queue a note write for a human to approve in the web UI."""
-        return api.propose_write(cfg, path, content, reason)
+    if "propose" in scopes:
 
-    if allow_write:
+        @mcp.tool()
+        @audit
+        def propose_note(path: str, content: str, reason: str = "") -> dict:
+            """Queue a note write for a human to approve in the web UI."""
+            return api.propose_write(cfg, path, content, reason)
+
+    if allow_write and "write" in scopes:
 
         @mcp.tool()
         @audit
@@ -247,7 +252,16 @@ def serve_http(host: str = "127.0.0.1", port: int = 7867) -> None:
 
     import uvicorn
 
-    mcp = build_server(allow_write=False, transport="http")
+    scopes = {
+        item.strip()
+        for item in os.getenv("ENGRAM_MCP_SCOPES", "read,propose").split(",")
+        if item.strip()
+    }
+    if "read" not in scopes:
+        raise RuntimeError("ENGRAM_MCP_SCOPES must include read")
+    mcp = build_server(
+        allow_write=False, transport="http", scopes=scopes
+    )
     security = _transport_security()
     try:
         app = mcp.streamable_http_app(

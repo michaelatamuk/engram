@@ -28,6 +28,19 @@ class ServerTest(unittest.TestCase):
         self.assertIn("platform_contract", names)
         self.assertNotIn("write_note", names)
 
+    def test_read_scope_removes_the_proposal_tool(self):
+        from engram.interfaces.mcp import build_server
+
+        server = build_server(
+            allow_write=False, transport="http", scopes={"read"}
+        )
+        tools = asyncio.run(server.list_tools())
+        names = {tool.name for tool in tools}
+
+        self.assertIn("search_notes", names)
+        self.assertNotIn("propose_note", names)
+        self.assertNotIn("write_note", names)
+
     def test_local_server_keeps_write_note(self):
         from engram.interfaces.mcp import build_server
 

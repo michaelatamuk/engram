@@ -66,6 +66,10 @@ The HTTP server exposes:
 It does **not** expose `write_note`. A remote agent cannot modify the vault
 directly.
 
+Default scopes are `read,propose`. Set `ENGRAM_MCP_SCOPES=read` to remove even
+the proposal tool; a read-only agent then has search, ask and read only. The
+`platform_contract()` response lists the active scopes.
+
 ## Write approval
 
 `propose_note` writes a pending `write` proposal, never a file. A human accepts
