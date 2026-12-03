@@ -30,7 +30,8 @@ def _cmd_import(args) -> int:
         result = api.import_roam(cfg, source, target)
         print(
             f"{result['imported']} imported, {result['skipped']} skipped, "
-            f"{result['unresolved_refs']} unresolved block refs into {target}"
+            f"{result['unresolved_refs']} unresolved block refs, "
+            f"{result['unresolved_links']} unresolved links into {target}"
         )
         return 0
 

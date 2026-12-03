@@ -15,6 +15,7 @@ from ...content.indexing.ingest import ingest
 from ...content.notes.paths import resolve_note
 
 _BLOCK_REF = re.compile(r"\(\(([A-Za-z0-9_-]+)\)\)")
+_LINK = re.compile(r"\[\[([^\]|#]+)(#[^\]|]+)?(?:\|([^\]]+))?\]\]")
 
 
 def _pages(data: object) -> list[dict]:
@@ -48,7 +49,29 @@ def _slug(title: str, uid: str) -> str:
     return value or f"roam-{uid or 'page'}"
 
 
-def _render(blocks: list[dict], depth: int = 0) -> list[str]:
+def _rewrite_links(
+    text: str, links: dict[str, str], unresolved: set[str]
+) -> str:
+    def replace(match: re.Match[str]) -> str:
+        title = match.group(1).strip()
+        anchor = match.group(2) or ""
+        alias = match.group(3)
+        path = links.get(title.lower())
+        if not path:
+            unresolved.add(title)
+            return match.group(0)
+        label = (alias or title).strip()
+        return f"[[{path}{anchor}|{label}]]"
+
+    return _LINK.sub(replace, text)
+
+
+def _render(
+    blocks: list[dict],
+    links: dict[str, str],
+    unresolved: set[str],
+    depth: int = 0,
+) -> list[str]:
     lines: list[str] = []
     for block in blocks:
         text = _string(block)
@@ -62,11 +85,12 @@ def _render(blocks: list[dict], depth: int = 0) -> list[str]:
         if text.startswith("{{[[query]]") or text.startswith("{{[[embed]]"):
             text = ""
         if text:
+            text = _rewrite_links(text, links, unresolved)
             marker = "- [x] " if done else "- [ ] " if todo else "- "
             lines.append("  " * depth + marker + text)
-            lines.extend(_render(_children(block), depth + 1))
+            lines.extend(_render(_children(block), links, unresolved, depth + 1))
         else:
-            lines.extend(_render(_children(block), depth))
+            lines.extend(_render(_children(block), links, unresolved, depth))
     return lines
 
 
@@ -93,14 +117,19 @@ def import_roam(
     pages = _pages(data)
     imported = 0
     skipped = 0
-    unresolved = 0
+    unresolved_refs = 0
+    unresolved_links: set[str] = set()
+    links = {
+        _title(page).lower(): f"{folder}/{_slug(_title(page), _uid(page))}"
+        for page in pages
+    }
 
     for page in pages:
         title = _title(page)
         uid = _uid(page)
-        lines = _render(_children(page))
+        lines = _render(_children(page), links, unresolved_links)
         body = "\n".join(lines) or "_No blocks._"
-        unresolved += len(_BLOCK_REF.findall(body))
+        unresolved_refs += len(_BLOCK_REF.findall(body))
         text = f"---\n{_frontmatter(title, uid)}\n---\n# {title}\n\n{body}\n"
 
         rel = f"{folder}/{_slug(title, uid)}.md"
@@ -130,5 +159,6 @@ def import_roam(
         "pages": len(pages),
         "imported": imported,
         "skipped": skipped,
-        "unresolved_refs": unresolved,
+        "unresolved_refs": unresolved_refs,
+        "unresolved_links": len(unresolved_links),
     }

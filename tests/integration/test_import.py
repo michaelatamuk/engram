@@ -120,8 +120,17 @@ class ImporterTest(unittest.TestCase):
                                     {"string": "Benchmark it. {{[[TODO]]}}"}
                                 ],
                             },
-                            {"string": "See [[Notes/Beta]] and ((abc123))."},
+                            {
+                                "string": (
+                                    "See [[Notes/Beta]], [[Missing]] and "
+                                    "((abc123))."
+                                )
+                            },
                         ],
+                    },
+                    {
+                        "title": "Notes/Beta",
+                        "children": [{"string": "Beta page body."}],
                     },
                     {"title": "Empty page", "children": []},
                 ]
@@ -131,14 +140,17 @@ class ImporterTest(unittest.TestCase):
 
         result = api.import_roam(self.cfg, path)
 
-        self.assertEqual(result["imported"], 2)
+        self.assertEqual(result["imported"], 3)
         self.assertEqual(result["unresolved_refs"], 1)
+        self.assertEqual(result["unresolved_links"], 1)
         note = (self.cfg.vault / "inbox/roam/project-atlas.md").read_text(
             encoding="utf-8"
         )
         self.assertIn("roam_uid: page1", note)
         self.assertIn("- Atlas Search replaced the index.", note)
         self.assertIn("  - [ ] Benchmark it.", note)
+        self.assertIn("[[inbox/roam/notes-beta|Notes/Beta]]", note)
+        self.assertIn("[[Missing]]", note)
         self.assertIn("((abc123))", note)
 
     def test_roam_import_is_idempotent(self):
