@@ -113,6 +113,11 @@
   questions carry the last two turns as context. Filter chips show
   `path:`/`tag:`/`after:` tokens and remove them on click. The palette offers
   recent searches.
+- Answers can be checked: `POST /api/verify` lists sentences the sources do
+  not support. `POST /api/extract` (and `engram table`) turns results into a
+  table of quoted fields with CSV export.
+- The web client is now the default UI; `static/` is gone and a missing build
+  shows a one-screen instruction instead of a blank page.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

@@ -44,4 +44,15 @@ export const api = {
     getJson<RelatedResponse>(`/api/related?path=${encodeURIComponent(path)}`),
   reindex: () => postJson<Job>("/api/jobs/reindex", {}),
   job: (id: string) => getJson<Job>(`/api/jobs/${id}`),
+  verify: (q: string, answer: string) =>
+    postJson<{ unsupported: string[]; error?: string }>("/api/verify", {
+      q,
+      answer,
+    }),
+  extract: (paths: string[], columns: string[]) =>
+    postJson<{
+      columns: string[];
+      rows: { path: string; values: Record<string, string> }[];
+      error?: string;
+    }>("/api/extract", { paths, columns }),
 };

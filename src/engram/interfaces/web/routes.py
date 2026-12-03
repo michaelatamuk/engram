@@ -113,6 +113,32 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
             )
         return 200, {"ok": True}
 
+    if path == "/api/verify":
+        question = str(body.get("q") or "").strip()
+        answer = str(body.get("answer") or "").strip()
+        if not question or not answer:
+            return 400, {"error": "question and answer are required"}
+        with closing(_conn(cfg)) as conn:
+            hits = api.search(conn, cfg, question, k=6)
+        try:
+            return 200, api.verify_answer(cfg, answer, hits)
+        except RuntimeError as exc:
+            return 200, {"unsupported": [], "error": str(exc)}
+
+    if path == "/api/extract":
+        paths = [str(item) for item in (body.get("paths") or [])]
+        columns = [
+            str(item).strip()
+            for item in (body.get("columns") or [])
+            if str(item).strip()
+        ]
+        if not paths or not columns:
+            return 400, {"error": "paths and columns are required"}
+        try:
+            return 200, api.extract_table(cfg, paths[:10], columns[:6])
+        except RuntimeError as exc:
+            return 200, {"columns": columns, "rows": [], "error": str(exc)}
+
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)
 

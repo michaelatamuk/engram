@@ -522,6 +522,13 @@ def build_parser() -> argparse.ArgumentParser:
     feedback.add_argument("--export", default=None, help="write a YAML question file")
     feedback.set_defaults(func=_cmd_feedback)
 
+    table = sub.add_parser("table", help="extract a table from search results")
+    table.add_argument("query")
+    table.add_argument("--columns", required=True, help="comma separated field names")
+    table.add_argument("-k", type=int, default=5)
+    table.add_argument("--format", choices=["md", "csv"], default="md")
+    table.set_defaults(func=_cmd_table)
+
     dig = sub.add_parser("digest", help="what to look at today")
     dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
     dig.add_argument("--json", action="store_true")
@@ -629,7 +636,6 @@ def _cmd_feedback(args) -> int:
 
     cfg = config.load()
     rows = api.feedback_questions(_connect(cfg))
-
     if args.export:
         payload = [{"q": row["q"], "expect": row["expect"]} for row in rows]
         Path(args.export).write_text(
@@ -641,6 +647,36 @@ def _cmd_feedback(args) -> int:
 
     for row in rows:
         print(f"{row['q']}  ->  {row['expect']}")
+    return 0
+
+
+def _cmd_table(args) -> int:
+    cfg = config.load()
+    conn = _connect(cfg)
+
+    hits = api.search(conn, cfg, args.query, k=args.k)
+    if not hits:
+        print("nothing found")
+        return 1
+
+    columns = [part.strip() for part in args.columns.split(",") if part.strip()]
+    result = api.extract_table(cfg, [hit["path"] for hit in hits], columns)
+
+    if args.format == "csv":
+        def cell(value: str) -> str:
+            return '"' + str(value).replace('"', '""') + '"'
+
+        print(",".join(cell(value) for value in ["path", *result["columns"]]))
+        for row in result["rows"]:
+            values = [row["path"], *[row["values"][column] for column in result["columns"]]]
+            print(",".join(cell(value) for value in values))
+        return 0
+
+    print("| note | " + " | ".join(result["columns"]) + " |")
+    print("| --- | " + " | ".join("---" for _ in result["columns"]) + " |")
+    for row in result["rows"]:
+        values = [row["path"], *[row["values"][column] for column in result["columns"]]]
+        print("| " + " | ".join(str(value) for value in values) + " |")
     return 0
 
 

@@ -146,11 +146,12 @@ The client lives in `web/` (Vite + TypeScript + Preact):
 ```bash
 npm --prefix web install
 npm --prefix web run build      # emits src/engram/interfaces/web/dist
-ENGRAM_WEB=dist engram serve    # serve the built client
+engram serve
 ```
 
-Until the built client reaches parity (S8.18) the default is the classic
-single-page UI in `static/`; `ENGRAM_WEB=dist` previews the new one.
+The server serves the built client and falls back to `index.html` for client
+routes. Without a build it shows a page telling you to run the build; the CLI
+and MCP do not need it.
 
 Search, cited answers, and a click on a result expands the full chunk. If
 the port is taken the server picks a free one and prints the real address.

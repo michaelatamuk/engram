@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import threading
 import webbrowser
 from contextlib import closing
@@ -26,10 +25,26 @@ _STREAMS = threading.BoundedSemaphore(4)
 
 
 def _default_root() -> Path:
-    """`static` until the built client reaches parity (S8.18)."""
-    if os.getenv("ENGRAM_WEB", "").strip().lower() == "dist":
+    """The built client when present; the classic page otherwise."""
+    if (DIST_DIR / "index.html").is_file():
         return DIST_DIR
     return STATIC_DIR
+
+
+MISSING_UI = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>engram</title>
+<style>body{font:15px/1.6 system-ui;margin:0;background:#F7F5EF;color:#1A1A1A}
+main{max-width:560px;margin:12vh auto;padding:0 24px}
+code{background:#EDE9E1;padding:2px 6px;border-radius:4px}</style>
+</head><body><main>
+<h1>engram</h1>
+<p>The web client is not built yet.</p>
+<p>Run <code>npm --prefix web install &amp;&amp; npm --prefix web run build</code>,
+then reload.</p>
+<p>Everything else works already: <code>engram find</code>,
+<code>engram ask</code>, MCP.</p>
+</main></body></html>
+"""
 
 
 CONTENT_TYPES = {
@@ -149,7 +164,9 @@ class Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path)
 
         if route.path in ("/", "/index.html"):
-            return self._static("index.html")
+            if self._static("index.html"):
+                return
+            return self._send(200, MISSING_UI, "text/html; charset=utf-8")
         if self._static(route.path.lstrip("/")):
             return
 

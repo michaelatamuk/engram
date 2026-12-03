@@ -41,7 +41,9 @@ class WebApiTest(unittest.TestCase):
         api.ingest(conn, self.cfg)
         conn.close()
 
-        self.server = EngramServer(("127.0.0.1", 0), Handler, self.cfg)
+        self.server = EngramServer(
+            ("127.0.0.1", 0), Handler, self.cfg, static_dir=self._ui()
+        )
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -50,6 +52,12 @@ class WebApiTest(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self._tmp.cleanup()
+
+    def _ui(self) -> Path:
+        ui = Path(self._tmp.name) / "ui"
+        ui.mkdir(exist_ok=True)
+        (ui / "index.html").write_text("<html>engram</html>", encoding="utf-8")
+        return ui
 
     def _request(self, path: str, token: str | None = None):
         request = urllib.request.Request(self.base + path)

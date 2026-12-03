@@ -1,6 +1,7 @@
 import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
+import { api } from "../api/client";
 import type { Source } from "../api/types";
 import { pushToast, source } from "../store";
 
@@ -23,6 +24,7 @@ export function AnswerPanel({
   const runs = useRef(0);
   const history = useRef<{ q: string; a: string }[]>([]);
   const feedback = useSignal<"useful" | "not" | null>(null);
+  const unsupported = useSignal<string[]>([]);
 
   useEffect(() => {
     if (request === 0) return;
@@ -141,6 +143,12 @@ export function AnswerPanel({
     pushToast("Thanks, that helps");
   };
 
+  const check = async () => {
+    const data = await api.verify(question, text.value);
+    unsupported.value = data.unsupported ?? [];
+    if (data.error) pushToast(data.error);
+  };
+
   return (
     <div
       class={`panel answer ${status.value}`}
@@ -176,6 +184,21 @@ export function AnswerPanel({
                   Save as note
                 </button>
               </div>
+              <div class="answer-actions">
+                <button class="button ghost" type="button" onClick={check}>
+                  Check citations
+                </button>
+              </div>
+              {unsupported.value.length > 0 ? (
+                <div class="panel warning">
+                  <h2>Not supported by the sources</h2>
+                  <ul>
+                    {unsupported.value.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div class="answer-actions">
                 <button
                   class="button ghost"

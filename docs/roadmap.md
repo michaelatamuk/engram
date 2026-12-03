@@ -440,14 +440,14 @@ over `fetch` with the token; every citation opens its exact passage.
       sources stay inside the scope.
 - [x] **S8.15** Answer feedback ("useful / not useful") stored with sources;
       export creates a `questions.real.yaml` entry.
-- [ ] **S8.16** Faithfulness: every sentence carries a citation; an optional
+- [x] **S8.16** Faithfulness: every sentence carries a citation; an optional
       verifier pass flags unsupported sentences; the UI marks them instead of
       hiding them.
-- [ ] **S8.17** Structured extraction: select notes or results, define columns
+- [x] **S8.17** Structured extraction: select notes or results, define columns
       (text, date, number, quote), get a table where every cell carries a
       citation; export to markdown and CSV. Verify: 5 notes produce 5 rows and
       every cell is traceable to a passage.
-- [ ] **S8.18** Flip the default static root from `static/` to `dist/` once the
+- [x] **S8.18** Flip the default static root from `static/` to `dist/` once the
       built client has parity with the classic page, then delete `static/`.
 
 ---

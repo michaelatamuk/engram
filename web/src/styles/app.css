@@ -417,6 +417,45 @@ mark.passage {
   background: rgba(224, 163, 62, 0.45);
 }
 
+.columns {
+  width: 100%;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.table-wrap {
+  margin-top: 12px;
+  overflow: auto;
+}
+
+.table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+}
+
+.table-wrap th,
+.table-wrap td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table-wrap th {
+  font: 600 11px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.panel.warning {
+  margin-top: 12px;
+  border-color: rgba(200, 70, 50, 0.4);
+}
+
 @media (max-width: 900px) {
   .app {
     grid-template-columns: 1fr;
