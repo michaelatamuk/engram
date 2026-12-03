@@ -196,6 +196,18 @@ type = "forbidden"
 source_modules = ["engram.parse.documents"]
 forbidden_modules = ["engram.parse.sources"]
 
+[[tool.importlinter.contracts]]
+name = "providers.embeddings does not import llm or rerank"
+type = "forbidden"
+source_modules = ["engram.providers.embeddings"]
+forbidden_modules = ["engram.providers.llm", "engram.providers.rerank"]
+
+[[tool.importlinter.contracts]]
+name = "providers.llm does not import rerank"
+type = "forbidden"
+source_modules = ["engram.providers.llm"]
+forbidden_modules = ["engram.providers.rerank"]
+
 [tool.coverage.run]
 branch = true
 source = ["engram"]

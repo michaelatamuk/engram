@@ -1,7 +1,4 @@
-"""Embedding backends: api, local, hash.
-
-Every vector is L2-normalised, so a dot product is a cosine.
-"""
+"""Embedding backends: hash, OpenAI-compatible API, local sentence models."""
 
 from __future__ import annotations
 
@@ -11,7 +8,8 @@ import re
 from collections.abc import Sequence
 from functools import lru_cache
 
-from ..config import Settings
+from ...config import Settings
+from ..usage import _record
 
 _TOKEN = re.compile(r"\w+", re.UNICODE)
 
@@ -21,7 +19,7 @@ def normalize(vec: Sequence[float]) -> list[float]:
     return [v / norm for v in vec]
 
 
-def _hash(texts: Sequence[str], dim: int) -> list[list[float]]:
+def hash_embed(texts: Sequence[str], dim: int) -> list[list[float]]:
     """Signed hashing trick: no model, no network, plumbing tests only."""
     out: list[list[float]] = []
     for text in texts:
@@ -34,12 +32,10 @@ def _hash(texts: Sequence[str], dim: int) -> list[list[float]]:
     return out
 
 
-def _api(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
+def api_embed(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
     import time
 
     from openai import OpenAI
-
-    from .llm import _record
 
     started = time.perf_counter()
     client = OpenAI(base_url=cfg.embed_base_url, api_key=cfg.embed_api_key)
@@ -64,33 +60,11 @@ def _sentence_model(name: str):
     return SentenceTransformer(name)
 
 
-def _local(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
+def local_embed(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
     import time
-
-    from .llm import _record
 
     started = time.perf_counter()
     model = _sentence_model(cfg.embed_model)
     matrix = model.encode(list(texts), normalize_embeddings=True, batch_size=16)
     _record(cfg, "embedding", cfg.embed_model, "\n".join(texts), started)
     return [row.tolist() for row in matrix]
-
-
-def embed(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
-    if not texts:
-        return []
-
-    if cfg.embed_backend == "hash":
-        return _hash(texts, cfg.embed_dim)
-    if cfg.embed_backend == "api":
-        return _api(texts, cfg)
-    if cfg.embed_backend == "local":
-        return _local(texts, cfg)
-    raise RuntimeError(
-        f"unknown ENGRAM_EMBED backend {cfg.embed_backend!r}; use hash, api or local"
-    )
-
-
-def hash_embed(texts: Sequence[str], dim: int) -> list[list[float]]:
-    """Deterministic offline embeddings, exposed for benchmarks and tests."""
-    return _hash(texts, dim)

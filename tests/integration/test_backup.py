@@ -114,10 +114,10 @@ class BackupTest(unittest.TestCase):
     def test_model_audit_hashes_the_prompt(self):
         import time
 
-        from engram.providers import llm
+        from engram.providers.usage import _record
 
         started = time.perf_counter()
-        llm._record(
+        _record(
             self.cfg,
             "answer",
             "demo-model",

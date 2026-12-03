@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `providers` is split by capability: `embeddings/` (service + backends),
+  `llm/` (chat, transcribe) and `rerank/` (service + backends). The shared
+  model-call audit moved to `providers/usage.py`, and the package re-exports
+  the old `embeddings`, `llm` and `rerank` names through its `__init__`.
 - `parse` is split by input kind: `documents/` (markdown, HTML, PDF, front
   matter, Evernote ENEX) and `sources/` (URL fetch). `enex.py` became
   `documents/evernote.py`; the write-side folder importer moved to
