@@ -50,8 +50,9 @@
 
 ## Why engram
 
-A folder of markdown is the source of truth. engram builds a **disposable
-index** next to it, then adds the things a folder cannot:
+A folder of markdown is the source of truth for your notes. Attachments and
+PDFs stay as ordinary files beside them, and engram builds a **disposable
+index** next to the vault, then adds the things a folder cannot:
 
 - **Find what you meant**, not only what you typed — exact words and meaning,
   fused into one ranked list.
@@ -148,7 +149,7 @@ An embedding-model change does: run `engram ingest --reset`.
 | **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash and a link graph. |
 | **Read and review** | Articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
 | **Daily and healthy** | Today's note from a template, a digest, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
-| **Own it** | Markdown plus a disposable SQLite index; Evernote/Readwise/Roam/HTML import; backup, restore, export; no telemetry. |
+| **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; backup, restore, export; no telemetry. |
 
 ## See it
 
