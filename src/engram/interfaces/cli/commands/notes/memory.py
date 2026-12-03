@@ -33,7 +33,8 @@ def _cmd_recall(args) -> int:
         return 0
     for item in items:
         print(f"{item['key']}  {item['text'][:140]}")
-        print(f"  {item['path']}  {item['created'][:10]}")
+        extra = f"  remind {item['remind']}" if item.get("remind") else ""
+        print(f"  {item['path']}  {item['created'][:10]}{extra}")
     return 0
 
 
@@ -49,6 +50,8 @@ def _cmd_why(args) -> int:
     result = api.why_fact(cfg, args.key)
     print(f"{result['key']}  subject {result['subject']}  {result['path']}")
     print(f"created {result['created']}  source {result['source']}")
+    if result.get("remind"):
+        print(f"remind {result['remind']}")
     for revision in result["revisions"]:
         print(f"  revision {revision['sha'][:12]}  {revision['created']}")
     return 0
