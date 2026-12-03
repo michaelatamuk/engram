@@ -236,8 +236,9 @@ or note text. Secrets are write-only in the UI and masked in the API. See
 The 0.2 roadmap is closed; UI parity (U1–U6) is on `main`. Some later work is
 already merged too: capture (C0–C2a), daily notes (K1), table/board/calendar
 views (K3a/K3b) and vault health (K4). Early parts of K2 (wikilinks and
-embeds), K5 (similarity-based proposals), C2b (Roam and Apple Notes/HTML) and
-A0 v1 (read-only HTTP MCP, approval and audit) are on `main`;
+K2 (wikilinks, embeds, rename rewrite, export), K5 (similarity-based
+proposals), C2b (Roam and Apple Notes/HTML) and A0 v1 (read-only HTTP MCP,
+approval and audit) are on `main`;
 their remaining exit checks are tracked in
 [`docs/competitive-gaps.md`](docs/competitive-gaps.md). The last tagged release
 is `v0.1.3`.

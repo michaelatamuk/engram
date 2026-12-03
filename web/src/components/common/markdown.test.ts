@@ -49,6 +49,13 @@ describe("renderMarkdown", () => {
     expect(html).toContain('data-anchor="^b1"');
   });
 
+  it("does not duplicate block ids", () => {
+    const html = renderMarkdown("A block ^same\n\nAnother ^same");
+    expect(html).toContain('id="^same"');
+    expect(html).toContain('id="^same-1"');
+    expect((html.match(/id="\^same"/g) ?? []).length).toBe(1);
+  });
+
   it("adds heading ids for heading links", () => {
     const html = renderMarkdown(
       "# Why it matters\n\nSee [[notes/beta#Why it matters]].",
