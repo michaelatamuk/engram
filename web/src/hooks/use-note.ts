@@ -13,15 +13,17 @@ import type {
 import {
   cacheNote,
   cachedNote,
-  enqueueSave,
   isOfflineError,
-  queueFor,
-  removeQueue,
-  syncStatus,
   type QueueItem,
   type SyncState,
 } from "../lib/offline";
+import { bodyOf } from "../lib/note-text";
 import { navigate, pushToast } from "../store";
+import { useNoteHighlights } from "./use-note-highlights";
+import { useNoteProperties } from "./use-note-properties";
+import { useNoteQueue } from "./use-note-queue";
+
+export { headings, readingMinutes } from "../lib/note-text";
 
 const EMPTY_LINKS: LinksResponse = { backlinks: [], outgoing: [] };
 
@@ -58,23 +60,6 @@ export type NoteController = {
   saveProperty: (name: string, kind: string, raw: string) => Promise<void>;
 };
 
-export function headings(text: string): string[] {
-  return text
-    .split("\n")
-    .filter((line) => /^#{1,3}\s+/.test(line))
-    .map((line) => line.replace(/^#{1,3}\s+/, "").trim());
-}
-
-export function readingMinutes(text: string): number {
-  const words = text.split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
-function bodyOf(raw: string): string {
-  const match = raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
-  return match ? raw.slice(match[0].length) : raw;
-}
-
 export function useNote(path: string): NoteController {
   const note = useSignal<NoteResponse | null>(null);
   const links = useSignal<LinksResponse>(EMPTY_LINKS);
@@ -87,27 +72,10 @@ export function useNote(path: string): NoteController {
   const confirming = useSignal(false);
   const vault = useSignal<Stats | null>(null);
   const tagInput = useSignal("");
-  const highlights = useSignal<Highlight[]>([]);
-  const picked = useSignal("");
-  const comment = useSignal("");
-  const props = useSignal<NoteProperties>({ schema: [], values: {} });
-  const propDrafts = useSignal<Record<string, string>>({});
-  const propChecked = useSignal<Record<string, boolean>>({});
-  const offlineCopy = useSignal(false);
-  const queued = useSignal<QueueItem | null>(null);
 
-  function syncProperties(data: NoteProperties) {
-    props.value = data;
-    const drafts: Record<string, string> = {};
-    const checks: Record<string, boolean> = {};
-    for (const [name, value] of Object.entries(data.values)) {
-      const text = Array.isArray(value) ? value.join(", ") : String(value);
-      drafts[name] = text;
-      checks[name] = text.toLowerCase() === "true";
-    }
-    propDrafts.value = drafts;
-    propChecked.value = checks;
-  }
+  const queue = useNoteQueue(path);
+  const highlights = useNoteHighlights(path);
+  const properties = useNoteProperties(path, note, draft);
 
   useEffect(() => {
     api
@@ -121,10 +89,6 @@ export function useNote(path: string): NoteController {
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
-
-    picked.value = "";
-    comment.value = "";
-    offlineCopy.value = false;
 
     api
       .note(path)
@@ -140,16 +104,12 @@ export function useNote(path: string): NoteController {
         if (cached) {
           note.value = cached;
           draft.value = cached.raw;
-          offlineCopy.value = true;
+          queue.offlineCopy.value = true;
           error.value = "";
         } else {
           error.value = cause instanceof Error ? cause.message : String(cause);
         }
       });
-
-    void queueFor(path).then((item) => {
-      if (!cancelled) queued.value = item;
-    });
 
     api
       .links(path)
@@ -165,27 +125,10 @@ export function useNote(path: string): NoteController {
       })
       .catch(() => undefined);
 
-    api
-      .noteHighlights(path)
-      .then((data) => {
-        if (!cancelled) highlights.value = data.items;
-      })
-      .catch(() => undefined);
-
-    api
-      .properties(path)
-      .then((data) => {
-        if (!cancelled) syncProperties(data);
-      })
-      .catch(() => undefined);
-
     return () => {
       cancelled = true;
     };
   }, [path]);
-
-  const status = (): SyncState =>
-    syncStatus.value[path] ?? (queued.value ? "pending" : "synced");
 
   const save = async () => {
     const current = note.value;
@@ -196,15 +139,14 @@ export function useNote(path: string): NoteController {
       note.value = fresh;
       draft.value = fresh.raw;
       conflict.value = false;
-      offlineCopy.value = false;
-      queued.value = null;
+      queue.offlineCopy.value = false;
+      queue.clear();
       mode.value = "view";
       void cacheNote(fresh);
       pushToast("Saved");
     } catch (cause) {
       if (isOfflineError(cause)) {
-        const item = await enqueueSave(current, draft.value);
-        queued.value = item;
+        await queue.enqueue(current, draft.value);
         const offlineNote = {
           ...current,
           raw: draft.value,
@@ -212,7 +154,7 @@ export function useNote(path: string): NoteController {
         };
         note.value = offlineNote;
         void cacheNote(offlineNote);
-        offlineCopy.value = true;
+        queue.offlineCopy.value = true;
         mode.value = "view";
         pushToast("Saved on this device; it will sync when online");
         return;
@@ -225,21 +167,21 @@ export function useNote(path: string): NoteController {
   };
 
   const resolveQueued = async (choice: "mine" | "theirs" | "both") => {
-    const item = queued.value;
+    const item = queue.queued.value;
     if (!item) return;
     try {
       if (choice === "theirs") {
-        await removeQueue(item.id);
+        await queue.drop(item.id);
         const fresh = await api.note(path);
         note.value = fresh;
         draft.value = fresh.raw;
-        queued.value = null;
+        queue.clear();
         return;
       }
       if (choice === "both") {
         const result = await api.saveCapture(bodyOf(item.content), []);
-        await removeQueue(item.id);
-        queued.value = null;
+        await queue.drop(item.id);
+        queue.clear();
         pushToast("Your version was saved as a new note");
         navigate({ name: "note", path: result.path });
         return;
@@ -247,11 +189,11 @@ export function useNote(path: string): NoteController {
 
       const fresh = await api.note(path);
       await api.saveNote(path, item.content, fresh.sha);
-      await removeQueue(item.id);
+      await queue.drop(item.id);
       const updated = await api.note(path);
       note.value = updated;
       draft.value = updated.raw;
-      queued.value = null;
+      queue.clear();
       conflict.value = false;
       pushToast("Your version is saved");
     } catch (cause) {
@@ -291,45 +233,6 @@ export function useNote(path: string): NoteController {
     }
   };
 
-  const addHighlight = async () => {
-    if (!picked.value.trim()) return;
-    await api.addHighlight(path, picked.value, comment.value);
-    const data = await api.noteHighlights(path);
-    highlights.value = data.items;
-    picked.value = "";
-    comment.value = "";
-    pushToast("Highlight saved");
-  };
-
-  const dropHighlight = async (id: number) => {
-    await api.deleteHighlight(id);
-    highlights.value = highlights.value.filter((item) => item.id !== id);
-  };
-
-  const saveProperty = async (name: string, kind: string, raw: string) => {
-    let value: unknown = raw;
-    if (kind === "checkbox") value = propChecked.value[name] ?? false;
-    if (kind === "multi-select") {
-      value = raw
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
-    }
-    try {
-      await api.setProperty(path, name, value);
-      const [fresh, freshProps] = await Promise.all([
-        api.note(path),
-        api.properties(path),
-      ]);
-      note.value = fresh;
-      draft.value = fresh.raw;
-      syncProperties(freshProps);
-      pushToast("Property saved");
-    } catch (cause) {
-      pushToast(cause instanceof Error ? cause.message : String(cause));
-    }
-  };
-
   return {
     note,
     links,
@@ -342,22 +245,22 @@ export function useNote(path: string): NoteController {
     confirming,
     vault,
     tagInput,
-    highlights,
-    picked,
-    comment,
-    props,
-    propDrafts,
-    propChecked,
-    offlineCopy,
-    queued,
-    status,
+    highlights: highlights.highlights,
+    picked: highlights.picked,
+    comment: highlights.comment,
+    props: properties.props,
+    propDrafts: properties.propDrafts,
+    propChecked: properties.propChecked,
+    offlineCopy: queue.offlineCopy,
+    queued: queue.queued,
+    status: queue.status,
     save,
     resolveQueued,
     remove,
     download,
     rename,
-    addHighlight,
-    dropHighlight,
-    saveProperty,
+    addHighlight: highlights.addHighlight,
+    dropHighlight: highlights.dropHighlight,
+    saveProperty: properties.saveProperty,
   };
 }

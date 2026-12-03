@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- The web API client is a facade over `web/src/api/endpoints/`. `client.ts`
+  still exports the same `api` object and `csrfToken`; `http.ts` owns fetch,
+  CSRF and error handling, and `search.ts`, `notes.ts`, `reading.ts`,
+  `settings.ts` and `jobs.ts` group the methods by domain. Request paths,
+  payloads, response types and cache keys are unchanged, and `generated.ts`
+  is untouched.
+- Note state is split by concern. `use-note.ts` keeps load/save/conflict,
+  rename and delete orchestration; `use-note-queue.ts` owns the cached copy
+  and offline queue; `use-note-highlights.ts` owns annotations; and
+  `use-note-properties.ts` owns schema, drafts and property saves. Pure
+  `headings`, `readingMinutes` and `bodyOf` moved to `lib/note-text.ts` and are
+  re-exported from `use-note.ts`. The controller shape, request paths,
+  `If-Match`/conflict handling and offline cache keys are unchanged.
+
 ## 0.1.3 - 2026-12-03
 
 - `pdf-reader.tsx` is a thin composition over `use-pdf-document`, `pdf-page` and
