@@ -8,12 +8,12 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from ..config import Settings
-from ..core.errors import EngramError
-from ..store import sqlite
-from .clock import now
-from .index import ingest
-from .notes import resolve_note
+from ...config import Settings
+from ...core.errors import EngramError
+from ...store import sqlite
+from ..clock import now
+from ..indexing.ingest import ingest
+from ..notes.paths import resolve_note
 
 BACKUP_VERSION = 1
 

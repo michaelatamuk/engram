@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from .. import settings_registry as settings
-from ..config import Settings
-from ..store import sqlite
+from ... import settings_registry as settings
+from ...config import Settings
+from ...store import sqlite
 
 
 def health(conn, cfg: Settings) -> dict:

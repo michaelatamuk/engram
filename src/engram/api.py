@@ -19,10 +19,10 @@ from pathlib import Path
 import yaml
 
 from .application.clock import now
-from .application.index import entity_names as _entity_names
-from .application.index import index_highlight as _index_highlight
-from .application.index import ingest, reanchor_highlights
-from .application.index import record_entities as _record_entities
+from .application.indexing import entity_names as _entity_names
+from .application.indexing import index_highlight as _index_highlight
+from .application.indexing import ingest, reanchor_highlights
+from .application.indexing import record_entities as _record_entities
 from .application.notes import delete_note, resolve_note, write_note
 from .application.search import _cache, _search
 from .application.search import take_model_call as _take_model_call
@@ -1521,7 +1521,13 @@ def run_research(
 
 # Facade: keep the old import location working while code lives in application/.
 from .application import notes as _notes  # noqa: E402
-from .application.backup import backup, restore  # noqa: E402, F401
+from .application.backup import (  # noqa: E402, F401
+    backup,
+    export_digest,
+    export_note,
+    export_vault_bytes,
+    restore,
+)
 from .application.clock import now as now  # noqa: E402, F401
 from .application.digest import (  # noqa: E402, F401
     DIGEST_DIR,  # noqa: E402, F401
@@ -1535,13 +1541,7 @@ from .application.digest import (  # noqa: E402, F401
     write_digest,
 )
 from .application.digest import digest as _digest  # noqa: E402, F401
-from .application.export import (  # noqa: E402, F401
-    export_digest,
-    export_note,
-    export_vault_bytes,
-)
-from .application.health import health, model_usage  # noqa: E402, F401
-from .application.index import (  # noqa: E402, F401
+from .application.indexing import (  # noqa: E402, F401
     _CHECKED,
     ENTITY_PROMPT,
     EXCLUDED_PARTS,
@@ -1549,14 +1549,14 @@ from .application.index import (  # noqa: E402, F401
     _ingest,  # noqa: E402, F401
     ensure_vault,
 )
-from .application.index import INGEST_LOCK as _INGEST_LOCK  # noqa: E402, F401
-from .application.index import check_model as _check_model  # noqa: E402, F401
-from .application.index import ensure_model as _ensure_model  # noqa: E402, F401
-from .application.index import floor_score as _floor  # noqa: E402, F401
-from .application.index import index_file as _index_path  # noqa: E402, F401
-from .application.index import model_key as _model_key  # noqa: E402, F401
-from .application.index import record_event as _record_event  # noqa: E402, F401
-from .application.index import refresh_salience as _refresh_salience  # noqa: E402, F401
+from .application.indexing import INGEST_LOCK as _INGEST_LOCK  # noqa: E402, F401
+from .application.indexing import check_model as _check_model  # noqa: E402, F401
+from .application.indexing import ensure_model as _ensure_model  # noqa: E402, F401
+from .application.indexing import floor_score as _floor  # noqa: E402, F401
+from .application.indexing import index_file as _index_path  # noqa: E402, F401
+from .application.indexing import model_key as _model_key  # noqa: E402, F401
+from .application.indexing import record_event as _record_event  # noqa: E402, F401
+from .application.indexing import refresh_salience as _refresh_salience  # noqa: E402, F401
 from .application.notes import (  # noqa: E402, F401
     _remember_undo,
     bulk_notes,
@@ -1604,7 +1604,9 @@ from .application.search import start_model_query as _start_model_query  # noqa:
 from .application.settings import (  # noqa: E402, F401
     _settings_event,
     export_settings,
+    health,
     import_settings,
+    model_usage,
     reset_all_settings,
     reset_setting,
     settings_described,

@@ -14,8 +14,8 @@ from ...core.text.slug import slugify
 from ...parse import frontmatter
 from ...store import sqlite
 from ..clock import now
-from ..index import index_highlight
-from ..notes import write_note
+from ..indexing.highlights import index_highlight
+from ..notes.write import write_note
 from .pages import READING_DIR
 
 

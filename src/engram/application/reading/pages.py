@@ -13,7 +13,8 @@ from ...core.text.slug import slugify
 from ...parse import frontmatter
 from ...parse import url as url_reader
 from ...store import sqlite
-from ..notes import set_property, write_note
+from ..notes.properties import set_property
+from ..notes.write import write_note
 
 READING_DIR = "reading/"
 

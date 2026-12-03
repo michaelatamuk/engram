@@ -130,6 +130,33 @@ source_modules = ["engram.application"]
 forbidden_modules = ["engram.api"]
 
 [[tool.importlinter.contracts]]
+name = "indexing does not import the write-side or higher domains"
+type = "forbidden"
+source_modules = ["engram.application.indexing"]
+forbidden_modules = [
+  "engram.application.notes",
+  "engram.application.properties",
+  "engram.application.search",
+  "engram.application.digest",
+  "engram.application.backup",
+  "engram.application.settings",
+  "engram.application.reading",
+]
+
+[[tool.importlinter.contracts]]
+name = "search does not import the write-side or higher domains"
+type = "forbidden"
+source_modules = ["engram.application.search"]
+forbidden_modules = [
+  "engram.application.notes",
+  "engram.application.properties",
+  "engram.application.digest",
+  "engram.application.backup",
+  "engram.application.settings",
+  "engram.application.reading",
+]
+
+[[tool.importlinter.contracts]]
 name = "api does not import interfaces"
 type = "forbidden"
 source_modules = ["engram.api"]

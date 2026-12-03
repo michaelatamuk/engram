@@ -12,7 +12,7 @@ from ...core.errors import EngramError
 from ...core.text.slug import slugify
 from ...store import sqlite
 from ..clock import now
-from ..notes import write_note
+from ..notes.write import write_note
 
 
 def highlight_all(conn, query: str = "") -> list[dict]:

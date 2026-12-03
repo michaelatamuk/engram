@@ -1,48 +1,24 @@
-"""Hybrid search and the model-call budget that guards it.
-
-Search fuses vector and keyword rankings with reciprocal rank fusion. The
-budget is thread-local so concurrent requests do not share a model-call
-counter.
-"""
+"""Hybrid vector and keyword search with reciprocal rank fusion."""
 
 from __future__ import annotations
 
-import threading
 from typing import Any
 
-from .. import aliases as alias_map
-from ..config import Settings
-from ..core import query as core_query
-from ..core import simhash as core_simhash
-from ..core.retrieval import ranking as core_ranking
-from ..log import get
-from ..parse import read_document
-from ..providers import embeddings, llm
-from ..providers import rerank as reranker
-from ..store import sqlite, vectors
-from .clock import now
-from .index import ensure_model, floor_score
+from ...config import Settings
+from ...core import query as core_query
+from ...core import simhash as core_simhash
+from ...core.retrieval import ranking as core_ranking
+from ...log import get
+from ...parse import read_document
+from ...providers import embeddings
+from ...providers import rerank as reranker
+from ...store import sqlite, vectors
+from ..clock import now
+from ..indexing.models import ensure_model, floor_score
+from .budget import start_model_query, take_model_call
+from .variants import _search_variants
 
 log = get("application.search")
-_MODEL_STATE = threading.local()
-
-
-def start_model_query(cfg: Settings) -> None:
-    _MODEL_STATE.used = 0
-    _MODEL_STATE.limit = cfg.model_calls_per_query
-
-
-def take_model_call() -> bool:
-    used = int(getattr(_MODEL_STATE, "used", 0))
-    limit = int(getattr(_MODEL_STATE, "limit", 3))
-    if used >= limit:
-        return False
-    _MODEL_STATE.used = used + 1
-    return True
-
-
-_start_model_query = start_model_query
-_take_model_call = take_model_call
 
 
 def _as_matrix(rows: list[list[float]]) -> Any:
@@ -75,35 +51,6 @@ class VectorCache:
 
 cache = VectorCache()
 _cache = cache
-
-
-def _search_variants(text: str, cfg: Settings) -> list[str]:
-    """Rule-based by default; a model may propose variants when asked."""
-    if cfg.rewrite == "off":
-        return [text]
-
-    mapping = alias_map.load(cfg.aliases)
-    if cfg.rewrite == "llm" and take_model_call():
-        try:
-            answer = llm.chat(
-                "Turn the question into up to three short search queries. "
-                "One per line, no numbering, no commentary.",
-                text,
-                cfg,
-                purpose="rewrite",
-            )
-            lines = [
-                line.strip(" -•\t0123456789.")
-                for line in answer.splitlines()
-                if line.strip()
-            ]
-            lines = [line for line in lines if line][:3]
-            if lines:
-                return lines
-        except Exception as exc:  # noqa: BLE001 - fall back to the rules
-            log.warning("query rewriting failed (%s), using rules", exc)
-
-    return core_query.variants(text, mapping)
 
 
 def search(

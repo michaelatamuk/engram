@@ -8,14 +8,14 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ..config import Settings
-from ..core.errors import EngramError
-from ..parse import frontmatter
-from ..store import sqlite
-from .backup import backup
-from .digest import digest as build_digest
-from .digest import render_digest
-from .notes import resolve_note
+from ...config import Settings
+from ...core.errors import EngramError
+from ...parse import frontmatter
+from ...store import sqlite
+from ..digest.build import digest as build_digest
+from ..digest.render import render_digest
+from ..notes.paths import resolve_note
+from .archive import backup
 
 
 def export_note(cfg: Settings, rel: str, as_html: bool = False) -> dict:

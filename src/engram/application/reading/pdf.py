@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ...config import Settings
 from ...core.errors import EngramError
-from ..notes import resolve_note
+from ..notes.paths import resolve_note
 
 
 def pdf_file(cfg: Settings, rel: str) -> Path:

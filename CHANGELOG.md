@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `engram.application` is laid out by domain. The flat `index.py`, `notes.py`,
+  `properties.py`, `search.py`, `digest.py`, `backup.py`, `export.py`,
+  `settings.py` and `health.py` modules became `indexing/`, `notes/`,
+  `properties/`, `search/`, `digest/`, `backup/` and `settings/` packages whose
+  files are named by responsibility (`ingest.py`, `write.py`, `lifecycle.py`,
+  `hybrid.py`, `archive.py`, `update.py`, `health.py`, ...). Every subpackage
+  re-exports its old names and `engram.api` keeps the same facade, so no
+  behavior, HTTP schema or import path changes. `application/README.md` and
+  `docs/architecture.md` document the dependency direction.
 - `engram.application` is now the real use-case layer: indexing, notes,
   properties, search, digest, backup/export, settings/health and reading live
   in focused modules under `application/`, and `application/reading.py` became

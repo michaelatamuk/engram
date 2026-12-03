@@ -33,12 +33,24 @@ and be re-exported from `api` only while old imports need it. The goal is that
 `interfaces` may import every lower layer, and `parse`, `config`, `log` and
 `settings_registry` are cross-cutting helpers that lower layers may use.
 
-`application/` owns the use cases: indexing, notes, properties, search,
-digest, backup, export, settings, health and reading. `api.py` is only a
-facade that re-exports those functions, so the old import location keeps
-working while `interfaces` continues to depend on a single module. New code
-belongs in a focused `application/` module and is re-exported from `api` only
-while callers still need that path.
+`application/` owns the use cases and is split by domain: `indexing/`,
+`notes/`, `properties/`, `search/`, `digest/`, `backup/`, `settings/` and
+`reading/`, with `clock.py` shared by all of them. Files inside a domain are
+named by responsibility (`paths.py`, `write.py`, `lifecycle.py`,
+`hybrid.py`, `archive.py`, `health.py`, ...). Each domain's `__init__.py`
+re-exports its names, so the old flat import paths keep working. `api.py` is
+only a facade that re-exports those functions, so `interfaces` continues to
+depend on a single module.
+
+Dependencies point one way: `indexing` uses only store-level and provider
+helpers; `notes` builds on `indexing`; `properties` builds on `notes`;
+`search` builds on `indexing`; `digest` and `backup` build on search, reading
+and notes; `reading` builds on notes and indexing. Inside a domain, modules
+import concrete siblings rather than the package `__init__`. The one lazy
+edge is `notes.properties` importing the `properties` package; that keeps the
+notes/properties pair acyclic. New code belongs in the domain that owns the
+use case and is re-exported from `api` only while callers still need that
+path. `application/README.md` records the full tree and rules.
 
 ## Data flow
 
@@ -110,7 +122,7 @@ three multipart paths.
 | markdown text, chunking, links, tasks | `core/text/` |
 | query, ranking, metrics, near-duplicates | `core/retrieval/` |
 | prompt or context construction | `core/prompting/` |
-| use case (index, notes, properties, search, digest, backup, export, settings, health, reading) | `application/` |
+| use case (index, notes, properties, search, digest, backup, export, settings, health, reading) | `application/<domain>/` |
 | a name older callers still import from `api` | re-export it from `application/`, then from `api.py` |
 | UI change | `web/src/` (`views/`, `components/`, `styles/`) |
 | styles | one file per surface: `app.css`, `capture.css`, `settings.css`, `mobile.css`, `reading.css` |
