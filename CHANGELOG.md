@@ -49,8 +49,8 @@ settings keys and canonical routes are unchanged; see
   board grouping property and calendar date property, and restores them.
 - The calendar lists the date property value, not the file modification date.
 - Wikilinks render as clickable note links. `[[note#Heading]]` and
-  `[[note#^block]]` scroll to heading ids and `^block-id` anchors; fenced and
-  inline code are left alone. Transclusion is not included yet.
+  `[[note#^block]]` scroll to heading ids and `^block-id` anchors; `![[note]]`
+  embeds the target note; fenced and inline code are left alone.
 - Ask, save-answer and feedback now send the CSRF header. Streaming answers no
   longer fail with 403; a missing model returns the normal model error.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`

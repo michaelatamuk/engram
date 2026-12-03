@@ -73,6 +73,14 @@ describe("renderMarkdown", () => {
     );
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img");
-    expect(html).toContain('class="wikilink embed"');
+    expect(html).toContain('class="wikilink-embed"');
+    expect(html).toContain('data-embed-path="notes/beta.md"');
+  });
+
+  it("keeps a fallback link inside an embed", () => {
+    const html = renderMarkdown("![[notes/beta|Beta]]");
+    expect(html).toContain('class="wikilink"');
+    expect(html).toContain('data-path="notes/beta.md"');
+    expect(html).toContain(">Beta</a>");
   });
 });

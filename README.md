@@ -145,7 +145,7 @@ An embedding-model change does: run `engram ingest --reset`.
 |---|---|
 | **Capture** | Browser hotkey and bookmarklet, phone share target, Telegram, voice, files and URLs. Offline captures queue and flush on reconnect. |
 | **Find and ask** | FTS5 and vectors fused with reciprocal rank fusion; `tag:`/`path:`/`after:` filters; results grouped by note with rank explanations; streaming cited answers. |
-| **Write** | Notes, typed properties, table/board/calendar views, saved views, revisions, trash and a link graph. |
+| **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash and a link graph. |
 | **Read and review** | Articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
 | **Daily and healthy** | Today's note from a template, a digest, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
 | **Own it** | Markdown plus a disposable SQLite index; Evernote/Readwise/markdown import; backup, restore, export; no telemetry. |

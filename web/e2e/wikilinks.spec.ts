@@ -17,3 +17,9 @@ test("a block id becomes an anchor", async ({ page }) => {
 
   await expect(page.locator('a.block-anchor[id="^quote"]')).toHaveCount(1);
 });
+
+test("an embed renders the target note", async ({ page }) => {
+  await page.goto("/note?path=notes%2Fatlas.md");
+
+  await expect(page.locator(".embed")).toContainText("Do fewer things.");
+});

@@ -74,9 +74,30 @@
   border-bottom-style: solid;
 }
 
-.markdown a.wikilink.embed::before {
-  content: "↪ ";
+.markdown .wikilink-embed {
+  display: block;
+}
+
+.markdown .embed {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+}
+
+.markdown .embed-head {
+  margin-bottom: 8px;
   color: var(--muted);
+  font-size: 12px;
+}
+
+.markdown .embed-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown .embed-body > :last-child {
+  margin-bottom: 0;
 }
 
 .markdown .block-anchor {

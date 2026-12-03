@@ -2,6 +2,7 @@ import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useEffect, useRef } from "preact/hooks";
 
+import { api } from "../../api/client";
 import {
   addHeadingIds,
   expandBlockAnchors,
@@ -37,6 +38,48 @@ export function Markdown({ text }: { text: string }) {
       `#${CSS.escape(id)}`,
     ) as HTMLElement | null;
     target?.scrollIntoView({ block: "start" });
+  }, [text]);
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const embeds = Array.from(
+      node.querySelectorAll<HTMLElement>("[data-embed-path]"),
+    );
+    if (embeds.length === 0) return;
+    let cancelled = false;
+
+    for (const embed of embeds) {
+      const path = embed.dataset.embedPath;
+      if (!path) continue;
+      void api
+        .note(path)
+        .then((note) => {
+          if (cancelled || !embed.isConnected) return;
+          const box = document.createElement("div");
+          box.className = "embed";
+          const head = document.createElement("div");
+          head.className = "embed-head";
+          const link = document.createElement("a");
+          link.className = "wikilink";
+          link.href = `/note?path=${encodeURIComponent(path)}`;
+          link.dataset.path = path;
+          link.textContent = path.replace(/\.md$/i, "");
+          head.append(link);
+          const body = document.createElement("div");
+          body.className = "markdown embed-body";
+          body.innerHTML = renderMarkdown(note.text);
+          box.append(head, body);
+          embed.replaceWith(box);
+        })
+        .catch(() => {
+          // Keep the fallback link when the target cannot be read.
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [text]);
 
   useEffect(() => {

@@ -46,12 +46,14 @@ function replaceLinks(segment: string): string {
       const href = `/note?path=${encodeURIComponent(path)}${
         anchor ? `#${encodeURIComponent(anchor)}` : ""
       }`;
-      return (
-        `<a class="wikilink${bang ? " embed" : ""}" href="${escapeHtml(href)}"` +
+      const link =
+        `<a class="wikilink" href="${escapeHtml(href)}"` +
         ` data-path="${escapeHtml(path)}"` +
         (anchor ? ` data-anchor="${escapeHtml(anchor)}"` : "") +
-        `>${escapeHtml(label)}</a>`
-      );
+        `>${escapeHtml(label)}</a>`;
+      return bang
+        ? `<span class="wikilink-embed" data-embed-path="${escapeHtml(path)}">${link}</span>`
+        : link;
     },
   );
 }
