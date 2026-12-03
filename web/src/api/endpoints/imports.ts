@@ -12,6 +12,20 @@ export const importsApi = {
       form,
     );
   },
+  importFolder: (files: File[], target: string) => {
+    const form = new FormData();
+    form.append("target", target);
+    for (const file of files) {
+      const relative =
+        (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
+        file.name;
+      form.append("files", file, relative);
+    }
+    return postForm<{ kind: string; result: Record<string, number> }>(
+      "/api/import/tree",
+      form,
+    );
+  },
   restoreVault: (file: File) => {
     const form = new FormData();
     form.append("confirm", "true");

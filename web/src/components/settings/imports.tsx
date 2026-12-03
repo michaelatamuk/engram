@@ -1,5 +1,5 @@
 import { useSignal } from "@preact/signals";
-import { useRef } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../../api/client";
 import type { ImportKind } from "../../api/endpoints/imports";
@@ -7,12 +7,21 @@ import { pushToast } from "../../store";
 
 export function ImportPanel() {
   const kind = useSignal<ImportKind>("evernote");
+  const target = useSignal("imported");
   const importInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const restoreInput = useRef<HTMLInputElement>(null);
   const confirmRestore = useSignal(false);
   const busy = useSignal("");
   const error = useSignal("");
   const notice = useSignal("");
+
+  useEffect(() => {
+    if (!folderInput.current) return;
+    (
+      folderInput.current as HTMLInputElement & { webkitdirectory: boolean }
+    ).webkitdirectory = true;
+  }, []);
 
   const importFile = async (file: File) => {
     busy.value = "import";
@@ -22,6 +31,24 @@ export function ImportPanel() {
       const result = await api.importFile(kind.value, file);
       notice.value = `${result.kind}: ${JSON.stringify(result.result)}`;
       pushToast(`Imported ${file.name}`);
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const importFolder = async (files: FileList) => {
+    busy.value = "folder";
+    error.value = "";
+    notice.value = "";
+    try {
+      const result = await api.importFolder(
+        Array.from(files),
+        target.value.trim() || "imported",
+      );
+      notice.value = `${result.kind}: ${JSON.stringify(result.result)}`;
+      pushToast("Folder imported");
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
     } finally {
@@ -80,6 +107,35 @@ export function ImportPanel() {
           onChange={(event) => {
             const file = (event.currentTarget as HTMLInputElement).files?.[0];
             if (file) void importFile(file);
+          }}
+        />
+      </div>
+      <div class="toolbar">
+        <input
+          value={target.value}
+          placeholder="target folder, e.g. imported/notion"
+          aria-label="Import target folder"
+          onInput={(event) => {
+            target.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+        <button
+          class="button ghost"
+          type="button"
+          disabled={busy.value !== ""}
+          onClick={() => folderInput.current?.click()}
+        >
+          {busy.value === "folder" ? "Importing…" : "Choose markdown folder"}
+        </button>
+        <input
+          ref={folderInput}
+          type="file"
+          multiple
+          class="visually-hidden"
+          aria-label="Markdown folder"
+          onChange={(event) => {
+            const files = (event.currentTarget as HTMLInputElement).files;
+            if (files?.length) void importFolder(files);
           }}
         />
       </div>

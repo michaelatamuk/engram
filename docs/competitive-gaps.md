@@ -128,11 +128,14 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   capture API, auth/CSRF, canonical URL policy. `M`. Exit: clipping a selection
   writes URL/title/quote; the same canonical URL updates one note (revision +1,
   no duplicate); unauthenticated POST -> 401; bad Origin -> 403.
-- [ ] **C2 - Import existing PKM.** Notion, Roam, Logseq and Apple Notes, on top
-  of Evernote/folder/Readwise. Depends: import model, attachment handling,
-  link rewrite. `L`. Exit: fixtures with 100 notes/300 links/30 attachments
-  import at >=98% notes, >=95% links, 100% tags, 0 duplicate paths; unresolved
-  links reported; re-run is idempotent.
+- [x] **C2a - Markdown folder import.** Notion, Logseq and Obsidian exports
+  that are already a markdown tree. Depends: import model. `S`. Exit: a folder
+  of `.md` files imports under a target folder, preserves relative paths and is
+  idempotent; the target cannot escape the vault.
+- [ ] **C2b - Roam JSON and Apple Notes.** Add the remaining export formats.
+  Depends: import model, attachment handling, link rewrite. `M`. Exit:
+  fixtures with 100 notes/300 links/30 attachments import at >=98% notes,
+  >=95% links, 100% tags, 0 duplicate paths; unresolved links reported.
 - [ ] **C3 - OCR for printed text.** Screenshots and photos into searchable
   text. Depends: attachment indexing, OCR provider decision. `M`. Exit: 20
   printed fixtures at >=95% character accuracy, indexed <10 s, local OCR by

@@ -30,6 +30,9 @@ settings keys and canonical routes are unchanged; see
 - Imports and vault restore are available in Settings: Evernote `.enex`,
   Readwise CSV/JSON and a confirmed backup zip. New multipart routes:
   `POST /api/import` and `POST /api/restore`.
+- Markdown folder import is available in Settings: choose a Notion/Logseq/
+  Obsidian folder, set the target, and the tree is copied under the vault and
+  reindexed. New route: `POST /api/import/tree`.
 - Browser capture starts with a bookmarklet. Settings shows a draggable and
   copyable link; `/capture?url=...&text=...` opens the prefilled capture modal.
   A native extension can follow without changing the contract.

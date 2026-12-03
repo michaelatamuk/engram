@@ -225,6 +225,24 @@ class WebRoutesTest(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 409)
 
+    def test_folder_import(self):
+        response = self.client.post(
+            "/api/import/tree",
+            data={"target": "imported/test"},
+            files=[
+                ("files", ("notes/a.md", b"# A\n\nbody", "text/markdown")),
+                ("files", ("notes/b.md", b"# B\n\nbody", "text/markdown")),
+            ],
+            headers=_auth(),
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["kind"], "folder")
+        self.assertGreaterEqual(payload["result"]["imported"], 2)
+        self.assertTrue(
+            (self.cfg.vault / "imported/test/notes/a.md").is_file()
+        )
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

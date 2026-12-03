@@ -13,6 +13,7 @@ MAX_UPLOAD_BODY = 64 * 1024 * 1024
 MULTIPART_PATHS = {
     "/api/upload",
     "/api/import",
+    "/api/import/tree",
     "/api/restore",
     "/api/transcribe",
     "/share",

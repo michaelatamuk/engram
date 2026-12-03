@@ -139,6 +139,24 @@
         }
       }
     },
+    "/api/import/tree": {
+      "post": {
+        "summary": "Import a folder of markdown",
+        "operationId": "import_tree_api_import_tree_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/import": {
       "post": {
         "summary": "Import an Evernote or Readwise export",

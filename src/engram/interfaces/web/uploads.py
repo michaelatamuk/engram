@@ -143,6 +143,42 @@ def _restore(cfg, data: bytes) -> dict[str, int]:
             raise RuntimeError("this file is not a zip archive") from exc
 
 
+def _import_tree(cfg, target: str, files: list[dict]) -> dict[str, int]:
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp)
+        for item in files:
+            rel = Path(str(item.get("filename") or "upload.md").replace("\\", "/"))
+            if rel.is_absolute() or ".." in rel.parts:
+                continue
+            destination = source / rel
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(item.get("data") or b"")
+        return api.import_folder(cfg, source, target)
+
+
+@router.post(
+    "/api/import/tree",
+    response_model=ImportResponse,
+    openapi_extra={"summary": "Import a folder of markdown"},
+)
+async def import_tree(request: Request) -> ImportResponse:
+    parts = await parse_multipart(request)
+    if parts is None:
+        fail(400, "bad or oversized upload")
+    files = parts["files"]
+    if not files:
+        fail(400, "no files")
+    target = (parts["fields"].get("target") or "imported").strip().strip("/")
+    if ".." in Path(target).parts:
+        fail(400, "target must stay inside the vault")
+    cfg = cfg_of(request)
+    try:
+        result = await run_in_threadpool(_import_tree, cfg, target, files)
+    except RuntimeError as exc:
+        fail(409, str(exc))
+    return ImportResponse(kind="folder", result=result)
+
+
 @router.post(
     "/api/import",
     response_model=ImportResponse,
