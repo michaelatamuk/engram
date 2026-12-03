@@ -23,5 +23,16 @@ test("a block id becomes an anchor", async ({ page }) => {
 test("an embed renders the target note", async ({ page }) => {
   await page.goto("/note?path=notes%2Fatlas.md");
 
-  await expect(page.locator(".embed")).toContainText("Do fewer things.");
+  await expect(page.locator(".embed:not(.missing)")).toContainText(
+    "Do fewer things.",
+  );
+});
+
+test("a missing embed keeps a quoted fallback", async ({ page }) => {
+  await page.goto("/note?path=notes%2Fatlas.md");
+
+  await expect(page.locator(".embed.missing")).toContainText("Missing note");
+  await expect(page.locator(".embed.missing blockquote")).toContainText(
+    "![[notes/missing.md]]",
+  );
 });

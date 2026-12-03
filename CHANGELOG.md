@@ -50,7 +50,8 @@ settings keys and canonical routes are unchanged; see
 - The calendar lists the date property value, not the file modification date.
 - Wikilinks render as clickable note links. `[[note#Heading]]` and
   `[[note#^block]]` scroll to heading ids and `^block-id` anchors; `![[note]]`
-  embeds the target note; fenced and inline code are left alone.
+  embeds the target note and a missing target keeps a quoted fallback; fenced
+  and inline code are left alone.
 - Proposal generation also suggests links between similar notes from vector
   similarity, not only shared entities. Link proposals are capped at 20 per
   day, and a rejected pair is remembered across both generators.

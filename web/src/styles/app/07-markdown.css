@@ -92,6 +92,15 @@
   font-size: 12px;
 }
 
+.markdown .embed.missing {
+  border-style: dashed;
+}
+
+.markdown .embed.missing blockquote {
+  margin: 0;
+  color: var(--muted);
+}
+
 .markdown .embed-body > :first-child {
   margin-top: 0;
 }

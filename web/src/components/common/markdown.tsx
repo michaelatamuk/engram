@@ -73,7 +73,22 @@ export function Markdown({ text }: { text: string }) {
           embed.replaceWith(box);
         })
         .catch(() => {
-          // Keep the fallback link when the target cannot be read.
+          if (cancelled || !embed.isConnected) return;
+          const box = document.createElement("div");
+          box.className = "embed missing";
+          const head = document.createElement("div");
+          head.className = "embed-head";
+          head.append("Missing note: ");
+          const link = document.createElement("a");
+          link.className = "wikilink";
+          link.href = `/note?path=${encodeURIComponent(path)}`;
+          link.dataset.path = path;
+          link.textContent = path;
+          head.append(link);
+          const quote = document.createElement("blockquote");
+          quote.textContent = `![[${path}]]`;
+          box.append(head, quote);
+          embed.replaceWith(box);
         });
     }
 
