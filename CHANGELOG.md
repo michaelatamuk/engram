@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-03
 
 - `engram doctor` checks Python, vault writability, index state, model
   consistency and endpoint reachability.
@@ -218,12 +218,3 @@
   server and `engram research` run due ones, write one review note of new
   results, remember what was already shown, and put the batch in the proposal
   queue. Migration 0016 adds the frequency and seen tables.
-
-## 0.1.0 — 2026-12-03
-
-- markdown vault as the source of truth; SQLite index is disposable
-- FTS5 + float32 vectors, fused with reciprocal rank fusion
-- cited answers over any OpenAI-compatible endpoint
-- CLI: `ingest`, `find`, `ask`, `stats`, `reset`, `serve`, `mcp`
-- stdlib web UI with optional HTTP Basic auth
-- Docker image and Render blueprint
