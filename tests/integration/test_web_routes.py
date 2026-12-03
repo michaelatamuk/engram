@@ -104,6 +104,41 @@ class WebRoutesTest(unittest.TestCase):
         self.assertIn("vector_rank", item)
         self.assertIn("fts_rank", item)
 
+    def test_history_and_revision_restore(self):
+        status, payload = self._get("/api/notes/history?path=notes/alpha.md")
+        self.assertEqual(status, 200, payload)
+        self.assertTrue(payload["items"])
+        sha = payload["items"][0]["sha"]
+        status, restored = self._post(
+            "/api/notes/restore", {"path": "notes/alpha.md", "sha": sha}
+        )
+        self.assertEqual(status, 200, restored)
+        self.assertEqual(restored["path"], "notes/alpha.md")
+
+    def test_trash_round_trip(self):
+        status, payload = self._get("/api/trash")
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["items"], [])
+
+        status, deleted = self._post(
+            "/api/notes/delete", {"path": "notes/beta.md"}
+        )
+        self.assertEqual(status, 200, deleted)
+
+        status, payload = self._get("/api/trash")
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(len(payload["items"]), 1)
+        self.assertEqual(payload["items"][0]["path"], "notes/beta.md")
+
+        status, restored = self._post(
+            "/api/trash/restore", {"name": deleted["trashed"]}
+        )
+        self.assertEqual(status, 200, restored)
+        self.assertEqual(restored["path"], "notes/beta.md")
+
+        status, payload = self._get("/api/note?path=notes/beta.md")
+        self.assertEqual(status, 200, payload)
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

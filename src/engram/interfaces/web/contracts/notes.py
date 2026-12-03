@@ -113,6 +113,29 @@ class DeleteResponse(Model):
     trashed: str
 
 
+class Revision(Model):
+    sha: str
+    created: str
+
+
+class HistoryResponse(Model):
+    items: list[Revision]
+
+
+class TrashItem(Model):
+    name: str
+    path: str
+    deleted: str
+
+
+class TrashResponse(Model):
+    items: list[TrashItem]
+
+
+class TrashRestoreResponse(Model):
+    path: str
+
+
 class TagsSetResponse(Model):
     path: str
     sha: str | None = None
@@ -156,6 +179,15 @@ class NoteRenameRequest(Body):
 
 class NoteDeleteRequest(Body):
     path: str = ""
+
+
+class NoteRestoreRequest(Body):
+    path: str = ""
+    sha: str = ""
+
+
+class TrashRestoreRequest(Body):
+    name: str = ""
 
 
 class NoteTagsRequest(Body):

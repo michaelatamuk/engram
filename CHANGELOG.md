@@ -10,6 +10,10 @@ settings keys and canonical routes are unchanged; see
   one row with a passage count, shows why the lead matched (vector/BM25 ranks)
   and gives broader-query and filter hints when nothing is found. `/api/search`
   accepts `explain=1`, and the `Hit` contract carries `vector_rank`/`fts_rank`.
+- History and trash are available in the web UI. A note sidebar panel lists
+  revisions with restore; Settings lists trashed notes with restore. New routes:
+  `GET /api/notes/history`, `POST /api/notes/restore`, `GET /api/trash` and
+  `POST /api/trash/restore`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

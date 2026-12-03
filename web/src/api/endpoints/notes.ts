@@ -62,6 +62,21 @@ export const notesApi = {
     }),
   deleteNote: (path: string) =>
     postJson<{ trashed: string }>("/api/notes/delete", { path }),
+  history: (path: string) =>
+    getJson<{ items: { sha: string; created: string }[] }>(
+      `/api/notes/history?path=${encodeURIComponent(path)}`,
+    ),
+  restoreRevision: (path: string, sha: string) =>
+    postJson<{ path: string; sha?: string | null }>("/api/notes/restore", {
+      path,
+      sha,
+    }),
+  trash: () =>
+    getJson<{
+      items: { name: string; path: string; deleted: string }[];
+    }>("/api/trash"),
+  restoreTrash: (name: string) =>
+    postJson<{ path: string }>("/api/trash/restore", { name }),
   renameNote: (from: string, to: string) =>
     postJson<{ path: string }>("/api/notes/rename", { from, to }),
   bulk: (action: "tag" | "move" | "delete", paths: string[], value: string) =>

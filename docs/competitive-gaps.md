@@ -104,9 +104,9 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [ ] **U2 - Proposal review UI.** List merge/link proposals, accept, reject and
   show contradictions. Exit: every proposal action is available without CLI,
   with the same undo/trash safety.
-- [ ] **U3 - History and trash UI.** Revision list, diff/preview, restore a
-  revision, list trash, restore from trash, restore a vault zip. Exit: a note
-  deleted or edited by mistake is recoverable from the web UI.
+- [x] **U3 - History and trash UI.** Revision list, preview, restore a
+  revision, list trash and restore from trash. Vault-zip restore stays in U5.
+  Exit: a note deleted or edited by mistake is recoverable from the web UI.
 - [ ] **U4 - Property schema UI.** Add, edit and remove property definitions,
   including type, options and scope. Exit: schema changes do not require
   editing `.engram/properties.json`.

@@ -450,6 +450,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revision history */
+        get: operations["notes_history_api_notes_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a revision */
+        post: operations["notes_restore_api_notes_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List trashed notes */
+        get: operations["trash_list_api_trash_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trash/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a trashed note */
+        post: operations["trash_restore_api_trash_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/tags": {
         parameters: {
             query?: never;
@@ -1439,6 +1507,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** HistoryResponse */
+        HistoryResponse: {
+            /** Items */
+            items: components["schemas"]["Revision"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** Hit */
         Hit: {
             /** Id */
@@ -1646,6 +1721,21 @@ export interface components {
              * @default
              */
             status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** NoteRestoreRequest */
+        NoteRestoreRequest: {
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Sha
+             * @default
+             */
+            sha: string;
         } & {
             [key: string]: unknown;
         };
@@ -1998,6 +2088,15 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** Revision */
+        Revision: {
+            /** Sha */
+            sha: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** SchemaResponse */
         SchemaResponse: {
             /** Properties */
@@ -2322,6 +2421,41 @@ export interface components {
             path?: string | null;
             /** Error */
             error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** TrashItem */
+        TrashItem: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Deleted */
+            deleted: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** TrashResponse */
+        TrashResponse: {
+            /** Items */
+            items: components["schemas"]["TrashItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** TrashRestoreRequest */
+        TrashRestoreRequest: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** TrashRestoreResponse */
+        TrashRestoreResponse: {
+            /** Path */
+            path: string;
         } & {
             [key: string]: unknown;
         };
@@ -3146,6 +3280,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notes_history_api_notes_history_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notes_restore_api_notes_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NoteRestoreRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteWriteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trash_list_api_trash_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashResponse"];
+                };
+            };
+        };
+    };
+    trash_restore_api_trash_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TrashRestoreRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashRestoreResponse"];
                 };
             };
             /** @description Validation Error */
