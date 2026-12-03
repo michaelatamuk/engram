@@ -1,5 +1,5 @@
 import type { NoteRow } from "../../api/types";
-import { groupByMonth } from "../../lib/notes-views";
+import { dateCell, groupByMonth } from "../../lib/notes-views";
 import { NoteLink } from "./shared";
 
 export function NoteCalendar({
@@ -24,7 +24,7 @@ export function NoteCalendar({
             {group.notes.map((note) => (
               <li key={note.path}>
                 <NoteLink path={note.path} />{" "}
-                <span class="muted">{note.modified.slice(0, 10)}</span>
+                <span class="muted">{dateCell(note, property)}</span>
               </li>
             ))}
           </ul>

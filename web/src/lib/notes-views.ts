@@ -57,6 +57,10 @@ export function cell(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
+export function dateCell(note: NoteRow, property: string): string {
+  return cell(note.values[property]).slice(0, 10) || "No date";
+}
+
 export function groupNotes(notes: NoteRow[], property: string): NoteGroup[] {
   const groups = new Map<string, NoteRow[]>();
   for (const note of notes) {
