@@ -41,12 +41,14 @@ cross-cutting helpers that lower layers may use.
 frozen `Settings` dataclass and `load()`, `aliases.py` reads the search alias
 map, and `registry/` is the single settings registry split by the surface each
 setting belongs to: `types.py` holds `Setting` and `SettingError`;
-`registry.py` aggregates the group tuples, owns the lookups (`BY_KEY`,
-`SECRET_KEYS`, `RESTART_FIELDS`) and all file/environment behavior (`resolve`,
-`dump`, `parse_document`, `write`, `remove`, `backup`, `describe`); `groups/`
-keeps one module per Settings UI group plus `meaning.py` for "How meaning is
-compared". `registry.py` concatenates the groups in `GROUPS` order, so the
-Settings page keeps its stable order. `config/__init__.py` re-exports
+`registry.py` aggregates the group tuples and owns the lookups (`BY_KEY`,
+`SECRET_KEYS`, `RESTART_FIELDS`); `values.py` parses and resolves values
+(`parse_value`, `parse_document`, `read_file`, `resolve`, `file_values`),
+`write.py` renders and mutates the file (`dump`, `write`, `remove`, `backup`)
+and `describe.py` builds the Settings page data. `groups/` keeps one module per
+Settings UI group plus `meaning.py` for "How meaning is compared". `registry.py`
+concatenates the groups in `GROUPS` order, so the Settings page keeps its stable
+order. `config/__init__.py` re-exports
 `Settings` and `load`, and `config/registry/__init__.py` re-exports the
 registry's public names. The maps and rules live in `config/README.md`,
 `config/registry/README.md` and `config/registry/groups/`.

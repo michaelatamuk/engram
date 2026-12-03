@@ -1,4 +1,4 @@
-"""The single registry of settings, split by domain.
+"""The single registry of settings, split by responsibility.
 
 CLI, API and GUI read this package. ``config.registry`` re-exports the public
 names that older flat settings modules exposed.
@@ -6,6 +6,7 @@ names that older flat settings modules exposed.
 
 from __future__ import annotations
 
+from .describe import describe
 from .registry import (
     BY_FIELD,
     BY_KEY,
@@ -15,19 +16,17 @@ from .registry import (
     SETTINGS,
     SETTINGS_FILE,
     SETTINGS_VERSION,
-    backup,
-    describe,
-    dump,
+)
+from .types import Setting, SettingError
+from .values import (
     file_values,
     parse_document,
     parse_value,
     read_file,
-    remove,
     resolve,
     settings_file,
-    write,
 )
-from .types import Setting, SettingError
+from .write import backup, dump, remove, write
 
 __all__ = [
     "BY_FIELD",

@@ -7,6 +7,13 @@
   the note cache and `queue.ts` the queue, sync signals and flush loop, while
   `index.ts` re-exports every previous name and keeps the online/offline
   listeners. Imports, types and behavior are unchanged.
+- The settings registry is split by responsibility. `config/registry/registry.py`
+  now holds only the catalog (`SETTINGS`, `GROUPS`, the lookups and the file
+  name/version); parsing and resolution live in `values.py`, rendering and
+  mutation in `write.py`, and the Settings page data in `describe.py`.
+  `config.registry` re-exports the same public names, and setting labels,
+  values, precedence, secret handling, error messages and the file format are
+  unchanged.
 - The web components are grouped by feature. `web/src/components/` now has
   `app/`, `answer/`, `note/`, `search/`, `reader/` (with `reader/pdf/`),
   `settings/`, `capture/` and `common/`, and each file is named by its
