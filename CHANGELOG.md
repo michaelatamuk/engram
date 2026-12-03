@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The note UI is split into sections. `NoteEditor` now composes `editor/`
+  modules for its banners, toolbar, edit pane and view pane, and `NoteSidebar`
+  composes `sidebar/` modules for tags, properties, highlights and links. The
+  exports, props, markup, CSS classes, labels, ARIA roles and handlers are
+  unchanged.
 - The web offline layer is a package. `web/src/lib/offline.ts` became
   `web/src/lib/offline/`: `storage.ts` holds the IndexedDB plumbing, `cache.ts`
   the note cache and `queue.ts` the queue, sync signals and flush loop, while
