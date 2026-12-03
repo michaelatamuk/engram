@@ -245,6 +245,9 @@ engram saved --add atlas --query "Atlas Search" --frequency daily
 engram research               # run due saved searches
 ```
 
+The examples use the demo vault in [`examples/vault/`](examples/vault/); copy it
+to `vault/` or replace `atlas` with a term from your own notes.
+
 The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 
 ## Docs
