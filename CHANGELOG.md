@@ -6,6 +6,9 @@
 settings keys and canonical routes are unchanged; see
 [`docs/migration-0.2.md`](docs/migration-0.2.md) for the renamed aliases.
 
+- The GUI stylesheet is split by feature. `web/src/styles/app.css` became
+  `web/src/styles/app/` partials imported in order from `web/src/main.tsx`; the
+  selectors, declarations and cascade order are unchanged.
 - `engram.store.sqlite` is connection-only. The package `__init__` exports just
   `connect` and `writing`; every table function now comes from its own module
   (`catalog`, `notes`, `memory`, `highlights`, `reviews`, `captures`,

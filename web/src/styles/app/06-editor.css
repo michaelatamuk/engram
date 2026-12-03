@@ -1,0 +1,27 @@
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.editor {
+  width: 100%;
+  min-height: 420px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: 13px/1.6 var(--mono);
+  resize: vertical;
+}
+
+.preview {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  overflow: auto;
+  max-height: 560px;
+}
+

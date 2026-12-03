@@ -1,0 +1,21 @@
+.note-text {
+  white-space: pre-wrap;
+  font: 13px/1.65 var(--mono);
+  margin: 0;
+}
+
+.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--accent-text);
+  color: #fff;
+  font: 600 11px var(--mono);
+  padding: 0 4px;
+  margin: 0 1px;
+  vertical-align: 1px;
+}
+
