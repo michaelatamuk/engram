@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 
 from ....config import Settings
 from ....config import registry as settings
-from ....store import sqlite
+from ....store.sqlite import insights as insight_store
+from ....store.sqlite import memory as memory_store
+from ....store.sqlite import meta as meta_store
 
 
 def health(conn, cfg: Settings) -> dict:
-    counts = dict(sqlite.counts(conn))
+    counts = dict(meta_store.counts(conn))
     rows = conn.execute("SELECT MAX(mtime) AS latest FROM files").fetchone()
     latest = rows["latest"] if rows else None
     changed = (
@@ -18,7 +20,7 @@ def health(conn, cfg: Settings) -> dict:
         if latest
         else ""
     )
-    events = sqlite.recent_events(conn, 1)
+    events = memory_store.recent_events(conn, 1)
     last_event = dict(events[0]) if events else None
     local = any(
         host in cfg.llm_base_url
@@ -41,7 +43,7 @@ def health(conn, cfg: Settings) -> dict:
 
 
 def model_usage(conn, days: int = 30) -> dict:
-    rows = sqlite.usage_by_day(conn, days)
+    rows = insight_store.usage_by_day(conn, days)
     totals = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
     items: list[dict] = []
     for row in rows:

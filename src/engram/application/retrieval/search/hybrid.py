@@ -7,7 +7,9 @@ from ....core import query as core_query
 from ....core import simhash as core_simhash
 from ....log import get
 from ....providers import rerank as reranker
-from ....store import sqlite
+from ....store.sqlite import catalog as catalog_store
+from ....store.sqlite import insights as insight_store
+from ....store.sqlite import memory as memory_store
 from ...clock import now
 from ...content.indexing.models import ensure_model, floor_score
 from .budget import start_model_query, take_model_call
@@ -27,7 +29,7 @@ def search(
 ) -> list[dict]:
     results = _search(conn, cfg, query, k, pool, explain)
     try:
-        sqlite.log_query(conn, now(), query, "search", len(results))
+        insight_store.log_query(conn, now(), query, "search", len(results))
         conn.commit()
     except Exception as exc:  # noqa: BLE001 - logging must not break search
         log.warning("could not log the query: %s", exc)
@@ -51,7 +53,7 @@ def _search(
 
     allowed: set[int] | None = None
     if parsed.filters.any():
-        allowed = sqlite.file_ids_for(
+        allowed = catalog_store.file_ids_for(
             conn,
             path=parsed.filters.path,
             tags=parsed.filters.tags,
@@ -85,7 +87,7 @@ def _search(
     results = core_simhash.dedupe(results, distance=3)
 
     if cfg.salience and len(results) > 1:
-        weights = sqlite.path_salience(conn)
+        weights = memory_store.path_salience(conn)
         results.sort(
             key=lambda item: item["rrf"] + 0.002 * weights.get(item["path"], 0.0),
             reverse=True,

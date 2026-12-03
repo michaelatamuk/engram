@@ -5,12 +5,14 @@ from __future__ import annotations
 from ....config import Settings
 from ....core import simhash as core_simhash
 from ....providers import embeddings
-from ....store import sqlite, vectors
+from ....store import vectors
+from ....store.sqlite import catalog as catalog_store
+from ....store.sqlite import highlights as highlight_store
 
 
 def reanchor_highlights(conn, rel: str, body: str) -> None:
     """Move highlight offsets after an edit; never delete an orphan."""
-    for row in sqlite.highlights_for(conn, rel):
+    for row in highlight_store.highlights_for(conn, rel):
         quote = row["quote"]
         old = row["start_off"]
         positions: list[int] = []
@@ -33,9 +35,9 @@ def reanchor_highlights(conn, rel: str, body: str) -> None:
                 chosen = near[0]
 
         if chosen is None:
-            sqlite.update_highlight_anchor(conn, int(row["id"]), None, None, True)
+            highlight_store.update_highlight_anchor(conn, int(row["id"]), None, None, True)
         else:
-            sqlite.update_highlight_anchor(
+            highlight_store.update_highlight_anchor(
                 conn, int(row["id"]), chosen, chosen + len(quote), False
             )
 
@@ -49,17 +51,17 @@ def index_highlight(
     comment: str = "",
 ) -> None:
     """Highlights are ordinary chunks, so search and citations see them."""
-    row = sqlite.find_file(conn, rel)
+    row = catalog_store.find_file(conn, rel)
     if row is None:
         return
-    existing = sqlite.chunk_for_highlight(conn, highlight_id)
+    existing = catalog_store.chunk_for_highlight(conn, highlight_id)
     if existing is not None:
-        sqlite.delete_chunk(conn, int(existing["id"]))
+        catalog_store.delete_chunk(conn, int(existing["id"]))
     text = f"Highlight from {rel}: {quote.strip()}"
     if comment.strip():
         text += f"\n{comment.strip()}"
     vector = embeddings.embed([text], cfg)[0]
-    chunk_id = sqlite.add_chunk(
+    chunk_id = catalog_store.add_chunk(
         conn,
         int(row["id"]),
         100_000 + highlight_id,
@@ -70,4 +72,4 @@ def index_highlight(
         None,
         highlight_id=highlight_id,
     )
-    sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
+    catalog_store.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))

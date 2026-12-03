@@ -5,7 +5,7 @@ from __future__ import annotations
 from ....config import Settings
 from ....core import query as core_query
 from ....parse import read_document
-from ....store import sqlite
+from ....store.sqlite import catalog as catalog_store
 
 
 def matches(conn, cfg: Settings, query: str) -> dict:
@@ -21,7 +21,7 @@ def matches(conn, cfg: Settings, query: str) -> dict:
 
     allowed: set[int] | None = None
     if parsed.filters.any():
-        allowed = sqlite.file_ids_for(
+        allowed = catalog_store.file_ids_for(
             conn,
             path=parsed.filters.path,
             tags=parsed.filters.tags,
@@ -35,7 +35,7 @@ def matches(conn, cfg: Settings, query: str) -> dict:
     per_file: dict[str, int] = {}
     scanned = 0
 
-    for row in sqlite.all_files(conn):
+    for row in catalog_store.all_files(conn):
         if allowed is not None and row["id"] not in allowed:
             continue
         path = cfg.vault / row["path"]

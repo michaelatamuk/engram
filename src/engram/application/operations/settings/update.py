@@ -14,6 +14,8 @@ from ....config import registry as settings
 from ....core.errors import EngramError
 from ....log import get
 from ....store import sqlite
+from ....store.sqlite import memory as memory_store
+from ....store.sqlite import meta as meta_store
 from ...clock import now
 
 log = get("settings")
@@ -39,7 +41,7 @@ def _settings_event(cfg: Settings, key: str, change: dict, surface: str) -> None
     try:
         conn = sqlite.connect(cfg.db_path)
         try:
-            sqlite.add_event(
+            memory_store.add_event(
                 conn,
                 now(),
                 "settings.changed",
@@ -112,7 +114,7 @@ def settings_impact(cfg: Settings, keys: list[str]) -> list[dict]:
     try:
         conn = sqlite.connect(cfg.db_path)
         try:
-            counts = dict(sqlite.counts(conn))
+            counts = dict(meta_store.counts(conn))
         finally:
             conn.close()
     except Exception:  # noqa: BLE001 - an estimate is optional

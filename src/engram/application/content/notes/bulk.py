@@ -9,6 +9,7 @@ from ....config import Settings
 from ....core.errors import Conflict, EngramError
 from ....parse import frontmatter
 from ....store import sqlite
+from ....store.sqlite import jobs as job_store
 from ...clock import now
 from ...content.indexing.ingest import ingest
 from .lifecycle import delete_note
@@ -22,7 +23,7 @@ def _remember_undo(cfg: Settings, entries: list[dict]) -> str:
     conn = sqlite.connect(cfg.db_path)
     try:
         with sqlite.writing(conn):
-            sqlite.add_undo_batch(conn, token, entries, now())
+            job_store.add_undo_batch(conn, token, entries, now())
     finally:
         conn.close()
     return token
@@ -93,7 +94,7 @@ def undo_bulk(cfg: Settings, token: str) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
         with sqlite.writing(conn):
-            entries = sqlite.take_undo_batch(conn, token)
+            entries = job_store.take_undo_batch(conn, token)
     finally:
         conn.close()
     if entries is None:

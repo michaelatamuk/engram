@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ...config import Settings
-from ...store import sqlite
+from ...store.sqlite import notes as note_store
 from .links import _link_index
 
 
@@ -18,7 +18,7 @@ def graph(conn, cfg: Settings, limit: int = 1500) -> dict:
 
     edges: list[dict] = []
     seen: set[tuple[str, str]] = set()
-    for link in sqlite.all_links(conn):
+    for link in note_store.all_links(conn):
         target = keys.get(link["dst"])
         if target is None or target not in known or link["src"] not in known:
             continue

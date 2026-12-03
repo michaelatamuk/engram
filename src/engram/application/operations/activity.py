@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from ...store import sqlite
+from ...store.sqlite import insights as insight_store
 from ..clock import now
 
 
 def note_viewed(conn, path: str) -> None:
-    sqlite.record_view(conn, path, now())
+    insight_store.record_view(conn, path, now())
     conn.commit()

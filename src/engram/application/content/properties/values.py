@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ....config import Settings
-from ....store import sqlite
+from ....store.sqlite import notes as note_store
 from .schema import property_schema
 
 
@@ -15,7 +15,7 @@ def properties_of(conn, cfg: Settings, rel: str) -> dict:
         if not item["scope"] or rel.startswith(item["scope"] + "/")
     ]
     values: dict[str, list[str]] = {}
-    for row in sqlite.properties_for(conn, rel):
+    for row in note_store.properties_for(conn, rel):
         values.setdefault(row["name"], []).append(row["value"])
 
     return {

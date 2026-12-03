@@ -9,7 +9,7 @@ import yaml
 from ...config import Settings
 from ...log import get
 from ...providers import llm
-from ...store import sqlite
+from ...store.sqlite import memory as memory_store
 
 log = get("application.contradictions")
 
@@ -50,7 +50,7 @@ def contradictions(conn, cfg: Settings, limit: int = 20) -> list[dict]:
 
     found: list[dict] = []
     for row in rows:
-        mentions = sqlite.entity_mentions(conn, row["name"])
+        mentions = memory_store.entity_mentions(conn, row["name"])
         for index, first in enumerate(mentions):
             for second in mentions[index + 1 :]:
                 if len(found) >= limit:

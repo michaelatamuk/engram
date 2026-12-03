@@ -5,6 +5,7 @@ from pathlib import Path
 
 from engram import api, config
 from engram.store import sqlite
+from engram.store.sqlite import meta as meta_store
 
 BODY = "The banana protocol rotates keys every hour and logs every exchange."
 
@@ -47,7 +48,7 @@ class DedupeTest(unittest.TestCase):
         self.assertEqual(hits[0]["path"], "copy.md")
 
     def test_both_files_remain_indexed(self):
-        self.assertEqual(sqlite.counts(self.conn)["files"], 2)
+        self.assertEqual(meta_store.counts(self.conn)["files"], 2)
 
 
 if __name__ == "__main__":

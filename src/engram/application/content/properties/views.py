@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ....config import Settings
-from ....store import sqlite
+from ....store.sqlite import notes as note_store
 from .schema import property_schema
 
 
@@ -18,10 +18,10 @@ def note_list(
 ) -> dict:
     """Every note with its typed values, filtered and sorted by properties."""
     required = sorted((filters or {}).items())
-    rows = sqlite.note_list(conn, required, sort)
+    rows = note_store.note_list(conn, required, sort)
 
     values: dict[str, dict[str, Any]] = {}
-    for row in sqlite.property_values(conn):
+    for row in note_store.property_values(conn):
         bucket = values.setdefault(row["path"], {})
         current = bucket.get(row["name"])
         if current is None:

@@ -11,6 +11,7 @@ from pathlib import Path
 from ....config import Settings
 from ....core.errors import EngramError
 from ....store import sqlite
+from ....store.sqlite import meta as meta_store
 from ...clock import now
 from ...content.indexing.ingest import ingest
 from ...content.notes.paths import resolve_note
@@ -106,7 +107,7 @@ def restore(cfg: Settings, source: Path, force: bool = False) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
         ingest(conn, cfg, full=True)
-        counts = dict(sqlite.counts(conn))
+        counts = dict(meta_store.counts(conn))
     finally:
         conn.close()
     return {"restored": len(files), **counts}

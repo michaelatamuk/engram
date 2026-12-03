@@ -7,7 +7,8 @@ from pathlib import Path
 from ...config import Settings
 from ...core import links as core_links
 from ...core.errors import EngramError
-from ...store import sqlite
+from ...store.sqlite import catalog as catalog_store
+from ...store.sqlite import notes as note_store
 
 
 def backlinks(conn, rel: str) -> list[dict]:
@@ -15,32 +16,32 @@ def backlinks(conn, rel: str) -> list[dict]:
     stem = Path(rel).stem.lower()
     return [
         {"src": row["src"], "alias": row["alias"]}
-        for row in sqlite.links_to(conn, {key, stem})
+        for row in note_store.links_to(conn, {key, stem})
     ]
 
 
 def outgoing(conn, rel: str) -> list[dict]:
     return [
         {"dst": row["dst"], "anchor": row["anchor"], "alias": row["alias"]}
-        for row in sqlite.links_from(conn, rel)
+        for row in note_store.links_from(conn, rel)
     ]
 
 
 def broken_links(conn, cfg: Settings) -> list[dict]:
     keys: set[str] = set()
-    for row in sqlite.all_files(conn):
+    for row in catalog_store.all_files(conn):
         keys.add(core_links.normalise(row["path"]))
         keys.add(Path(row["path"]).stem.lower())
 
     return [
         {"src": row["src"], "dst": row["dst"]}
-        for row in sqlite.all_links(conn)
+        for row in note_store.all_links(conn)
         if row["dst"] not in keys
     ]
 
 
 def _link_index(conn) -> tuple[dict[str, str], list[str]]:
-    rows = sqlite.all_files(conn)
+    rows = catalog_store.all_files(conn)
     keys: dict[str, str] = {}
     for row in rows:
         keys.setdefault(Path(row["path"]).stem.lower(), row["path"])
@@ -60,7 +61,7 @@ def neighbourhood(
         raise EngramError(f"not found: {rel}")
 
     adjacency: dict[str, set[str]] = {}
-    for link in sqlite.all_links(conn):
+    for link in note_store.all_links(conn):
         target = keys.get(link["dst"])
         source = link["src"]
         if target is None or target == source:

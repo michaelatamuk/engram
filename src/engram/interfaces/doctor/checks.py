@@ -13,6 +13,7 @@ from pathlib import Path
 from ... import __version__
 from ...config import Settings
 from ...store import sqlite
+from ...store.sqlite import meta as meta_store
 
 OK = "ok"
 WARN = "warn"
@@ -71,8 +72,8 @@ def run(cfg: Settings) -> list[Check]:
 
     try:
         conn = sqlite.connect(cfg.db_path)
-        counts = sqlite.counts(conn)
-        stored = sqlite.meta_get(conn, "embed_model")
+        counts = meta_store.counts(conn)
+        stored = meta_store.meta_get(conn, "embed_model")
         conn.close()
         checks.append(
             Check(

@@ -8,6 +8,7 @@ from pathlib import Path
 from engram import api, config
 from engram.core.errors import EngramError
 from engram.store import sqlite
+from engram.store.sqlite import insights as insight_store
 
 
 class BackupTest(unittest.TestCase):
@@ -100,7 +101,7 @@ class BackupTest(unittest.TestCase):
     def test_usage_is_aggregated_without_prompt_text(self):
         conn = sqlite.connect(self.cfg.db_path)
         try:
-            sqlite.add_model_call(
+            insight_store.add_model_call(
                 conn, "2026-12-03T10:00:00+00:00", "qwen", "answer", "abc", 10, 5, 100
             )
             conn.commit()

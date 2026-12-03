@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from engram import api, config
 from engram.store import sqlite
+from engram.store.sqlite import meta as meta_store
 
 
 class CaptureTest(unittest.TestCase):
@@ -60,7 +61,7 @@ class CaptureTest(unittest.TestCase):
 
         conn = sqlite.connect(self.cfg.db_path)
         try:
-            self.assertEqual(sqlite.counts(conn)["files"], 0)
+            self.assertEqual(meta_store.counts(conn)["files"], 0)
         finally:
             conn.close()
 

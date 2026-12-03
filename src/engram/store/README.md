@@ -1,7 +1,9 @@
 # store
 
-SQLite persistence. The public entry point is still `from engram.store import
-sqlite`; `sqlite` is now a package that re-exports the same functions.
+SQLite persistence. `from engram.store import sqlite` gives the connection
+lifecycle (`sqlite.connect`, `sqlite.writing`); callers import the table module
+they use, for example `from engram.store.sqlite import catalog`, rather than
+going through a package `__init__` facade.
 
 ```text
 store/

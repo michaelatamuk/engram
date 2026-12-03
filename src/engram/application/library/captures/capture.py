@@ -11,6 +11,7 @@ from ....core.errors import EngramError
 from ....core.text.slug import slugify
 from ....parse import frontmatter
 from ....store import sqlite
+from ....store.sqlite import captures as capture_store
 from ...content.indexing.ingest import ingest
 
 
@@ -43,7 +44,7 @@ def add_capture(
 
     conn = sqlite.connect(cfg.db_path)
     try:
-        existing = sqlite.find_capture(conn, digest)
+        existing = capture_store.find_capture(conn, digest)
         if existing is not None and (cfg.vault / existing["path"]).is_file():
             return {"path": existing["path"], "duplicate": True}
 
@@ -58,7 +59,7 @@ def add_capture(
         content += body + "\n"
         target.write_text(content, encoding="utf-8")
 
-        sqlite.save_capture(conn, digest, rel, created)
+        capture_store.save_capture(conn, digest, rel, created)
         conn.commit()
         if index:
             ingest(conn, cfg)

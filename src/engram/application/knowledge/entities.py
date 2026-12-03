@@ -8,18 +8,19 @@ import yaml
 
 from ...config import Settings
 from ...parse import Document, read_document
-from ...store import sqlite
+from ...store.sqlite import catalog as catalog_store
+from ...store.sqlite import memory as memory_store
 from ..content.indexing.entities import entity_names, record_entities
 
 
 def memory(conn, cfg: Settings, name: str) -> dict | None:
     """Everything the base remembers about one entity, in time order."""
     key = name.strip().lower()
-    row = sqlite.entity_row(conn, key)
+    row = memory_store.entity_row(conn, key)
     if row is None:
         return None
 
-    mentions = sqlite.entity_mentions(conn, key)
+    mentions = memory_store.entity_mentions(conn, key)
     return {
         "name": row["display"],
         "salience": row["salience"],
@@ -43,16 +44,16 @@ def entities(conn, cfg: Settings, limit: int = 50) -> list[dict]:
             "salience": row["salience"],
             "pinned": bool(row["pinned"]),
         }
-        for row in sqlite.all_entities(conn, limit)
+        for row in memory_store.all_entities(conn, limit)
     ]
 
 
 def rebuild_entities(conn, cfg: Settings) -> dict[str, int]:
     """Re-extract every entity from the vault. Events are untouched."""
-    sqlite.clear_memory(conn)
+    memory_store.clear_memory(conn)
     entities_count = 0
 
-    for row in sqlite.all_files(conn):
+    for row in catalog_store.all_files(conn):
         path = cfg.vault / row["path"]
         try:
             document = read_document(path)
@@ -62,7 +63,7 @@ def rebuild_entities(conn, cfg: Settings) -> dict[str, int]:
 
     conn.commit()
     return {
-        "entities": len(sqlite.all_entities(conn, 10_000)),
+        "entities": len(memory_store.all_entities(conn, 10_000)),
         "mentions": entities_count,
     }
 

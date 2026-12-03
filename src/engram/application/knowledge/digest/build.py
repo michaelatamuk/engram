@@ -8,7 +8,9 @@ from datetime import UTC, datetime, timedelta
 from ....config import Settings
 from ....core import tasks as core_tasks
 from ....parse import frontmatter, read_document
-from ....store import sqlite
+from ....store.sqlite import catalog as catalog_store
+from ....store.sqlite import insights as insight_store
+from ....store.sqlite import reviews as review_store
 from ...clock import now as clock_now
 from ...library.reading.reviews import due_reviews
 from ...retrieval.search.hybrid import _search
@@ -19,7 +21,7 @@ DIGEST_DIR = "notes/digest/"
 def _digest_paths(conn) -> list[str]:
     return [
         row["path"]
-        for row in sqlite.all_files(conn)
+        for row in catalog_store.all_files(conn)
         if not row["path"].startswith(DIGEST_DIR)
     ]
 
@@ -73,7 +75,7 @@ def _serendipity(conn, now: datetime) -> str | None:
         return None
 
     recent = (now - timedelta(days=14)).isoformat(timespec="seconds")
-    viewed = sqlite.viewed_paths(conn, recent)
+    viewed = insight_store.viewed_paths(conn, recent)
     candidates = [path for path in paths if path not in viewed] or paths
     index = (
         int(hashlib.sha256(now.date().isoformat().encode("utf-8")).hexdigest(), 16)
@@ -85,7 +87,7 @@ def _serendipity(conn, now: datetime) -> str | None:
 def _saved_matches(conn, cfg: Settings) -> list[dict]:
     found: list[dict] = []
     now = datetime.now(UTC)
-    for row in sqlite.saved_searches(conn):
+    for row in insight_store.saved_searches(conn):
         hits = _search(conn, cfg, row["query"], k=3)
         last_run = row["last_run"]
         stale = True
@@ -103,7 +105,7 @@ def _saved_matches(conn, cfg: Settings) -> list[dict]:
                 "stale": stale,
             }
         )
-        sqlite.touch_saved_search(conn, row["id"], clock_now())
+        insight_store.touch_saved_search(conn, row["id"], clock_now())
     conn.commit()
     return found
 
@@ -113,21 +115,21 @@ def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
     week = (now - timedelta(days=7)).isoformat(timespec="seconds")
     month = (now - timedelta(days=30)).isoformat(timespec="seconds")
 
-    recent = [dict(row) for row in sqlite.events_since(conn, week)][:20]
+    recent = [dict(row) for row in insight_store.events_since(conn, week)][:20]
     review_items: list[dict] = []
     for item in due_reviews(conn, now.isoformat(timespec="seconds"), 20):
         key = f"review:{item['id']}"
-        if sqlite.digest_seen(conn, now.date().isoformat(), key):
+        if review_store.digest_seen(conn, now.date().isoformat(), key):
             continue
-        sqlite.mark_digest_seen(conn, now.date().isoformat(), key)
+        review_store.mark_digest_seen(conn, now.date().isoformat(), key)
         review_items.append(item)
 
     saved_items: list[dict] = []
     for item in _saved_matches(conn, cfg):
         key = f"search:{item['name']}"
-        if sqlite.digest_seen(conn, now.date().isoformat(), key):
+        if review_store.digest_seen(conn, now.date().isoformat(), key):
             continue
-        sqlite.mark_digest_seen(conn, now.date().isoformat(), key)
+        review_store.mark_digest_seen(conn, now.date().isoformat(), key)
         saved_items.append(item)
     conn.commit()
 
@@ -138,7 +140,7 @@ def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
         "on_this_day": _on_this_day(conn, now),
         "projects": _active_projects(cfg, recent),
         "zero_results": [
-            dict(row) for row in sqlite.zero_result_queries(conn, month)
+            dict(row) for row in insight_store.zero_result_queries(conn, month)
         ],
         "serendipity": _serendipity(conn, now),
         "saved": saved_items,

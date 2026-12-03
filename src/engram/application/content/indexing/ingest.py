@@ -13,7 +13,11 @@ from ....core import simhash as core_simhash
 from ....core.text.properties import property_rows
 from ....parse import SUPPORTED, read_document
 from ....providers import embeddings
-from ....store import sqlite, vectors
+from ....store import vectors
+from ....store.sqlite import catalog as catalog_store
+from ....store.sqlite import highlights as highlight_store
+from ....store.sqlite import memory as memory_store
+from ....store.sqlite import notes as note_store
 from ...clock import now
 from .entities import record_entities, record_event
 from .highlights import index_highlight, reanchor_highlights
@@ -55,22 +59,22 @@ def index_file(
     sha = hashlib.sha256(raw).hexdigest()
     mtime = path.stat().st_mtime
 
-    row = sqlite.find_file(conn, rel)
+    row = catalog_store.find_file(conn, rel)
     if row and row["sha"] == sha and not full:
         counters["unchanged"] += 1
         return rel
 
     document = read_document(path)
     pieces = core_chunk.split(document.text, cfg.chunk_size, cfg.chunk_overlap)
-    file_id, created = sqlite.save_file(conn, rel, mtime, sha, document.created)
-    sqlite.replace_tags(conn, file_id, document.tags)
-    sqlite.replace_properties(conn, rel, property_rows(document.meta))
+    file_id, created = catalog_store.save_file(conn, rel, mtime, sha, document.created)
+    catalog_store.replace_tags(conn, file_id, document.tags)
+    note_store.replace_properties(conn, rel, property_rows(document.meta))
     reanchor_highlights(conn, rel, document.text)
     record_entities(conn, cfg, rel, document)
     record_event(conn, "note.added" if created else "note.updated", rel)
 
     parsed_links = core_links.parse(document.text)
-    sqlite.replace_links(
+    note_store.replace_links(
         conn,
         rel,
         [
@@ -78,15 +82,15 @@ def index_file(
             for link in parsed_links
         ],
     )
-    sqlite.add_revision(
+    note_store.add_revision(
         conn, rel, sha, raw.decode("utf-8", errors="replace"), now()
     )
-    sqlite.prune_revisions(conn, rel, cfg.revisions_keep)
+    note_store.prune_revisions(conn, rel, cfg.revisions_keep)
 
     if created:
         created_by_sha[sha] = rel
     else:
-        sqlite.drop_chunks(conn, file_id)
+        catalog_store.drop_chunks(conn, file_id)
 
     if not pieces:
         counters["emptied"] += 1
@@ -109,7 +113,7 @@ def index_file(
             end_off = start + len(body)
             cursor = start + 1
 
-        chunk_id = sqlite.add_chunk(
+        chunk_id = catalog_store.add_chunk(
             conn,
             file_id,
             order,
@@ -119,10 +123,10 @@ def index_file(
             start_off,
             end_off,
         )
-        sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
+        catalog_store.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
         counters["chunks"] += 1
 
-    for highlight_row in sqlite.highlights_for(conn, rel):
+    for highlight_row in highlight_store.highlights_for(conn, rel):
         index_highlight(
             conn,
             cfg,
@@ -166,17 +170,17 @@ def _ingest(
             seen.add(rel)
 
     if reconcile:
-        for row in sqlite.all_files(conn):
+        for row in catalog_store.all_files(conn):
             if row["path"] in seen:
                 continue
-            sqlite.delete_file(conn, int(row["id"]))
-            sqlite.orphan_highlights(conn, row["path"])
-            sqlite.replace_mentions(conn, row["path"], [])
+            catalog_store.delete_file(conn, int(row["id"]))
+            highlight_store.orphan_highlights(conn, row["path"])
+            memory_store.replace_mentions(conn, row["path"], [])
             record_event(conn, "note.removed", row["path"])
             # Same bytes under a new name is a rename, not a deletion.
             key = "renamed" if row["sha"] in created_by_sha else "removed"
             if key == "renamed":
-                sqlite.rename_link_target(
+                note_store.rename_link_target(
                     conn,
                     core_links.normalise(row["path"]),
                     core_links.normalise(created_by_sha[row["sha"]]),

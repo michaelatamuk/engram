@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from engram import api, config
 from engram.store import sqlite
+from engram.store.sqlite import memory as memory_store
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "eval" / "entities.yaml"
@@ -46,7 +47,7 @@ class MemoryTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_ingest_records_events(self):
-        events = sqlite.recent_events(self.conn, 10)
+        events = memory_store.recent_events(self.conn, 10)
         kinds = [row["kind"] for row in events]
         self.assertIn("note.added", kinds)
         self.assertIn("protocol.md", [row["ref"] for row in events])

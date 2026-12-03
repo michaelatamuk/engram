@@ -9,6 +9,7 @@ from ... import api
 from ...config import Settings
 from ...log import get
 from ...store import sqlite
+from ...store.sqlite import meta as meta_store
 
 log = get("watch")
 
@@ -38,12 +39,12 @@ def poll(cfg: Settings) -> dict[str, int] | None:
     current = list(signature(cfg.vault))
     conn = sqlite.connect(cfg.db_path)
     try:
-        stored = sqlite.meta_get(conn, SIGNATURE_KEY)
+        stored = meta_store.meta_get(conn, SIGNATURE_KEY)
         if stored is not None and json.loads(stored) == current:
             return None
 
         counters = api.ingest(conn, cfg)
-        sqlite.meta_set(
+        meta_store.meta_set(
             conn, SIGNATURE_KEY, json.dumps(list(signature(cfg.vault)))
         )
         conn.commit()

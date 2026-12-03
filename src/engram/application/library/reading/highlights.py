@@ -11,6 +11,8 @@ from ....config import Settings
 from ....core.errors import EngramError
 from ....core.text.slug import slugify
 from ....store import sqlite
+from ....store.sqlite import catalog as catalog_store
+from ....store.sqlite import highlights as highlight_store
 from ...clock import now
 from ...content.indexing.highlights import index_highlight
 from ...content.notes.paths import resolve_note
@@ -39,7 +41,7 @@ def add_highlight(
 
     conn = sqlite.connect(cfg.db_path)
     try:
-        highlight_id = sqlite.add_highlight(
+        highlight_id = highlight_store.add_highlight(
             conn,
             rel,
             text[:2000],
@@ -73,17 +75,17 @@ def list_highlights(conn, rel: str) -> list[dict]:
             "page": row["page"],
             "rects": json.loads(row["rects"]) if row["rects"] else [],
         }
-        for row in sqlite.highlights_for(conn, rel)
+        for row in highlight_store.highlights_for(conn, rel)
     ]
 
 
 def remove_highlight(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        chunk = sqlite.chunk_for_highlight(conn, highlight_id)
+        chunk = catalog_store.chunk_for_highlight(conn, highlight_id)
         if chunk is not None:
-            sqlite.delete_chunk(conn, int(chunk["id"]))
-        removed = sqlite.delete_highlight(conn, highlight_id)
+            catalog_store.delete_chunk(conn, int(chunk["id"]))
+        removed = highlight_store.delete_highlight(conn, highlight_id)
         conn.commit()
     finally:
         conn.close()
@@ -93,7 +95,7 @@ def remove_highlight(cfg: Settings, highlight_id: int) -> dict:
 
 
 def highlight_all(conn, query: str = "") -> list[dict]:
-    rows = sqlite.all_highlights(conn)
+    rows = highlight_store.all_highlights(conn)
     tags: dict[str, list[str]] = {}
     for row in conn.execute(
         "SELECT f.path, t.tag FROM tags t JOIN files f ON f.id = t.file_id"
@@ -128,7 +130,7 @@ def highlight_all(conn, query: str = "") -> list[dict]:
 def highlight_to_note(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        row = sqlite.highlight(conn, highlight_id)
+        row = highlight_store.highlight(conn, highlight_id)
     finally:
         conn.close()
     if row is None:
@@ -165,7 +167,7 @@ def highlight_to_note(cfg: Settings, highlight_id: int) -> dict:
 def export_highlight(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        row = sqlite.highlight(conn, highlight_id)
+        row = highlight_store.highlight(conn, highlight_id)
     finally:
         conn.close()
     if row is None:

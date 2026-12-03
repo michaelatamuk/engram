@@ -21,6 +21,7 @@ from engram import api, config
 from engram.core import simhash
 from engram.providers import embeddings
 from engram.store import sqlite, vectors
+from engram.store.sqlite import catalog as catalog_store
 
 WORDS = [
     "storage", "policy", "incident", "queue", "backup", "rotation", "pricing",
@@ -75,11 +76,11 @@ def main() -> int:
         try:
             started = time.perf_counter()
             conn.execute("BEGIN")
-            file_id, _ = sqlite.save_file(conn, "bench.md", 0.0, "sha")
+            file_id, _ = catalog_store.save_file(conn, "bench.md", 0.0, "sha")
             for index in range(args.chunks):
                 text = _passage(index)
                 vector = embeddings.hash_embed([text], args.dim)[0]
-                chunk_id = sqlite.add_chunk(
+                chunk_id = catalog_store.add_chunk(
                     conn,
                     file_id,
                     index,
@@ -87,7 +88,7 @@ def main() -> int:
                     text,
                     simhash.to_signed(simhash.simhash(text)),
                 )
-                sqlite.put_vector(conn, chunk_id, args.dim, vectors.pack(vector))
+                catalog_store.put_vector(conn, chunk_id, args.dim, vectors.pack(vector))
             conn.commit()
             build_seconds = time.perf_counter() - started
 

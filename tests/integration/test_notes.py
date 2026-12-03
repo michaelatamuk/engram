@@ -6,6 +6,7 @@ from pathlib import Path
 from engram import api, config
 from engram.core.errors import Conflict, EngramError
 from engram.store import sqlite
+from engram.store.sqlite import meta as meta_store
 
 
 class NotesTest(unittest.TestCase):
@@ -83,7 +84,7 @@ class NotesTest(unittest.TestCase):
 
         self.assertTrue((self.vault / ".engram-trash" / result["trashed"]).is_file())
         self.assertEqual(api.trashed(self.cfg), [result["trashed"]])
-        self.assertEqual(sqlite.counts(self.conn)["files"], 1)
+        self.assertEqual(meta_store.counts(self.conn)["files"], 1)
 
         restored = api.undelete(self.cfg, "target")
         self.assertEqual(restored["path"], "target.md")
@@ -92,7 +93,7 @@ class NotesTest(unittest.TestCase):
     def test_trash_is_excluded_from_the_index(self):
         api.delete_note(self.cfg, "target.md")
         api.ingest(self.conn, self.cfg)
-        self.assertEqual(sqlite.counts(self.conn)["files"], 1)
+        self.assertEqual(meta_store.counts(self.conn)["files"], 1)
 
     def test_write_note_requires_the_expected_hash(self):
         target = self.vault / "target.md"

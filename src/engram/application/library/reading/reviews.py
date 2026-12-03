@@ -7,6 +7,8 @@ from datetime import UTC, datetime, timedelta
 from ....config import Settings
 from ....core.errors import EngramError
 from ....store import sqlite
+from ....store.sqlite import highlights as highlight_store
+from ....store.sqlite import reviews as review_store
 from ...clock import now as clock_now
 
 REVIEW_INTERVALS = (1, 3, 7, 21, 60)
@@ -15,12 +17,12 @@ REVIEW_INTERVALS = (1, 3, 7, 21, 60)
 def add_review(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        if sqlite.highlight(conn, highlight_id) is None:
+        if highlight_store.highlight(conn, highlight_id) is None:
             raise EngramError(f"no highlight {highlight_id}")
         due = (datetime.now(UTC) + timedelta(days=1)).isoformat(
             timespec="seconds"
         )
-        sqlite.add_review(conn, highlight_id, due, 1, clock_now())
+        review_store.add_review(conn, highlight_id, due, 1, clock_now())
         conn.commit()
     finally:
         conn.close()
@@ -32,7 +34,7 @@ def add_review(cfg: Settings, highlight_id: int) -> dict:
 
 
 def due_reviews(conn, now: str | None = None, limit: int = 20) -> list[dict]:
-    rows = sqlite.due_reviews(conn, now or clock_now(), min(max(limit, 1), 100))
+    rows = review_store.due_reviews(conn, now or clock_now(), min(max(limit, 1), 100))
     return [
         {
             "id": row["id"],
@@ -54,7 +56,7 @@ def answer_review(cfg: Settings, review_id: int, result: str) -> dict:
         raise EngramError("result must be remembered, forgot or later")
     conn = sqlite.connect(cfg.db_path)
     try:
-        row = sqlite.review_by_id(conn, review_id)
+        row = review_store.review_by_id(conn, review_id)
         if row is None:
             raise EngramError(f"no review {review_id}")
 
@@ -70,7 +72,7 @@ def answer_review(cfg: Settings, review_id: int, result: str) -> dict:
         due = (datetime.now(UTC) + timedelta(days=interval)).isoformat(
             timespec="seconds"
         )
-        sqlite.update_review(conn, review_id, due, interval, streak, result)
+        review_store.update_review(conn, review_id, due, interval, streak, result)
         conn.commit()
     finally:
         conn.close()

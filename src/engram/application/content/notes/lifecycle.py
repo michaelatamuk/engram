@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from ....config import Settings
 from ....core.errors import EngramError
 from ....store import sqlite
+from ....store.sqlite import notes as note_store
 from ...content.indexing.ingest import ingest
 from .paths import resolve_note
 from .write import write_note
@@ -65,7 +66,7 @@ def history(cfg: Settings, rel: str) -> list[dict]:
     try:
         return [
             {"sha": row["sha"], "created": row["created"]}
-            for row in sqlite.revisions(conn, rel)
+            for row in note_store.revisions(conn, rel)
         ]
     finally:
         conn.close()
@@ -74,7 +75,7 @@ def history(cfg: Settings, rel: str) -> list[dict]:
 def restore_revision(cfg: Settings, rel: str, sha: str) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        content = sqlite.revision_content(conn, rel, sha)
+        content = note_store.revision_content(conn, rel, sha)
     finally:
         conn.close()
 

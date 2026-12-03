@@ -12,7 +12,7 @@ from ....core.errors import EngramError
 from ....core.text.slug import slugify
 from ....parse import frontmatter
 from ....parse import url as url_reader
-from ....store import sqlite
+from ....store.sqlite import highlights as highlight_store
 from ...content.notes.properties import set_property
 from ...content.notes.write import write_note
 
@@ -62,7 +62,7 @@ def reading_items(conn, cfg: Settings) -> list[dict]:
                 "author": str(meta.get("author") or ""),
                 "saved": str(meta.get("saved") or ""),
                 "status": str(meta.get("status") or "unread"),
-                "highlights": sqlite.highlight_count(conn, rel),
+                "highlights": highlight_store.highlight_count(conn, rel),
                 "words": len(body.split()),
             }
         )

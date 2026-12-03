@@ -6,6 +6,7 @@ from pathlib import Path
 from engram import api, config
 from engram.application.retrieval import evaluation
 from engram.store import sqlite
+from engram.store.sqlite import meta as meta_store
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "eval" / "corpus"
@@ -34,7 +35,7 @@ class EvalTest(unittest.TestCase):
 
     def test_corpus_is_big_enough(self):
         self.assertGreaterEqual(len(list(CORPUS.glob("*.md"))), 30)
-        self.assertGreaterEqual(sqlite.counts(self.conn)["chunks"], 300)
+        self.assertGreaterEqual(meta_store.counts(self.conn)["chunks"], 300)
 
     def test_questions_cover_at_least_twenty_files(self):
         questions = evaluation.load_questions(QUESTIONS)

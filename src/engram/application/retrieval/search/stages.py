@@ -8,7 +8,8 @@ from ....config import Settings
 from ....core import query as core_query
 from ....core.retrieval import ranking as core_ranking
 from ....providers import embeddings
-from ....store import sqlite, vectors
+from ....store import vectors
+from ....store.sqlite import catalog as catalog_store
 
 
 def _as_matrix(rows: list[list[float]]) -> Any:
@@ -29,7 +30,7 @@ class VectorCache:
         self.file_of: dict[int, int] = {}
 
     def load(self, conn, db_key: str) -> tuple[list[int], Any]:
-        stamp, rows = sqlite.all_vectors(conn)
+        stamp, rows = catalog_store.all_vectors(conn)
         token = (db_key, stamp)
         if token != self._stamp:
             self.ids = [chunk_id for chunk_id, _, _ in rows]
@@ -83,7 +84,7 @@ def _candidates(
         fts_rankings.append(
             [
                 chunk_id
-                for chunk_id in sqlite.fts_search(
+                for chunk_id in catalog_store.fts_search(
                     conn, core_query.fts_query(variant), fetch
                 )
                 if allowed is None or file_of.get(chunk_id) in allowed
@@ -102,7 +103,7 @@ def _fuse(
     """Fuse the rankings with RRF and load the winning rows."""
     fused = core_ranking.rrf_fuse(vector_rankings + fts_rankings)
     best = core_ranking.top_k(fused, pool)
-    rows = {row["id"]: row for row in sqlite.load_hits(conn, best)}
+    rows = {row["id"]: row for row in catalog_store.load_hits(conn, best)}
     return fused, best, rows
 
 

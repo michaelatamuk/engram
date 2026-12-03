@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ....config import Settings
 from ....core.errors import IndexStale
-from ....store import sqlite
+from ....store.sqlite import meta as meta_store
 
 
 def model_key(cfg: Settings) -> str:
@@ -19,7 +19,7 @@ def ensure_model(conn, cfg: Settings) -> None:
     key = (str(cfg.db_path), model_key(cfg))
     if key in _CHECKED:
         return
-    stored = sqlite.meta_get(conn, "embed_model")
+    stored = meta_store.meta_get(conn, "embed_model")
     if stored is not None and stored != model_key(cfg):
         raise IndexStale(
             f"index was built with {stored!r}, config now says {model_key(cfg)!r}. "
@@ -41,10 +41,10 @@ def floor_score(cfg: Settings) -> float:
 
 
 def check_model(conn, cfg: Settings) -> None:
-    stored = sqlite.meta_get(conn, "embed_model")
+    stored = meta_store.meta_get(conn, "embed_model")
     current = model_key(cfg)
     if stored is None:
-        sqlite.meta_set(conn, "embed_model", current)
+        meta_store.meta_set(conn, "embed_model", current)
         return
     if stored != current:
         raise IndexStale(

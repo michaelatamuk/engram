@@ -6,6 +6,7 @@ from pathlib import Path
 from engram import config
 from engram.interfaces import watcher
 from engram.store import sqlite
+from engram.store.sqlite import meta as meta_store
 
 
 class WatcherTest(unittest.TestCase):
@@ -62,7 +63,7 @@ class WatcherTest(unittest.TestCase):
         watcher.poll(self.cfg)
         conn = sqlite.connect(self.cfg.db_path)
         try:
-            stored = sqlite.meta_get(conn, watcher.SIGNATURE_KEY)
+            stored = meta_store.meta_get(conn, watcher.SIGNATURE_KEY)
         finally:
             conn.close()
         self.assertIsNotNone(stored)

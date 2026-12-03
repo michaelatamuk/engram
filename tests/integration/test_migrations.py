@@ -6,6 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from engram.store import sqlite
+from engram.store.sqlite import catalog as catalog_store
+from engram.store.sqlite import meta as meta_store
+from engram.store.sqlite import migrations as migration_store
 
 STORE = Path(sqlite.__file__).resolve().parents[1]
 SCHEMA = STORE / "schema.sql"
@@ -17,7 +20,7 @@ class MigrationTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.conn = sqlite.connect(self.root / "index.db")
-        self.latest = sqlite.latest_version()
+        self.latest = migration_store.latest_version()
 
     def tearDown(self):
         self.conn.close()
@@ -34,12 +37,12 @@ class MigrationTest(unittest.TestCase):
         conn = sqlite3.connect(self.root / f"old-{version}.db")
         conn.row_factory = sqlite3.Row
         conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-        sqlite.apply_migrations(conn, migrations)
+        migration_store.apply_migrations(conn, migrations)
         return conn
 
     def test_fresh_database_is_at_the_latest_version(self):
         self.assertEqual(
-            sqlite.meta_get(self.conn, "schema_version"), str(self.latest)
+            meta_store.meta_get(self.conn, "schema_version"), str(self.latest)
         )
 
     def test_a_new_migration_runs_exactly_once(self):
@@ -51,9 +54,9 @@ class MigrationTest(unittest.TestCase):
             encoding="utf-8",
         )
 
-        self.assertEqual(sqlite.apply_migrations(self.conn, migrations), [version])
+        self.assertEqual(migration_store.apply_migrations(self.conn, migrations), [version])
         self.assertEqual(
-            sqlite.meta_get(self.conn, "schema_version"), str(version)
+            meta_store.meta_get(self.conn, "schema_version"), str(version)
         )
         exists = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='extra'"
@@ -61,7 +64,7 @@ class MigrationTest(unittest.TestCase):
         self.assertIsNotNone(exists)
 
         # Second run applies nothing.
-        self.assertEqual(sqlite.apply_migrations(self.conn, migrations), [])
+        self.assertEqual(migration_store.apply_migrations(self.conn, migrations), [])
 
     def test_migrations_apply_in_numeric_order(self):
         migrations = self.root / "migrations"
@@ -74,17 +77,17 @@ class MigrationTest(unittest.TestCase):
             "CREATE TABLE earlier (id INTEGER);", "utf-8"
         )
 
-        self.assertEqual(sqlite.apply_migrations(self.conn, migrations), [first, second])
+        self.assertEqual(migration_store.apply_migrations(self.conn, migrations), [first, second])
 
     def test_reset_keeps_the_schema_version(self):
-        sqlite.save_file(self.conn, "note.md", 1.0, "sha")
+        catalog_store.save_file(self.conn, "note.md", 1.0, "sha")
 
-        sqlite.reset(self.conn)
+        meta_store.reset(self.conn)
 
         self.assertEqual(
-            sqlite.meta_get(self.conn, "schema_version"), str(self.latest)
+            meta_store.meta_get(self.conn, "schema_version"), str(self.latest)
         )
-        self.assertEqual(sqlite.counts(self.conn)["files"], 0)
+        self.assertEqual(meta_store.counts(self.conn)["files"], 0)
 
     def test_concurrent_first_connections_do_not_race(self):
         fresh = self.root / "concurrent.db"
@@ -92,7 +95,7 @@ class MigrationTest(unittest.TestCase):
         def open_once(_):
             conn = sqlite.connect(fresh)
             try:
-                return sqlite.meta_get(conn, "schema_version")
+                return meta_store.meta_get(conn, "schema_version")
             finally:
                 conn.close()
 
@@ -115,10 +118,10 @@ class MigrationTest(unittest.TestCase):
         conn = self._old_database(self.latest - 1)
         try:
             conn.execute("DROP TABLE schema_migrations")
-            sqlite.meta_set(conn, "schema_version", str(self.latest - 1))
+            meta_store.meta_set(conn, "schema_version", str(self.latest - 1))
             conn.commit()
 
-            applied = sqlite.apply_migrations(conn)
+            applied = migration_store.apply_migrations(conn)
 
             self.assertEqual(applied, [self.latest])
             rows = conn.execute(
@@ -128,7 +131,7 @@ class MigrationTest(unittest.TestCase):
                 [row["version"] for row in rows], list(range(1, self.latest + 1))
             )
             self.assertEqual(
-                sqlite.meta_get(conn, "schema_version"), str(self.latest)
+                meta_store.meta_get(conn, "schema_version"), str(self.latest)
             )
         finally:
             conn.close()
@@ -157,7 +160,7 @@ class MigrationTest(unittest.TestCase):
             )
             conn.commit()
 
-            applied = sqlite.apply_migrations(conn)
+            applied = migration_store.apply_migrations(conn)
 
             self.assertEqual(applied, [self.latest])
             tables = {
@@ -211,13 +214,13 @@ class MigrationTest(unittest.TestCase):
         version = self.latest + 1
         path = migrations / f"{version:04d}_once.sql"
         path.write_text("CREATE TABLE once (id INTEGER);", encoding="utf-8")
-        self.assertEqual(sqlite.apply_migrations(self.conn, migrations), [version])
+        self.assertEqual(migration_store.apply_migrations(self.conn, migrations), [version])
 
         path.write_text(
             "CREATE TABLE once (id INTEGER, extra TEXT);", encoding="utf-8"
         )
-        with self.assertRaises(sqlite.MigrationError):
-            sqlite.apply_migrations(self.conn, migrations)
+        with self.assertRaises(migration_store.MigrationError):
+            migration_store.apply_migrations(self.conn, migrations)
 
     def test_duplicate_migration_versions_are_refused(self):
         migrations = self.root / "migrations"
@@ -230,8 +233,8 @@ class MigrationTest(unittest.TestCase):
             "CREATE TABLE second (id INTEGER);", encoding="utf-8"
         )
 
-        with self.assertRaises(sqlite.MigrationError):
-            sqlite.apply_migrations(self.conn, migrations)
+        with self.assertRaises(migration_store.MigrationError):
+            migration_store.apply_migrations(self.conn, migrations)
 
     def test_failed_migration_rolls_back_and_is_not_recorded(self):
         migrations = self.root / "migrations"
@@ -244,7 +247,7 @@ class MigrationTest(unittest.TestCase):
         )
 
         with self.assertRaises(sqlite3.OperationalError):
-            sqlite.apply_migrations(self.conn, migrations)
+            migration_store.apply_migrations(self.conn, migrations)
 
         partial = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='partial'"
@@ -255,7 +258,7 @@ class MigrationTest(unittest.TestCase):
         self.assertIsNone(partial)
         self.assertIsNone(recorded)
         self.assertEqual(
-            sqlite.meta_get(self.conn, "schema_version"), str(self.latest)
+            meta_store.meta_get(self.conn, "schema_version"), str(self.latest)
         )
 
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from .... import api, config
 from ....application.retrieval import evaluation
 from ....core.errors import EngramError
-from ....store import sqlite
+from ....store.sqlite import meta as meta_store
 from .. import runtime
 
 ARROW = "\u203a"
@@ -20,7 +20,7 @@ def _cmd_ingest(args) -> int:
     cfg = config.load()
     conn = runtime._connect(cfg)
     if args.reset:
-        sqlite.reset(conn)
+        meta_store.reset(conn)
         print("index reset")
 
     counters = api.ingest(conn, cfg, full=args.full, reconcile=not args.no_reconcile)
@@ -86,7 +86,7 @@ def _cmd_stats(_args) -> int:
 
 
 def _cmd_reset(_args) -> int:
-    sqlite.reset(runtime._connect(config.load()))
+    meta_store.reset(runtime._connect(config.load()))
     print("index reset; vault untouched")
     return 0
 

@@ -13,6 +13,7 @@ from ....config import Settings
 from ....core.text.slug import slugify
 from ....parse import frontmatter
 from ....store import sqlite
+from ....store.sqlite import highlights as highlight_store
 from ...clock import now
 from ...content.indexing.highlights import index_highlight
 from ...content.notes.write import write_note
@@ -40,7 +41,7 @@ def import_readwise(cfg: Settings, source: Path) -> dict:
     try:
         existing = {
             (row["path"], row["quote"])
-            for row in sqlite.all_highlights(conn)
+            for row in highlight_store.all_highlights(conn)
         }
         notes: dict[str, str] = {}
         for row in rows:
@@ -104,7 +105,7 @@ def import_readwise(cfg: Settings, source: Path) -> dict:
                 path.read_text(encoding="utf-8", errors="replace")
             )[1]
             start = body.find(quote)
-            highlight_id = sqlite.add_highlight(
+            highlight_id = highlight_store.add_highlight(
                 conn,
                 rel,
                 quote,

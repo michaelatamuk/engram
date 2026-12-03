@@ -10,7 +10,7 @@ from ....config import aliases as alias_map
 from ....core import entities as core_entities
 from ....log import get
 from ....providers import llm
-from ....store import sqlite
+from ....store.sqlite import memory as memory_store
 from ...clock import now
 
 log = get("application.index")
@@ -57,9 +57,9 @@ def refresh_salience(conn, entity_id: int) -> None:
             days = 0
         recency = 0.5 ** (max(days, 0) / 90)
 
-    pinned = sqlite.entity_pinned(conn, entity_id)
+    pinned = memory_store.entity_pinned(conn, entity_id)
     value = recency * len(rows) * (2.0 if pinned else 1.0)
-    sqlite.set_salience(conn, entity_id, round(value, 4))
+    memory_store.set_salience(conn, entity_id, round(value, 4))
 
 
 def record_entities(conn, cfg: Settings, rel: str, document) -> int:
@@ -72,14 +72,14 @@ def record_entities(conn, cfg: Settings, rel: str, document) -> int:
 
     entries: list[tuple[int, str, str | None]] = []
     for name in names:
-        entity_id = sqlite.upsert_entity(conn, name, name)
+        entity_id = memory_store.upsert_entity(conn, name, name)
         entries.append((entity_id, snippet, created))
 
-    sqlite.replace_mentions(conn, rel, entries)
+    memory_store.replace_mentions(conn, rel, entries)
     for entity_id, _, _ in entries:
         refresh_salience(conn, entity_id)
     return len(entries)
 
 
 def record_event(conn, kind: str, ref: str, payload: dict | None = None) -> None:
-    sqlite.add_event(conn, now(), kind, ref, json.dumps(payload or {}))
+    memory_store.add_event(conn, now(), kind, ref, json.dumps(payload or {}))

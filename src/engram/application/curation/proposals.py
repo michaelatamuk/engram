@@ -13,6 +13,9 @@ from ...core import simhash as core_simhash
 from ...core.errors import EngramError
 from ...parse import read_document
 from ...store import sqlite
+from ...store.sqlite import catalog as catalog_store
+from ...store.sqlite import notes as note_store
+from ...store.sqlite import proposals as proposal_store
 from ..clock import now
 from ..content.notes.lifecycle import delete_note
 from ..content.notes.paths import resolve_note
@@ -27,7 +30,7 @@ def _signature(kind: str, payload: dict) -> str:
 def _add(
     conn, kind: str, payload: dict, evidence: list[str], model: str = ""
 ) -> bool:
-    return sqlite.add_proposal(
+    return proposal_store.add_proposal(
         conn,
         _signature(kind, payload),
         kind,
@@ -43,8 +46,8 @@ def _already_linked(conn, left: str, right: str) -> bool:
     right_keys = {core_links.normalise(right), Path(right).stem.lower()}
 
     outgoing = {
-        row["dst"] for row in sqlite.links_from(conn, left)
-    } | {row["dst"] for row in sqlite.links_from(conn, right)}
+        row["dst"] for row in note_store.links_from(conn, left)
+    } | {row["dst"] for row in note_store.links_from(conn, right)}
     return bool(outgoing & (left_keys | right_keys))
 
 
@@ -54,7 +57,7 @@ def propose(conn, cfg: Settings) -> dict[str, int]:
     links = 0
 
     files: list[tuple[str, int]] = []
-    for row in sqlite.all_files(conn):
+    for row in catalog_store.all_files(conn):
         try:
             document = read_document(cfg.vault / row["path"])
         except OSError:
@@ -105,7 +108,7 @@ def proposals(conn) -> list[dict]:
             "evidence": json.loads(row["evidence"]),
             "created": row["created"],
         }
-        for row in sqlite.pending_proposals(conn)
+        for row in proposal_store.pending_proposals(conn)
     ]
 
 
@@ -134,7 +137,7 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
 def accept_proposal(cfg: Settings, proposal_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        row = sqlite.proposal(conn, proposal_id)
+        row = proposal_store.proposal(conn, proposal_id)
     finally:
         conn.close()
 
@@ -148,7 +151,7 @@ def accept_proposal(cfg: Settings, proposal_id: int) -> dict:
 
     conn = sqlite.connect(cfg.db_path)
     try:
-        sqlite.set_proposal_status(conn, proposal_id, "accepted")
+        proposal_store.set_proposal_status(conn, proposal_id, "accepted")
         conn.commit()
     finally:
         conn.close()
@@ -159,7 +162,7 @@ def accept_proposal(cfg: Settings, proposal_id: int) -> dict:
 def reject_proposal(cfg: Settings, proposal_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        sqlite.set_proposal_status(conn, proposal_id, "rejected")
+        proposal_store.set_proposal_status(conn, proposal_id, "rejected")
         conn.commit()
     finally:
         conn.close()

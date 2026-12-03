@@ -7,7 +7,7 @@ import json
 from ...config import Settings
 from ...parse import read_document
 from ...providers import llm
-from ...store import sqlite
+from ...store.sqlite import insights as insight_store
 from ..clock import now
 
 VERIFY_PROMPT = """You check whether an answer is supported by its sources.
@@ -23,7 +23,7 @@ Each value must be a short quote from the passage, or "N/A" when absent."""
 
 
 def record_feedback(conn, question: str, useful: bool, sources: list) -> None:
-    sqlite.add_feedback(
+    insight_store.add_feedback(
         conn, now(), question, useful, json.dumps(sources, ensure_ascii=False)
     )
     conn.commit()
@@ -32,7 +32,7 @@ def record_feedback(conn, question: str, useful: bool, sources: list) -> None:
 def feedback_questions(conn) -> list[dict]:
     """Useful answers become candidate real eval questions."""
     questions: list[dict] = []
-    for row in sqlite.useful_questions(conn):
+    for row in insight_store.useful_questions(conn):
         sources = json.loads(row["sources"]) or []
         if not sources:
             continue

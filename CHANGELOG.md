@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `engram.store.sqlite` is connection-only. The package `__init__` exports just
+  `connect` and `writing`; every table function now comes from its own module
+  (`catalog`, `notes`, `memory`, `highlights`, `reviews`, `captures`,
+  `proposals`, `insights`, `jobs`, `meta` or `migrations`). Import paths and
+  behavior are unchanged.
 - The settings controller is a feature package. `web/src/hooks/use-settings.ts`
   became `web/src/hooks/settings/`: `types.ts` holds `SettingsMode`,
   `SettingsController` and the shared signal shapes, `data.ts` the signals,

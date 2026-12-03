@@ -8,6 +8,10 @@ from pathlib import Path
 from engram import api, config
 from engram.core.errors import EngramError
 from engram.store import sqlite
+from engram.store.sqlite import catalog as catalog_store
+from engram.store.sqlite import jobs as job_store
+from engram.store.sqlite import memory as memory_store
+from engram.store.sqlite import meta as meta_store
 
 
 class ConcurrentWriteTest(unittest.TestCase):
@@ -23,8 +27,8 @@ class ConcurrentWriteTest(unittest.TestCase):
         def write(index: int) -> int:
             conn = sqlite.connect(self.db)
             try:
-                sqlite.save_file(conn, f"note-{index}.md", 1.0, f"sha-{index}")
-                sqlite.add_event(conn, "2026-01-01T00:00:00+00:00", "test", str(index))
+                catalog_store.save_file(conn, f"note-{index}.md", 1.0, f"sha-{index}")
+                memory_store.add_event(conn, "2026-01-01T00:00:00+00:00", "test", str(index))
                 conn.commit()
                 return index
             finally:
@@ -36,7 +40,7 @@ class ConcurrentWriteTest(unittest.TestCase):
         self.assertEqual(done, list(range(40)))
         conn = sqlite.connect(self.db)
         try:
-            self.assertEqual(sqlite.counts(conn)["files"], 40)
+            self.assertEqual(meta_store.counts(conn)["files"], 40)
             events = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
             self.assertEqual(events, 40)
         finally:
@@ -45,14 +49,14 @@ class ConcurrentWriteTest(unittest.TestCase):
     def test_job_survives_a_new_connection(self):
         conn = sqlite.connect(self.db)
         try:
-            sqlite.create_job(conn, "job-persist", "reindex", "2026-01-01T00:00:00+00:00")
+            job_store.create_job(conn, "job-persist", "reindex", "2026-01-01T00:00:00+00:00")
             conn.commit()
         finally:
             conn.close()
 
         fresh = sqlite.connect(self.db)
         try:
-            found = sqlite.get_job(fresh, "job-persist")
+            found = job_store.get_job(fresh, "job-persist")
         finally:
             fresh.close()
 
@@ -86,7 +90,7 @@ class ConcurrentWriteTest(unittest.TestCase):
         conn = sqlite.connect(self.db)
         try:
             for index in range(15):
-                sqlite.add_undo_batch(
+                job_store.add_undo_batch(
                     conn,
                     f"token-{index}",
                     [{"path": "a.md", "content": f"content-{index}"}],
@@ -98,8 +102,8 @@ class ConcurrentWriteTest(unittest.TestCase):
         finally:
             conn.close()
 
-        self.assertEqual(kept, sqlite.UNDO_BATCHES_KEEP)
-        self.assertEqual(items, sqlite.UNDO_BATCHES_KEEP)
+        self.assertEqual(kept, job_store.UNDO_BATCHES_KEEP)
+        self.assertEqual(items, job_store.UNDO_BATCHES_KEEP)
 
 
 class DurableApiStateTest(unittest.TestCase):

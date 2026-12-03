@@ -12,6 +12,7 @@ from ....core.errors import EngramError
 from ....core.text.properties import PROPERTY_TYPES, RESERVED_META, coerce_property
 from ....parse import frontmatter
 from ....store import sqlite
+from ....store.sqlite import notes as note_store
 from ...content.notes.paths import resolve_note
 from ...content.notes.write import write_note
 
@@ -99,7 +100,7 @@ def save_property_schema(cfg: Settings, items: list[dict]) -> dict:
 def _migrate_property(cfg: Settings, prop: dict, old_kind: str) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        values = sqlite.all_properties(conn, prop["name"])
+        values = note_store.all_properties(conn, prop["name"])
     finally:
         conn.close()
 

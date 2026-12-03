@@ -8,6 +8,7 @@ import uuid
 from ...config import Settings
 from ...log import get
 from ...store import sqlite
+from ...store.sqlite import jobs as job_store
 from ..clock import now
 from ..content.indexing.ingest import ingest
 
@@ -18,7 +19,7 @@ def _job_update(cfg: Settings, job_id: str, **fields) -> None:
     conn = sqlite.connect(cfg.db_path)
     try:
         with sqlite.writing(conn):
-            sqlite.update_job(
+            job_store.update_job(
                 conn,
                 job_id,
                 now(),
@@ -48,7 +49,7 @@ def start_reindex(cfg: Settings) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
         with sqlite.writing(conn):
-            sqlite.create_job(conn, job_id, "reindex", now())
+            job_store.create_job(conn, job_id, "reindex", now())
     finally:
         conn.close()
 
@@ -68,6 +69,6 @@ def start_reindex(cfg: Settings) -> dict:
 def job(cfg: Settings, job_id: str) -> dict | None:
     conn = sqlite.connect(cfg.db_path)
     try:
-        return sqlite.get_job(conn, job_id)
+        return job_store.get_job(conn, job_id)
     finally:
         conn.close()
