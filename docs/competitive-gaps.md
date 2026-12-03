@@ -101,7 +101,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [x] **U1 - Saved searches UI.** Create, update, remove, set frequency, run
   research and see only new results. Exit: the digest's saved list is editable
   and `research` can be triggered from the UI.
-- [ ] **U2 - Proposal review UI.** List merge/link proposals, accept, reject and
+- [x] **U2 - Proposal review UI.** List merge/link proposals, accept, reject and
   show contradictions. Exit: every proposal action is available without CLI,
   with the same undo/trash safety.
 - [x] **U3 - History and trash UI.** Revision list, preview, restore a

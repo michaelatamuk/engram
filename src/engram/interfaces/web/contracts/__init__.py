@@ -17,6 +17,17 @@ from .common import (
     Readyz,
     TypedPropertyValue,
 )
+from .curation import (
+    Contradiction,
+    ContradictionSide,
+    ContradictionsResponse,
+    Proposal,
+    ProposalAcceptResponse,
+    ProposalActionRequest,
+    ProposalRejectResponse,
+    ProposalsResponse,
+    ProposeResponse,
+)
 from .notes import (
     BulkResponse,
     CaptureUrlRequest,
@@ -289,4 +300,13 @@ __all__ = [
     "UsageTotals",
     "VerifyRequest",
     "VerifyResponse",
+    "Contradiction",
+    "ContradictionSide",
+    "ContradictionsResponse",
+    "Proposal",
+    "ProposalAcceptResponse",
+    "ProposalActionRequest",
+    "ProposalRejectResponse",
+    "ProposalsResponse",
+    "ProposeResponse",
 ]

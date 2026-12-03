@@ -7,6 +7,7 @@ import { SettingsMaintenance } from "../components/settings/maintenance";
 import { SettingsSaveBar } from "../components/settings/save-bar";
 import { SettingsSections } from "../components/settings/sections";
 import { PropertySchemaPanel } from "../components/settings/property-schema";
+import { ProposalsPanel } from "../components/settings/proposals";
 import { SavedSearchesPanel } from "../components/settings/saved-searches";
 import { TrashPanel } from "../components/settings/trash";
 import { useSettings } from "../hooks/settings/use-settings";
@@ -40,6 +41,7 @@ export function SettingsView() {
       <UsageSection usage={controller.usage.value} />
       <SettingsMaintenance controller={controller} />
       <PropertySchemaPanel />
+      <ProposalsPanel />
       <SavedSearchesPanel />
       <TrashPanel />
       <SettingsSaveBar controller={controller} />

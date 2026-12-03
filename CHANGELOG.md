@@ -19,6 +19,11 @@ settings keys and canonical routes are unchanged; see
   `POST /api/saved/remove` and `POST /api/research`.
 - Typed properties are editable in Settings: add/remove definitions, choose the
   type, optional scope and options, then save with a migration summary.
+- Proposals are reviewable in Settings: generate merge/link proposals, accept or
+  reject them, and run a contradiction check. New routes:
+  `GET /api/proposals`, `POST /api/proposals/generate`,
+  `POST /api/proposals/accept`, `POST /api/proposals/reject` and
+  `GET /api/contradictions`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

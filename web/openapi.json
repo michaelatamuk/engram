@@ -2198,6 +2198,172 @@
         }
       }
     },
+    "/api/proposals": {
+      "get": {
+        "summary": "Pending proposals",
+        "operationId": "proposals_api_proposals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proposals/generate": {
+      "post": {
+        "summary": "Generate proposals",
+        "operationId": "proposals_generate_api_proposals_generate_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proposals/accept": {
+      "post": {
+        "summary": "Accept a proposal",
+        "operationId": "proposals_accept_api_proposals_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProposalActionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalAcceptResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proposals/reject": {
+      "post": {
+        "summary": "Reject a proposal",
+        "operationId": "proposals_reject_api_proposals_reject_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProposalActionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRejectResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contradictions": {
+      "get": {
+        "summary": "Contradictions between mentions",
+        "operationId": "contradictions_api_contradictions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContradictionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/export/note": {
       "get": {
         "summary": "Export one note",
@@ -2746,6 +2912,64 @@
           "message"
         ],
         "title": "ConnectionResponse"
+      },
+      "Contradiction": {
+        "properties": {
+          "entity": {
+            "type": "string",
+            "title": "Entity"
+          },
+          "a": {
+            "$ref": "#/components/schemas/ContradictionSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/ContradictionSide"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "entity",
+          "a",
+          "b"
+        ],
+        "title": "Contradiction"
+      },
+      "ContradictionSide": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "snippet"
+        ],
+        "title": "ContradictionSide"
+      },
+      "ContradictionsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Contradiction"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ContradictionsResponse"
       },
       "Csrf": {
         "properties": {
@@ -4481,6 +4705,126 @@
           "name"
         ],
         "title": "PropertySetResponse"
+      },
+      "Proposal": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "payload",
+          "evidence",
+          "created"
+        ],
+        "title": "Proposal"
+      },
+      "ProposalAcceptResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "kind",
+          "result"
+        ],
+        "title": "ProposalAcceptResponse"
+      },
+      "ProposalActionRequest": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "default": 0
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "ProposalActionRequest"
+      },
+      "ProposalRejectResponse": {
+        "properties": {
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "rejected"
+        ],
+        "title": "ProposalRejectResponse"
+      },
+      "ProposalsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Proposal"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ProposalsResponse"
+      },
+      "ProposeResponse": {
+        "properties": {
+          "merges": {
+            "type": "integer",
+            "title": "Merges"
+          },
+          "links": {
+            "type": "integer",
+            "title": "Links"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "merges",
+          "links"
+        ],
+        "title": "ProposeResponse"
       },
       "ReadingItem": {
         "properties": {

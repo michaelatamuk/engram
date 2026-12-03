@@ -167,6 +167,34 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200, removed)
         self.assertEqual(removed["removed"], 1)
 
+    def test_proposals_generate_and_reject(self):
+        (self.cfg.vault / "dup-a.md").write_text(
+            "# A\n\nThe same body.", encoding="utf-8"
+        )
+        (self.cfg.vault / "dup-b.md").write_text(
+            "# B\n\nThe same body.", encoding="utf-8"
+        )
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            api.ingest(conn, self.cfg)
+        finally:
+            conn.close()
+
+        status, result = self._post("/api/proposals/generate", {})
+        self.assertEqual(status, 200, result)
+        self.assertGreaterEqual(result["merges"], 1)
+
+        status, payload = self._get("/api/proposals")
+        self.assertEqual(status, 200, payload)
+        self.assertTrue(payload["items"])
+        proposal = payload["items"][0]
+
+        status, rejected = self._post(
+            "/api/proposals/reject", {"id": proposal["id"]}
+        )
+        self.assertEqual(status, 200, rejected)
+        self.assertEqual(rejected["rejected"], proposal["id"])
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

@@ -1,4 +1,5 @@
 import { jobsApi } from "./endpoints/jobs";
+import { curationApi } from "./endpoints/curation";
 import { notesApi } from "./endpoints/notes";
 import { readingApi } from "./endpoints/reading";
 import { searchApi } from "./endpoints/search";
@@ -12,4 +13,5 @@ export const api = {
   ...readingApi,
   ...settingsApi,
   ...jobsApi,
+  ...curationApi,
 };
