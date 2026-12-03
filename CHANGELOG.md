@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.1 - 2026-12-03
+
+- Web transport moved from the stdlib handler to FastAPI + Uvicorn. `asgi.py`
+  is now an app factory split into `security`, `static`, `streaming`,
+  `uploads`, `routers/` and `serve.py`; the old `routes.py` and `server.py`
+  shim are gone, so there is one HTTP layer instead of two.
+- Pydantic request models for every JSON body, and JSON handlers return
+  models so `response_model` validates at runtime. Nested digest, job,
+  property, settings, highlight and usage shapes are now part of OpenAPI.
+- Client types come from `web/src/api/generated.ts`; the hand-written
+  duplicates are removed.
+- `note.tsx` and `settings.tsx` split into hooks and components. Playwright
+  fails on serious or critical axe violations for Digest, Reader, Review and
+  Settings.
+- Visual PDF reader: PDF.js canvas pages, selectable text layer, lazy pages,
+  normalized highlight overlays, `/api/file`, and a text fallback when the
+  worker cannot start.
+- Durable SQLite state: `busy_timeout`, a process-wide writer queue, checksum
+  migrations, persisted reindex jobs and single-use bulk undo.
+
 ## 0.1.0 - 2026-12-03
 
 - `engram doctor` checks Python, vault writability, index state, model

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="320 Python tests" src="https://img.shields.io/badge/tests-320%20Python%20%2B%2019%20Vitest-2ea043">
+  <img alt="342 Python tests" src="https://img.shields.io/badge/tests-342%20Python%20%2B%2019%20Vitest-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -262,10 +262,10 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 ## Develop
 
 ```bash
-python -m unittest discover -s tests -t . -v   # 320 tests
+python -m unittest discover -s tests -t . -v   # 342 tests
 npm --prefix web run typecheck
 npm --prefix web run test                      # 19 Vitest
-npm --prefix web run e2e                       # Playwright: flow, accessibility, mobile
+npm --prefix web run e2e                       # Playwright: flow, PDF, axe, mobile
 npm --prefix web run build                     # emits src/engram/interfaces/web/dist
 engram eval --baseline eval/baseline.json      # recall@5 / MRR / nDCG@5 gate
 ```
@@ -283,13 +283,14 @@ embedder (recall@5 **0.860**); real-model numbers live separately in
 
 ## Status
 
-**204 / 204 roadmap checkboxes closed.** `v0.1.0` is released; `main` now runs
-on the FastAPI transport with a fully validated Pydantic/OpenAPI contract.
-Remaining work is deliberate polish, not missing plumbing: visual PDF rendering,
-higher coverage, and the next tagged release.
+**204 / 204 roadmap checkboxes closed.** `v0.1.1` is the current main branch:
+FastAPI transport, a validated Pydantic/OpenAPI contract, generated client
+types, axe checks, durable SQLite jobs/undo and a visual PDF.js reader.
+Remaining work is deliberate polish, not missing plumbing: higher coverage and
+the next tagged release.
 
 Built with Python 3.11+, FastAPI, Uvicorn, SQLite (FTS5 + float32 vectors),
-FastMCP, TypeScript, Vite, Preact and a lot of markdown.
+FastMCP, PDF.js, TypeScript, Vite, Preact and a lot of markdown.
 
 ## License
 
