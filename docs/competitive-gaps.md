@@ -110,7 +110,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [x] **U4 - Property schema UI.** Add, edit and remove property definitions,
   including type, options and scope. Exit: schema changes do not require
   editing `.engram/properties.json`.
-- [ ] **U5 - Import and restore UI.** Evernote/folder/Readwise import plus vault
+- [x] **U5 - Import and restore UI.** Evernote/Readwise import plus vault
   restore, with progress and a dry-run summary. Exit: onboarding needs no CLI.
 - [x] **U6 - Memory/entities UI.** Entity list, salience, mentions and “what do
   I know about X” in a note or digest panel. Exit: memory is inspectable and

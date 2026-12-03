@@ -6,6 +6,7 @@ import { SettingsHeader } from "../components/settings/header";
 import { SettingsMaintenance } from "../components/settings/maintenance";
 import { SettingsSaveBar } from "../components/settings/save-bar";
 import { SettingsSections } from "../components/settings/sections";
+import { ImportPanel } from "../components/settings/imports";
 import { MemoryPanel } from "../components/settings/memory";
 import { PropertySchemaPanel } from "../components/settings/property-schema";
 import { ProposalsPanel } from "../components/settings/proposals";
@@ -44,6 +45,7 @@ export function SettingsView() {
       <PropertySchemaPanel />
       <ProposalsPanel />
       <MemoryPanel />
+      <ImportPanel />
       <SavedSearchesPanel />
       <TrashPanel />
       <SettingsSaveBar controller={controller} />

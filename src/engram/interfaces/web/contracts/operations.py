@@ -59,6 +59,15 @@ class UploadResponse(Model):
     files: list[UploadFileResult]
 
 
+class ImportResponse(Model):
+    kind: str
+    result: dict[str, int]
+
+
+class RestoreResponse(Model):
+    result: dict[str, int]
+
+
 class TranscribeResponse(Model):
     text: str | None = None
     path: str | None = None

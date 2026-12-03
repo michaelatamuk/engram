@@ -208,6 +208,23 @@ class WebRoutesTest(unittest.TestCase):
         self.assertIn("entities", payload)
         self.assertIn("mentions", payload)
 
+    def test_import_and_restore_validation(self):
+        response = self.client.post(
+            "/api/import",
+            data={"kind": "unknown"},
+            files={"file": ("x.txt", b"x")},
+            headers=_auth(),
+        )
+        self.assertEqual(response.status_code, 400)
+
+        response = self.client.post(
+            "/api/restore",
+            data={"confirm": "true"},
+            files={"file": ("x.zip", b"not a zip")},
+            headers=_auth(),
+        )
+        self.assertEqual(response.status_code, 409)
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

@@ -27,6 +27,9 @@ settings keys and canonical routes are unchanged; see
 - Entity memory is inspectable in Settings: list entities, open their mentions,
   and rebuild the memory index. New routes: `GET /api/entities`,
   `GET /api/memory` and `POST /api/entities/rebuild`.
+- Imports and vault restore are available in Settings: Evernote `.enex`,
+  Readwise CSV/JSON and a confirmed backup zip. New multipart routes:
+  `POST /api/import` and `POST /api/restore`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

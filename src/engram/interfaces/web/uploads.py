@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import tempfile
+import zipfile
+from pathlib import Path
 from typing import TypedDict
 from urllib.parse import quote
 
@@ -12,7 +15,13 @@ from starlette.datastructures import UploadFile
 
 from ... import api
 from ...providers import llm
-from .contracts.operations import ShareResponse, TranscribeResponse, UploadResponse
+from .contracts.operations import (
+    ImportResponse,
+    RestoreResponse,
+    ShareResponse,
+    TranscribeResponse,
+    UploadResponse,
+)
 from .security import cfg_of, fail
 
 router = APIRouter()
@@ -110,6 +119,81 @@ async def transcribe(request: Request) -> dict:
         return {"error": "nothing was said"}
     result = await run_in_threadpool(api.add_capture, cfg, text, source="voice")
     return {"text": text, "path": result["path"]}
+
+
+def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
+    suffix = Path(name).suffix.lower()
+    if not suffix:
+        suffix = ".enex" if kind == "evernote" else ".csv"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"upload{suffix}"
+        path.write_bytes(data)
+        if kind == "evernote":
+            return api.import_evernote(cfg, path)
+        return api.import_readwise(cfg, path)
+
+
+def _restore(cfg, data: bytes) -> dict[str, int]:
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "vault.zip"
+        path.write_bytes(data)
+        try:
+            return api.restore(cfg, path, force=True)
+        except zipfile.BadZipFile as exc:
+            raise RuntimeError("this file is not a zip archive") from exc
+
+
+@router.post(
+    "/api/import",
+    response_model=ImportResponse,
+    openapi_extra={"summary": "Import an Evernote or Readwise export"},
+)
+async def import_export(request: Request) -> ImportResponse:
+    parts = await parse_multipart(request)
+    if parts is None:
+        fail(400, "bad or oversized upload")
+    files = parts["files"]
+    if not files:
+        fail(400, "no file")
+    kind = parts["fields"].get("kind", "").strip().lower()
+    if kind not in {"evernote", "readwise"}:
+        fail(400, "kind must be evernote or readwise")
+    cfg = cfg_of(request)
+    try:
+        result = await run_in_threadpool(
+            _import,
+            cfg,
+            kind,
+            files[0]["filename"],
+            files[0]["data"],
+        )
+    except RuntimeError as exc:
+        fail(409, str(exc))
+    return ImportResponse(kind=kind, result=result)
+
+
+@router.post(
+    "/api/restore",
+    response_model=RestoreResponse,
+    openapi_extra={"summary": "Restore the vault from a backup zip"},
+)
+async def restore_vault(request: Request) -> RestoreResponse:
+    parts = await parse_multipart(request)
+    if parts is None:
+        fail(400, "bad or oversized upload")
+    if parts["fields"].get("confirm", "").lower() != "true":
+        fail(400, "confirmation is required")
+    files = parts["files"]
+    if not files:
+        fail(400, "no backup")
+    cfg = cfg_of(request)
+    try:
+        result = await run_in_threadpool(
+            _restore, cfg, files[0]["data"]
+        )
+    except RuntimeError as exc:
+        fail(409, str(exc))
+    return RestoreResponse(result=result)
 
 
 @router.post(

@@ -106,6 +106,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import an Evernote or Readwise export */
+        post: operations["import_export_api_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore the vault from a backup zip */
+        post: operations["restore_vault_api_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/share": {
         parameters: {
             query?: never;
@@ -1779,6 +1813,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ImportResponse */
+        ImportResponse: {
+            /** Kind */
+            kind: string;
+            /** Result */
+            result: {
+                [key: string]: number;
+            };
+        } & {
+            [key: string]: unknown;
+        };
         /** Job */
         Job: {
             /** Id */
@@ -2363,6 +2408,15 @@ export interface components {
             path: string;
             /** Items */
             items: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** RestoreResponse */
+        RestoreResponse: {
+            /** Result */
+            result: {
+                [key: string]: number;
+            };
         } & {
             [key: string]: unknown;
         };
@@ -3122,6 +3176,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TranscribeResponse"];
+                };
+            };
+        };
+    };
+    import_export_api_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResponse"];
+                };
+            };
+        };
+    };
+    restore_vault_api_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResponse"];
                 };
             };
         };

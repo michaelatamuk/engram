@@ -10,7 +10,13 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 # Answer streams are cheap to start and expensive to hold; cap them.
 MAX_JSON_BODY = 2 * 1024 * 1024
 MAX_UPLOAD_BODY = 64 * 1024 * 1024
-MULTIPART_PATHS = {"/api/upload", "/api/transcribe", "/share"}
+MULTIPART_PATHS = {
+    "/api/upload",
+    "/api/import",
+    "/api/restore",
+    "/api/transcribe",
+    "/share",
+}
 
 
 def _body_too_large_message(path: str, ctype: str) -> str:

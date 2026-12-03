@@ -139,6 +139,42 @@
         }
       }
     },
+    "/api/import": {
+      "post": {
+        "summary": "Import an Evernote or Readwise export",
+        "operationId": "import_export_api_import_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/restore": {
+      "post": {
+        "summary": "Restore the vault from a backup zip",
+        "operationId": "restore_vault_api_restore_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/share": {
       "post": {
         "summary": "PWA share target",
@@ -4085,6 +4121,28 @@
         ],
         "title": "Hit"
       },
+      "ImportResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "result": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Result"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "kind",
+          "result"
+        ],
+        "title": "ImportResponse"
+      },
       "Job": {
         "properties": {
           "id": {
@@ -5407,6 +5465,23 @@
           "items"
         ],
         "title": "ResearchWritten"
+      },
+      "RestoreResponse": {
+        "properties": {
+          "result": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Result"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "title": "RestoreResponse"
       },
       "ReviewAddRequest": {
         "properties": {
