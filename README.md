@@ -285,12 +285,13 @@ embedder (recall@5 **0.860**); real-model numbers live separately in
 
 ## Status
 
-**204 / 204 roadmap checkboxes closed.** `v0.1.2` is the current release:
+**204 / 204 roadmap checkboxes closed.** `v0.1.3` is the current release:
 FastAPI transport, a validated Pydantic/OpenAPI contract, generated client
-types, axe checks, durable SQLite jobs/undo, a visual PDF.js reader, and a
-runtime that keeps blocking work off the event loop while enforcing real
-request-body caps. Coverage is **81%**; the remaining polish is a real-model
-eval, not missing plumbing.
+types, axe checks, durable SQLite jobs/undo, a visual PDF.js reader, a
+single-worker runtime that keeps blocking work off the event loop, and a
+domain-oriented `core`/`application`/`parse`/`providers`/`store`/`interfaces`
+layout. Coverage is **81%**; the remaining polish is a real-model eval, not
+missing plumbing.
 
 Built with Python 3.11+, FastAPI, Uvicorn, SQLite (FTS5 + float32 vectors),
 FastMCP, PDF.js, TypeScript, Vite, Preact and a lot of markdown.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - 2026-12-03
 
 - `settings_registry.py` is now the `settings_registry/` package. `types.py`
   owns `Setting`/`SettingError`; `registry.py` aggregates the group tuples and
