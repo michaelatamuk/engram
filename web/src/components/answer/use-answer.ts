@@ -1,7 +1,7 @@
 import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
-import { api } from "../../api/client";
+import { api, csrfToken } from "../../api/client";
 import type { Source } from "../../api/types";
 import { pushToast } from "../../store";
 
@@ -53,7 +53,10 @@ export function useAnswer(question: string, request: number) {
       try {
         const response = await fetch("/api/ask/stream", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": await csrfToken(),
+          },
           body: JSON.stringify({ q: question, history: history.current }),
           credentials: "same-origin",
           signal: controller.signal,
@@ -118,7 +121,10 @@ export function useAnswer(question: string, request: number) {
     const content = `# ${question}\n\n${text.value}\n\n## Sources\n\n${citations}\n`;
     await fetch("/api/notes", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": await csrfToken(),
+      },
       body: JSON.stringify({ content }),
     });
     pushToast("Saved to inbox");
@@ -127,7 +133,10 @@ export function useAnswer(question: string, request: number) {
   const sendFeedback = async (useful: boolean) => {
     await fetch("/api/feedback", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": await csrfToken(),
+      },
       body: JSON.stringify({ q: question, useful, sources: sources.value }),
     });
     feedback.value = useful ? "useful" : "not";

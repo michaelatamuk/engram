@@ -47,6 +47,8 @@ settings keys and canonical routes are unchanged; see
   persist in the browser, so a view survives a reload.
 - Notes also have board and calendar layouts. A saved view records its layout,
   board grouping property and calendar date property, and restores them.
+- Ask, save-answer and feedback now send the CSRF header. Streaming answers no
+  longer fail with 403; a missing model returns the normal model error.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.
