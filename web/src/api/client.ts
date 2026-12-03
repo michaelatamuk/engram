@@ -1,8 +1,14 @@
 import type {
+  Annotation,
   Digest,
+  GraphResponse,
   Job,
   LinksResponse,
+  Neighbourhood,
+  NoteProperties,
   NoteResponse,
+  NotesListResponse,
+  PropertyDef,
   RelatedResponse,
   SearchResponse,
   Stats,
@@ -63,6 +69,48 @@ export const api = {
     ),
   setTags: (path: string, tags: string[]) =>
     postJson<{ path: string }>("/api/notes/tags", { path, tags }),
+  graph: () => getJson<GraphResponse>("/api/graph"),
+  neighbourhood: (path: string) =>
+    getJson<Neighbourhood>(
+      `/api/neighbourhood?path=${encodeURIComponent(path)}`,
+    ),
+  annotations: (path: string) =>
+    getJson<{ items: Annotation[] }>(
+      `/api/annotations?path=${encodeURIComponent(path)}`,
+    ),
+  annotate: (path: string, quote: string, comment: string) =>
+    postJson<{ id: number; path: string }>("/api/annotations", {
+      path,
+      quote,
+      comment,
+    }),
+  deleteAnnotation: (id: number) =>
+    postJson<{ deleted: number }>("/api/annotations/delete", { id }),
+  notesList: (where: string, sort: string) =>
+    getJson<NotesListResponse>(
+      `/api/notes/list?where=${encodeURIComponent(where)}&sort=${encodeURIComponent(sort)}`,
+    ),
+  schema: () => getJson<{ properties: PropertyDef[] }>("/api/schema"),
+  saveSchema: (properties: PropertyDef[]) =>
+    postJson<{
+      properties: PropertyDef[];
+      migration: {
+        name: string;
+        from: string;
+        to: string;
+        changed: number;
+        failed: string[];
+      }[];
+    }>("/api/schema", { properties }),
+  properties: (path: string) =>
+    getJson<NoteProperties>(
+      `/api/properties?path=${encodeURIComponent(path)}`,
+    ),
+  setProperty: (path: string, name: string, value: unknown) =>
+    postJson<{ path: string; name: string; value: unknown }>(
+      "/api/notes/property",
+      { path, name, value },
+    ),
   saveNote: (path: string, content: string, expectedSha: string) =>
     postJson<NoteResponse>("/api/notes", {
       path,
@@ -75,6 +123,14 @@ export const api = {
     postJson<{ path: string }>("/api/notes/rename", { from, to }),
   reindex: () => postJson<Job>("/api/jobs/reindex", {}),
   job: (id: string) => getJson<Job>(`/api/jobs/${id}`),
+  bulk: (action: "tag" | "move" | "delete", paths: string[], value: string) =>
+    postJson<{ changed: number; undo: string }>("/api/notes/bulk", {
+      action,
+      paths,
+      value,
+    }),
+  undo: (token: string) =>
+    postJson<{ restored: number }>("/api/notes/undo", { undo: token }),
   verify: (q: string, answer: string) =>
     postJson<{ unsupported: string[]; error?: string }>("/api/verify", {
       q,

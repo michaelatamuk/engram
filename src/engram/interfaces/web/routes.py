@@ -92,6 +92,46 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         with closing(_conn(cfg)) as conn:
             return 200, {"months": api.timeline(conn, cfg, tag)}
 
+    if path == "/api/graph":
+        with closing(_conn(cfg)) as conn:
+            return 200, api.graph(conn, cfg)
+
+    if path == "/api/neighbourhood":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        with closing(_conn(cfg)) as conn:
+            try:
+                return 200, api.neighbourhood(conn, cfg, rel)
+            except RuntimeError as exc:
+                return 404, {"error": str(exc)}
+
+    if path == "/api/annotations":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        with closing(_conn(cfg)) as conn:
+            return 200, {"items": api.list_annotations(conn, rel)}
+
+    if path == "/api/notes/list":
+        params = parse_qs(query)
+        where = (params.get("where") or [""])[0]
+        sort = (params.get("sort") or ["path"])[0]
+        with closing(_conn(cfg)) as conn:
+            return 200, api.note_list(
+                conn, cfg, api.parse_property_filters(where), sort
+            )
+
+    if path == "/api/properties":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        with closing(_conn(cfg)) as conn:
+            return 200, api.properties_of(conn, cfg, rel)
+
+    if path == "/api/schema":
+        return 200, {"properties": api.property_schema(cfg)}
+
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
         found = api.job(job_id)
@@ -199,6 +239,69 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
             return 400, {"error": "missing path"}
         try:
             return 200, api.set_tags(cfg, target, tags)
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/annotations":
+        target = str(body.get("path") or "").strip()
+        quote = str(body.get("quote") or "").strip()
+        if not target or not quote:
+            return 400, {"error": "path and quote are required"}
+        start = body.get("start")
+        end = body.get("end")
+        try:
+            return 200, api.annotate(
+                cfg,
+                target,
+                quote,
+                str(body.get("comment") or ""),
+                int(start) if isinstance(start, int) else None,
+                int(end) if isinstance(end, int) else None,
+            )
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/annotations/delete":
+        try:
+            return 200, api.remove_annotation(cfg, int(body.get("id") or 0))
+        except (RuntimeError, TypeError, ValueError) as exc:
+            return 404, {"error": str(exc)}
+
+    if path == "/api/notes/bulk":
+        action = str(body.get("action") or "").strip()
+        paths = [str(item) for item in (body.get("paths") or [])]
+        try:
+            return 200, api.bulk_notes(
+                cfg, action, paths, str(body.get("value") or "")
+            )
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/notes/undo":
+        token = str(body.get("undo") or "").strip()
+        if not token:
+            return 400, {"error": "missing undo token"}
+        try:
+            return 200, api.undo_bulk(cfg, token)
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/notes/property":
+        target = str(body.get("path") or "").strip()
+        name = str(body.get("name") or "").strip()
+        if not target or not name:
+            return 400, {"error": "path and name are required"}
+        try:
+            return 200, api.set_property(cfg, target, name, body.get("value"))
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/schema":
+        items = body.get("properties")
+        if not isinstance(items, list):
+            return 400, {"error": "properties must be a list"}
+        try:
+            return 200, api.save_property_schema(cfg, items)
         except RuntimeError as exc:
             return 409, {"error": str(exc)}
 

@@ -9,14 +9,15 @@ web/src/
 ├── router.ts           history router, shareable URLs
 ├── store.ts            signals: route, theme, toasts, palette, selection
 ├── api/                client + types mirrored by a Python contract test
-├── views/              digest, search, note, settings
-├── components/         highlight, palette, help, toasts
+├── views/              digest, search, note, notes, tags, timeline, graph,
+│                       settings
+├── components/         highlight, palette, help, toasts, markdown
 └── styles/             tokens, base, app
 ```
 
-One shell, four views. `pip install` ships the built `dist`; the server falls
-back to `index.html` for extension-less paths, so client routes survive a
-reload.
+One shell, eight routes. `pip install` ships the built `dist`; the server
+falls back to `index.html` for extension-less paths, so client routes survive
+a reload. The graph view is a separate chunk, fetched on first visit.
 
 ## Tokens
 

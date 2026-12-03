@@ -197,6 +197,7 @@ def _ingest(
             conn, rel, mtime, sha, document.created
         )
         sqlite.replace_tags(conn, file_id, document.tags)
+        sqlite.replace_properties(conn, rel, _property_rows(document.meta))
         _record_entities(conn, cfg, rel, document)
         _record_event(conn, "note.added" if created else "note.updated", rel)
 
@@ -548,6 +549,7 @@ def stats(conn, cfg: Settings) -> dict:
             "index": str(cfg.db_path),
             "vault_name": cfg.vault.name,
             "obsidian": (cfg.vault / ".obsidian").is_dir(),
+            "graph": cfg.graph,
         }
     )
     return data
@@ -1727,3 +1729,546 @@ def timeline(conn, cfg: Settings, tag: str | None = None) -> list[dict]:
         {"month": month, "items": items}
         for month, items in sorted(months.items(), reverse=True)
     ]
+
+
+# ----------------------------------------------------------------- graph
+def graph(conn, cfg: Settings, limit: int = 1500) -> dict:
+    """Notes and their links, resolved to paths and capped for the client."""
+    if not cfg.graph:
+        return {"disabled": True, "nodes": [], "edges": []}
+
+    keys, paths = _link_index(conn)
+    nodes = paths[:limit]
+    known = set(nodes)
+
+    edges: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for link in sqlite.all_links(conn):
+        target = keys.get(link["dst"])
+        if target is None or target not in known or link["src"] not in known:
+            continue
+        pair = (link["src"], target)
+        if pair in seen:
+            continue
+        seen.add(pair)
+        edges.append({"source": pair[0], "target": pair[1]})
+
+    return {"disabled": False, "nodes": nodes, "edges": edges[:4000]}
+
+
+# ---------------------------------------------------------- annotations
+def annotate(
+    cfg: Settings,
+    rel: str,
+    quote: str,
+    comment: str = "",
+    start_off: int | None = None,
+    end_off: int | None = None,
+) -> dict:
+    """Record a highlight or comment on a passage. The note is not rewritten."""
+    text = quote.strip()
+    if not text:
+        raise EngramError("select a passage first")
+
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        annotation_id = sqlite.add_annotation(
+            conn,
+            rel,
+            text[:2000],
+            start_off,
+            end_off,
+            comment.strip()[:2000],
+            _now(),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"id": annotation_id, "path": rel}
+
+
+def list_annotations(conn, rel: str) -> list[dict]:
+    return [
+        {
+            "id": row["id"],
+            "path": row["path"],
+            "quote": row["quote"],
+            "comment": row["comment"],
+            "start_off": row["start_off"],
+            "end_off": row["end_off"],
+            "created": row["created"],
+        }
+        for row in sqlite.annotations_for(conn, rel)
+    ]
+
+
+def remove_annotation(cfg: Settings, annotation_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        removed = sqlite.delete_annotation(conn, annotation_id)
+        conn.commit()
+    finally:
+        conn.close()
+    if not removed:
+        raise EngramError(f"no annotation {annotation_id}")
+    return {"deleted": annotation_id}
+
+
+# ------------------------------------------------------- link explorer
+def _link_index(conn) -> tuple[dict[str, str], list[str]]:
+    rows = sqlite.all_files(conn)
+    keys: dict[str, str] = {}
+    for row in rows:
+        keys.setdefault(Path(row["path"]).stem.lower(), row["path"])
+        keys.setdefault(core_links.normalise(row["path"]), row["path"])
+    return keys, [row["path"] for row in rows]
+
+
+def neighbourhood(
+    conn, cfg: Settings, rel: str, depth: int = 2, limit: int = 200
+) -> dict:
+    """The note's links up to `depth` hops, capped for the explorer."""
+    if not cfg.graph:
+        return {"disabled": True, "center": rel, "nodes": [], "edges": []}
+
+    keys, paths = _link_index(conn)
+    if rel not in paths:
+        raise EngramError(f"not found: {rel}")
+
+    adjacency: dict[str, set[str]] = {}
+    for link in sqlite.all_links(conn):
+        target = keys.get(link["dst"])
+        source = link["src"]
+        if target is None or target == source:
+            continue
+        adjacency.setdefault(source, set()).add(target)
+        adjacency.setdefault(target, set()).add(source)
+
+    hops: dict[str, int] = {rel: 0}
+    frontier = [rel]
+    for step in range(1, max(depth, 0) + 1):
+        following: list[str] = []
+        for node in frontier:
+            for neighbour in sorted(adjacency.get(node, ())):
+                if neighbour in hops or len(hops) >= limit:
+                    continue
+                hops[neighbour] = step
+                following.append(neighbour)
+        frontier = following
+        if not frontier or len(hops) >= limit:
+            break
+
+    nodes = [
+        {"path": path, "depth": hops[path]}
+        for path in sorted(hops, key=lambda item: (hops[item], item))
+    ]
+    edges = [
+        {"source": source, "target": target}
+        for source, targets in sorted(adjacency.items())
+        if source in hops
+        for target in sorted(targets)
+        if target in hops and source < target
+    ]
+    return {"disabled": False, "center": rel, "nodes": nodes, "edges": edges}
+
+
+# --------------------------------------------------------- bulk actions
+_UNDO_LOCK = threading.Lock()
+_UNDO: dict[str, list[dict]] = {}
+_UNDO_ORDER: list[str] = []
+_UNDO_LIMIT = 20
+
+
+def _remember_undo(entries: list[dict]) -> str:
+    token = uuid.uuid4().hex[:12]
+    with _UNDO_LOCK:
+        _UNDO[token] = entries
+        _UNDO_ORDER.append(token)
+        while len(_UNDO_ORDER) > _UNDO_LIMIT:
+            _UNDO.pop(_UNDO_ORDER.pop(0), None)
+    return token
+
+
+def bulk_notes(
+    cfg: Settings, action: str, paths: list[str], value: str = ""
+) -> dict:
+    """Tag, move or trash many notes, keeping an exact snapshot for undo."""
+    if action not in {"tag", "move", "delete"}:
+        raise EngramError(f"unknown bulk action: {action}")
+    if not paths:
+        raise EngramError("nothing selected")
+
+    entries: list[dict] = []
+    for rel in paths[:50]:
+        target = resolve_note(cfg, rel)
+        if not target.is_file():
+            continue
+
+        content = target.read_text(encoding="utf-8", errors="replace")
+        entry: dict = {"path": rel, "content": content}
+        touched = False
+
+        if action == "tag":
+            tag = value.strip().lower()
+            if not tag:
+                raise EngramError("a tag is required")
+            meta, _ = frontmatter.split(content)
+            existing = list(frontmatter.tags_of(meta))
+            if tag not in existing:
+                set_tags(cfg, rel, [*existing, tag])
+                touched = True
+
+        elif action == "move":
+            folder = value.strip().strip("/")
+            destination = (
+                f"{folder}/{Path(rel).name}" if folder else Path(rel).name
+            )
+            if destination != rel:
+                dest_target = resolve_note(cfg, destination)
+                if dest_target.exists():
+                    raise Conflict(f"already exists: {destination}")
+                dest_target.parent.mkdir(parents=True, exist_ok=True)
+                target.replace(dest_target)
+                entry["moved_to"] = destination
+                touched = True
+
+        else:
+            result = delete_note(cfg, rel)
+            entry["trashed"] = result["trashed"]
+            touched = True
+
+        if touched:
+            entries.append(entry)
+
+    if action == "move" and entries:
+        conn = sqlite.connect(cfg.db_path)
+        try:
+            ingest(conn, cfg)
+        finally:
+            conn.close()
+
+    return {"changed": len(entries), "undo": _remember_undo(entries)}
+
+
+def undo_bulk(cfg: Settings, token: str) -> dict:
+    with _UNDO_LOCK:
+        entries = _UNDO.pop(token, None)
+        if token in _UNDO_ORDER:
+            _UNDO_ORDER.remove(token)
+    if entries is None:
+        raise EngramError("that undo is no longer available")
+
+    restored = 0
+    trash = cfg.vault / ".engram-trash"
+    for entry in entries:
+        if entry.get("moved_to"):
+            current = resolve_note(cfg, entry["moved_to"])
+            if current.is_file():
+                current.unlink()
+        if entry.get("trashed"):
+            leftover = trash / entry["trashed"]
+            if leftover.is_file():
+                leftover.unlink()
+        write_note(cfg, entry["path"], entry["content"])
+        restored += 1
+
+    return {"restored": restored}
+
+
+# ---------------------------------------------------- typed properties
+PROPERTY_TYPES = (
+    "text",
+    "number",
+    "date",
+    "select",
+    "multi-select",
+    "checkbox",
+    "url",
+    "person",
+)
+RESERVED_META = {"tags", "tag", "created", "date"}
+
+
+def schema_path(cfg: Settings) -> Path:
+    return cfg.vault / ".engram" / "properties.json"
+
+
+def property_schema(cfg: Settings) -> list[dict]:
+    path = schema_path(cfg)
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    items = data.get("properties") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return []
+
+    clean: list[dict] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        kind = str(item.get("type") or "text")
+        if not name or kind not in PROPERTY_TYPES:
+            continue
+        clean.append(
+            {
+                "name": name,
+                "type": kind,
+                "scope": str(item.get("scope") or "").strip().strip("/"),
+                "options": [str(option) for option in item.get("options") or []],
+            }
+        )
+    return clean
+
+
+def _flat_values(value: Any) -> list[str]:
+    if isinstance(value, bool):
+        return ["true" if value else "false"]
+    if isinstance(value, (int, float)):
+        return [str(value)]
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return [value.isoformat()]
+    if isinstance(value, list):
+        out: list[str] = []
+        for item in value:
+            out.extend(_flat_values(item))
+        return out
+    if value is None:
+        return []
+    text = str(value).strip()
+    return [text] if text else []
+
+
+def _property_rows(meta: dict) -> list[tuple[str, str]]:
+    rows: list[tuple[str, str]] = []
+    for name, value in meta.items():
+        if str(name).lower() in RESERVED_META:
+            continue
+        for flat in _flat_values(value):
+            rows.append((str(name), flat[:1000]))
+    return rows
+
+
+def coerce_property(value: Any, kind: str, options: list[str]) -> Any:
+    """Convert a user edit to the property's type. None means remove it."""
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+
+    if kind == "checkbox":
+        if isinstance(value, bool):
+            return value
+        return str(value).strip().lower() in {"1", "true", "yes", "on", "?"}
+
+    if kind == "number":
+        try:
+            number = float(str(value).replace(",", "."))
+        except ValueError:
+            raise EngramError(f"not a number: {value!r}") from None
+        return int(number) if number.is_integer() else number
+
+    if kind == "date":
+        text = str(value).strip()[:10]
+        try:
+            return date.fromisoformat(text).isoformat()
+        except ValueError:
+            raise EngramError(f"not a date (use YYYY-MM-DD): {value!r}") from None
+
+    if kind == "multi-select":
+        raw = value if isinstance(value, list) else str(value).split(",")
+        items = [str(item).strip() for item in raw if str(item).strip()]
+        if options:
+            unknown = [item for item in items if item not in options]
+            if unknown:
+                raise EngramError(
+                    f"unknown option(s) for this property: {', '.join(unknown)}"
+                )
+        return items
+
+    text = str(value).strip()
+    if kind == "select" and options and text not in options:
+        raise EngramError(f"unknown option: {text!r}")
+    return text
+
+
+def save_property_schema(cfg: Settings, items: list[dict]) -> dict:
+    """Validate the schema, migrate changed types, then store it."""
+    old = {item["name"]: item for item in property_schema(cfg)}
+    clean: list[dict] = []
+    seen: set[str] = set()
+    for item in items:
+        name = str(item.get("name") or "").strip()
+        kind = str(item.get("type") or "text")
+        if not name:
+            raise EngramError("a property needs a name")
+        if name.lower() in RESERVED_META:
+            raise EngramError(f"{name!r} is reserved")
+        if kind not in PROPERTY_TYPES:
+            raise EngramError(f"unknown property type: {kind}")
+        if name in seen:
+            raise EngramError(f"duplicate property: {name}")
+        seen.add(name)
+        clean.append(
+            {
+                "name": name,
+                "type": kind,
+                "scope": str(item.get("scope") or "").strip().strip("/"),
+                "options": [
+                    str(option).strip()
+                    for option in item.get("options") or []
+                    if str(option).strip()
+                ],
+            }
+        )
+
+    report: list[dict] = []
+    for prop in clean:
+        before = old.get(prop["name"])
+        if before and before["type"] != prop["type"]:
+            report.append(_migrate_property(cfg, prop, before["type"]))
+
+    path = schema_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"properties": clean}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return {"properties": clean, "migration": report}
+
+
+def _migrate_property(cfg: Settings, prop: dict, old_kind: str) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        values = sqlite.all_properties(conn, prop["name"])
+    finally:
+        conn.close()
+
+    changed = 0
+    failed: list[str] = []
+    for rel in sorted({row["path"] for row in values}):
+        target = resolve_note(cfg, rel)
+        if not target.is_file():
+            continue
+        meta, body = frontmatter.split(
+            target.read_text(encoding="utf-8", errors="replace")
+        )
+        try:
+            converted = coerce_property(
+                meta.get(prop["name"]), prop["type"], prop["options"]
+            )
+        except EngramError:
+            failed.append(rel)
+            continue
+        if converted is None:
+            meta.pop(prop["name"], None)
+        else:
+            meta[prop["name"]] = converted
+        front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
+        write_note(cfg, rel, f"---\n{front}\n---\n{body}")
+        changed += 1
+
+    return {
+        "name": prop["name"],
+        "from": old_kind,
+        "to": prop["type"],
+        "changed": changed,
+        "failed": failed[:10],
+    }
+
+
+def set_property(cfg: Settings, rel: str, name: str, value: Any) -> dict:
+    """Write one typed value into front matter through the single write path."""
+    specs = {item["name"]: item for item in property_schema(cfg)}
+    spec = specs.get(name, {"type": "text", "options": []})
+
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+
+    meta, body = frontmatter.split(
+        target.read_text(encoding="utf-8", errors="replace")
+    )
+    converted = coerce_property(value, spec["type"], spec.get("options") or [])
+    if converted is None:
+        meta.pop(name, None)
+    else:
+        meta[name] = converted
+
+    front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
+    write_note(cfg, rel, f"---\n{front}\n---\n{body}")
+    return {"path": rel, "name": name, "value": converted}
+
+
+def properties_of(conn, cfg: Settings, rel: str) -> dict:
+    """Schema definitions that apply to this note plus the note's values."""
+    specs = [
+        item
+        for item in property_schema(cfg)
+        if not item["scope"] or rel.startswith(item["scope"] + "/")
+    ]
+    values: dict[str, list[str]] = {}
+    for row in sqlite.properties_for(conn, rel):
+        values.setdefault(row["name"], []).append(row["value"])
+
+    return {
+        "schema": specs,
+        "values": {
+            name: value if len(value) > 1 else value[0]
+            for name, value in values.items()
+        },
+    }
+
+
+def note_list(
+    conn,
+    cfg: Settings,
+    filters: dict[str, str] | None = None,
+    sort: str = "path",
+) -> dict:
+    """Every note with its typed values, filtered and sorted by properties."""
+    required = sorted((filters or {}).items())
+    rows = sqlite.note_list(conn, required, sort)
+
+    values: dict[str, dict[str, Any]] = {}
+    for row in sqlite.property_values(conn):
+        bucket = values.setdefault(row["path"], {})
+        current = bucket.get(row["name"])
+        if current is None:
+            bucket[row["name"]] = row["value"]
+        elif isinstance(current, list):
+            current.append(row["value"])
+        else:
+            bucket[row["name"]] = [current, row["value"]]
+
+    return {
+        "notes": [
+            {
+                "path": row["path"],
+                "created": row["created"] or "",
+                "modified": datetime.fromtimestamp(
+                    row["mtime"], UTC
+                ).isoformat(timespec="seconds"),
+                "values": values.get(row["path"], {}),
+            }
+            for row in rows
+        ],
+        "schema": property_schema(cfg),
+    }
+
+
+def parse_property_filters(raw: str) -> dict[str, str]:
+    """`status=active priority=high` -> dict. Unknown tokens are ignored."""
+    filters: dict[str, str] = {}
+    for token in raw.split():
+        name, separator, value = token.partition("=")
+        if separator and name.strip() and value.strip():
+            filters[name.strip()] = value.strip()
+    return filters

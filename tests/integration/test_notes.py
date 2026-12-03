@@ -4,7 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from engram import api, config
-from engram.core.errors import Conflict
+from engram.core.errors import Conflict, EngramError
 from engram.store import sqlite
 
 
@@ -108,6 +108,80 @@ class NotesTest(unittest.TestCase):
 
         hits = api.search(self.conn, self.cfg, "zephyr protocol")
         self.assertTrue(any(hit["path"] == "new.md" for hit in hits))
+
+    def test_annotation_survives_a_reindex(self):
+        api.annotate(self.cfg, "a.md", "See target", "the key claim")
+        api.ingest(self.conn, self.cfg)
+
+        items = api.list_annotations(self.conn, "a.md")
+        self.assertEqual(items[0]["quote"], "See target")
+        self.assertEqual(items[0]["comment"], "the key claim")
+
+    def test_annotation_requires_a_passage_and_a_note(self):
+        with self.assertRaises(EngramError):
+            api.annotate(self.cfg, "a.md", "   ")
+        with self.assertRaises(EngramError):
+            api.annotate(self.cfg, "nope.md", "text")
+
+    def test_removing_an_annotation(self):
+        result = api.annotate(self.cfg, "a.md", "See target")
+        api.remove_annotation(self.cfg, result["id"])
+
+        self.assertEqual(api.list_annotations(self.conn, "a.md"), [])
+
+    def test_neighbourhood_has_the_link_at_one_hop(self):
+        result = api.neighbourhood(self.conn, self.cfg, "a.md", depth=1)
+        paths = {node["path"] for node in result["nodes"]}
+
+        self.assertEqual(paths, {"a.md", "target.md"})
+        self.assertEqual(result["nodes"][0]["path"], "a.md")
+        self.assertEqual(result["edges"], [{"source": "a.md", "target": "target.md"}])
+
+    def test_graph_kill_switch_disables_the_explorer(self):
+        off = replace(self.cfg, graph=False)
+
+        self.assertTrue(api.graph(self.conn, off)["disabled"])
+        self.assertTrue(api.neighbourhood(self.conn, off, "a.md")["disabled"])
+
+    def test_bulk_tag_then_undo_restores_the_exact_note(self):
+        before = (self.vault / "a.md").read_text(encoding="utf-8")
+        result = api.bulk_notes(self.cfg, "tag", ["a.md"], "ops")
+
+        self.assertEqual(result["changed"], 1)
+        self.assertIn("ops", (self.vault / "a.md").read_text(encoding="utf-8"))
+
+        api.undo_bulk(self.cfg, result["undo"])
+        self.assertEqual(
+            (self.vault / "a.md").read_text(encoding="utf-8"), before
+        )
+
+    def test_bulk_move_then_undo_puts_the_file_back(self):
+        result = api.bulk_notes(self.cfg, "move", ["a.md"], "archive")
+
+        self.assertTrue((self.vault / "archive" / "a.md").is_file())
+        self.assertFalse((self.vault / "a.md").is_file())
+
+        api.undo_bulk(self.cfg, result["undo"])
+        self.assertTrue((self.vault / "a.md").is_file())
+        self.assertFalse((self.vault / "archive" / "a.md").is_file())
+
+    def test_bulk_delete_then_undo_restores_content(self):
+        before = (self.vault / "a.md").read_text(encoding="utf-8")
+        result = api.bulk_notes(self.cfg, "delete", ["a.md"])
+
+        self.assertFalse((self.vault / "a.md").is_file())
+
+        api.undo_bulk(self.cfg, result["undo"])
+        self.assertEqual(
+            (self.vault / "a.md").read_text(encoding="utf-8"), before
+        )
+
+    def test_undo_token_is_single_use(self):
+        result = api.bulk_notes(self.cfg, "tag", ["a.md"], "ops")
+        api.undo_bulk(self.cfg, result["undo"])
+
+        with self.assertRaises(EngramError):
+            api.undo_bulk(self.cfg, result["undo"])
 
 
 if __name__ == "__main__":

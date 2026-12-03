@@ -32,6 +32,14 @@ export type TimelineMonth = {
   items: { path: string; date: string }[];
 };
 
+export type GraphNode = string;
+export type GraphEdge = { source: string; target: string };
+export type GraphResponse = {
+  disabled: boolean;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+};
+
 export type RelatedHit = {
   path: string;
   score: number;
@@ -77,4 +85,58 @@ export type LinksResponse = { backlinks: Link[]; outgoing: Outgoing[] };
 
 export type RelatedResponse = {
   items: RelatedHit[];
+};
+
+export type Annotation = {
+  id: number;
+  path: string;
+  quote: string;
+  comment: string;
+  start_off: number | null;
+  end_off: number | null;
+  created: string;
+};
+
+export type NeighbourhoodNode = { path: string; depth: number };
+export type Neighbourhood = {
+  disabled: boolean;
+  center: string;
+  nodes: NeighbourhoodNode[];
+  edges: GraphEdge[];
+};
+
+export type PropertyType =
+  | "text"
+  | "number"
+  | "date"
+  | "select"
+  | "multi-select"
+  | "checkbox"
+  | "url"
+  | "person";
+
+export type PropertyDef = {
+  name: string;
+  type: PropertyType;
+  scope: string;
+  options: string[];
+};
+
+export type PropertyValue = string | string[] | boolean | number | null;
+
+export type NoteRow = {
+  path: string;
+  created: string;
+  modified: string;
+  values: Record<string, string | string[]>;
+};
+
+export type NotesListResponse = {
+  notes: NoteRow[];
+  schema: PropertyDef[];
+};
+
+export type NoteProperties = {
+  schema: PropertyDef[];
+  values: Record<string, string | string[]>;
 };

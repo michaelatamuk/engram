@@ -529,6 +529,18 @@ def build_parser() -> argparse.ArgumentParser:
     table.add_argument("--format", choices=["md", "csv"], default="md")
     table.set_defaults(func=_cmd_table)
 
+    props = sub.add_parser("properties", help="list typed property definitions")
+    props.set_defaults(func=_cmd_properties)
+
+    notes = sub.add_parser("notes", help="list notes filtered by properties")
+    notes.add_argument("--where", default="", help="e.g. status=active")
+    notes.add_argument(
+        "--sort",
+        default="path",
+        choices=["path", "-path", "modified", "-modified", "created", "-created"],
+    )
+    notes.set_defaults(func=_cmd_notes)
+
     dig = sub.add_parser("digest", help="what to look at today")
     dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
     dig.add_argument("--json", action="store_true")
@@ -755,6 +767,38 @@ def main(argv: list[str] | None = None) -> int:
     except EngramError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+
+
+def _cmd_properties(args) -> int:
+    cfg = config.load()
+    items = api.property_schema(cfg)
+    if not items:
+        print("no typed properties yet; define them in Settings or .engram/properties.json")
+        return 0
+
+    for item in items:
+        scope = item["scope"] or "global"
+        options = ", ".join(item["options"]) or "-"
+        print(f"{item['name']:<14} {item['type']:<12} {scope:<12} {options}")
+    return 0
+
+
+def _cmd_notes(args) -> int:
+    cfg = config.load()
+    conn = _connect(cfg)
+    try:
+        result = api.note_list(
+            conn, cfg, api.parse_property_filters(args.where or ""), args.sort
+        )
+    finally:
+        conn.close()
+
+    for note in result["notes"]:
+        values = "  ".join(
+            f"{name}={value}" for name, value in sorted(note["values"].items())
+        )
+        print(f"{note['path']:<40} {values}")
+    return 0
 
 
 if __name__ == "__main__":

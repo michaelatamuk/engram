@@ -2,8 +2,14 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
-import type { LinksResponse, NoteResponse, RelatedHit, Stats } from "../api/types";
-import { Markdown } from "../components/markdown";
+import type {
+  Annotation,
+  LinksResponse,
+  NoteProperties,
+  NoteResponse,
+  RelatedHit,
+  Stats,
+} from "../api/types";import { Markdown } from "../components/markdown";
 import { navigate, pushToast } from "../store";
 
 const EMPTY_LINKS: LinksResponse = { backlinks: [], outgoing: [] };
@@ -32,6 +38,25 @@ export function NoteView({ path }: { path: string }) {
   const confirming = useSignal(false);
   const vault = useSignal<Stats | null>(null);
   const tagInput = useSignal("");
+  const annotations = useSignal<Annotation[]>([]);
+  const picked = useSignal("");
+  const comment = useSignal("");
+  const props = useSignal<NoteProperties>({ schema: [], values: {} });
+  const propDrafts = useSignal<Record<string, string>>({});
+  const propChecked = useSignal<Record<string, boolean>>({});
+
+  function syncProperties(data: NoteProperties) {
+    props.value = data;
+    const drafts: Record<string, string> = {};
+    const checks: Record<string, boolean> = {};
+    for (const [name, value] of Object.entries(data.values)) {
+      const text = Array.isArray(value) ? value.join(", ") : String(value);
+      drafts[name] = text;
+      checks[name] = text.toLowerCase() === "true";
+    }
+    propDrafts.value = drafts;
+    propChecked.value = checks;
+  }
 
   useEffect(() => {
     api
@@ -45,6 +70,9 @@ export function NoteView({ path }: { path: string }) {
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
+
+    picked.value = "";
+    comment.value = "";
 
     api
       .note(path)
@@ -70,6 +98,20 @@ export function NoteView({ path }: { path: string }) {
       .related(path)
       .then((data) => {
         if (!cancelled) related.value = data.items;
+      })
+      .catch(() => undefined);
+
+    api
+      .annotations(path)
+      .then((data) => {
+        if (!cancelled) annotations.value = data.items;
+      })
+      .catch(() => undefined);
+
+    api
+      .properties(path)
+      .then((data) => {
+        if (!cancelled) syncProperties(data);
       })
       .catch(() => undefined);
 
@@ -130,6 +172,45 @@ export function NoteView({ path }: { path: string }) {
     try {
       await api.renameNote(path, target);
       navigate({ name: "note", path: target });
+    } catch (cause) {
+      pushToast(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const addAnnotation = async () => {
+    if (!picked.value.trim()) return;
+    await api.annotate(path, picked.value, comment.value);
+    const data = await api.annotations(path);
+    annotations.value = data.items;
+    picked.value = "";
+    comment.value = "";
+    pushToast("Annotation saved");
+  };
+
+  const dropAnnotation = async (id: number) => {
+    await api.deleteAnnotation(id);
+    annotations.value = annotations.value.filter((item) => item.id !== id);
+  };
+
+  const saveProperty = async (name: string, kind: string, raw: string) => {
+    let value: unknown = raw;
+    if (kind === "checkbox") value = propChecked.value[name] ?? false;
+    if (kind === "multi-select") {
+      value = raw
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+    try {
+      await api.setProperty(path, name, value);
+      const [fresh, freshProps] = await Promise.all([
+        api.note(path),
+        api.properties(path),
+      ]);
+      note.value = fresh;
+      draft.value = fresh.raw;
+      syncProperties(freshProps);
+      pushToast("Property saved");
     } catch (cause) {
       pushToast(cause instanceof Error ? cause.message : String(cause));
     }
@@ -261,7 +342,45 @@ export function NoteView({ path }: { path: string }) {
             </div>
           </>
         ) : (
-          <Markdown text={current.text} />
+          <div
+            class="note-body"
+            onMouseUp={() => {
+              const selection = window.getSelection();
+              const text = selection?.toString().trim() ?? "";
+              if (text.length > 1) picked.value = text;
+            }}
+          >
+            {picked.value ? (
+              <div class="panel annotation-bar">
+                <p class="muted">Adding a note to:</p>
+                <blockquote>“{picked.value.slice(0, 240)}”</blockquote>
+                <div class="toolbar">
+                  <input
+                    value={comment.value}
+                    placeholder="Why does this matter? (optional)"
+                    aria-label="Annotation comment"
+                    onInput={(event) => {
+                      comment.value = (event.currentTarget as HTMLInputElement).value;
+                    }}
+                  />
+                  <button class="button" type="button" onClick={addAnnotation}>
+                    Save annotation
+                  </button>
+                  <button
+                    class="button ghost"
+                    type="button"
+                    onClick={() => {
+                      picked.value = "";
+                      comment.value = "";
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <Markdown text={current.text} />
+          </div>
         )}
       </div>
 
@@ -318,6 +437,132 @@ export function NoteView({ path }: { path: string }) {
               Add
             </button>
           </div>
+        </div>
+
+        {props.value.schema.length > 0 ? (
+          <div class="panel" style="margin-top:16px">
+            <h2>Properties</h2>
+            {props.value.schema.map((def) => {
+              const value = props.value.values[def.name];
+              const text =
+                propDrafts.value[def.name] ??
+                (Array.isArray(value) ? value.join(", ") : String(value ?? ""));
+              return (
+                <label class="property" key={def.name}>
+                  <span>{def.name}</span>
+                  {def.type === "checkbox" ? (
+                    <input
+                      type="checkbox"
+                      checked={propChecked.value[def.name] ?? false}
+                      onChange={(event) => {
+                        const checked = (
+                          event.currentTarget as HTMLInputElement
+                        ).checked;
+                        propChecked.value = {
+                          ...propChecked.value,
+                          [def.name]: checked,
+                        };
+                        void saveProperty(
+                          def.name,
+                          def.type,
+                          checked ? "true" : "false",
+                        );
+                      }}
+                    />
+                  ) : def.type === "select" ? (
+                    <select
+                      value={text}
+                      onChange={(event) => {
+                        const next = (event.currentTarget as HTMLSelectElement)
+                          .value;
+                        propDrafts.value = {
+                          ...propDrafts.value,
+                          [def.name]: next,
+                        };
+                        void saveProperty(def.name, def.type, next);
+                      }}
+                    >
+                      <option value="">—</option>
+                      {def.options.map((option) => (
+                        <option value={option} key={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type={
+                        def.type === "number"
+                          ? "number"
+                          : def.type === "date"
+                            ? "date"
+                            : "text"
+                      }
+                      value={text}
+                      placeholder={
+                        def.type === "multi-select"
+                          ? "comma, separated"
+                          : def.type
+                      }
+                      onInput={(event) => {
+                        propDrafts.value = {
+                          ...propDrafts.value,
+                          [def.name]: (event.currentTarget as HTMLInputElement)
+                            .value,
+                        };
+                      }}
+                      onBlur={() =>
+                        void saveProperty(
+                          def.name,
+                          def.type,
+                          propDrafts.value[def.name] ?? "",
+                        )
+                      }
+                    />
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <div class="panel" style="margin-top:16px">
+          <h2>Annotations</h2>
+          {annotations.value.length === 0 ? (
+            <p class="muted">Select a passage to highlight it.</p>
+          ) : (
+            <ul class="annotations">
+              {annotations.value.map((item) => (
+                <li key={item.id}>
+                  <blockquote>“{item.quote}”</blockquote>
+                  {item.comment ? <p>{item.comment}</p> : null}
+                  <button
+                    class="chip"
+                    type="button"
+                    title="Delete this annotation"
+                    onClick={() => dropAnnotation(item.id)}
+                  >
+                    remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2>Link explorer</h2>
+          <p>
+            <a
+              href={`/graph?path=${encodeURIComponent(path)}`}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate({ name: "graph", path });
+              }}
+            >
+              Explore the neighbourhood
+            </a>
+          </p>
         </div>
 
         {headings(current.text).length > 0 ? (

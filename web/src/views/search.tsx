@@ -6,7 +6,7 @@ import type { Hit } from "../api/types";
 import { AnswerPanel } from "../components/answer";
 import { Highlight } from "../components/highlight";
 import { SourcePanel } from "../components/source";
-import { navigate, rememberQuery, route, searchResults, selected, source } from "../store";
+import { navigate, pushToast, rememberQuery, route, searchResults, selected, source } from "../store";
 
 export function SearchView({ query }: { query: string }) {
   const text = useSignal(query);
@@ -21,6 +21,46 @@ export function SearchView({ query }: { query: string }) {
     rows: { path: string; values: Record<string, string> }[];
   } | null>(null);
   const extracting = useSignal(false);
+  const selecting = useSignal(false);
+  const chosen = useSignal<string[]>([]);
+  const bulkAction = useSignal<"tag" | "move" | "delete">("tag");
+  const bulkValue = useSignal("");
+  const undoToken = useSignal("");
+
+  const uniquePaths = Array.from(new Set((items.value ?? []).map((hit) => hit.path)));
+
+  async function applyBulk() {
+    const action = bulkAction.value;
+    const paths = chosen.value.slice();
+    if (!paths.length) return;
+
+    try {
+      const result = await api.bulk(action, paths, bulkValue.value);
+      undoToken.value = result.undo;
+      chosen.value = [];
+      if (action !== "tag") {
+        items.value = (items.value ?? []).filter(
+          (hit) => !paths.includes(hit.path),
+        );
+      }
+      pushToast(
+        `${result.changed} ${result.changed === 1 ? "note" : "notes"} updated`,
+      );
+    } catch (cause) {
+      pushToast(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  async function undoBulk() {
+    if (!undoToken.value) return;
+    try {
+      await api.undo(undoToken.value);
+      undoToken.value = "";
+      pushToast("Restored the previous state");
+    } catch (cause) {
+      pushToast(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
 
   useEffect(() => {
     text.value = query;
@@ -125,7 +165,7 @@ export function SearchView({ query }: { query: string }) {
                 if (!value.trim()) return;
                 history.replaceState({}, "", `/search?q=${encodeURIComponent(value)}`);
                 route.value = { name: "search", q: value };
-              }, 200);
+              }, 120);
             }}
           />
           <button class="button" type="submit">
@@ -190,13 +230,34 @@ export function SearchView({ query }: { query: string }) {
 
         {items.value?.map((hit, position) => (
           <button
-            class={position === selected.value ? "hit selected" : "hit"}
+            class={
+              position === selected.value
+                ? "hit selected"
+                : selecting.value && chosen.value.includes(hit.path)
+                  ? "hit picked"
+                  : "hit"
+            }
             type="button"
             key={`${hit.path}-${hit.heading}`}
-            onClick={() => navigate({ name: "note", path: hit.path })}
+            onClick={() => {
+              if (!selecting.value) {
+                navigate({ name: "note", path: hit.path });
+                return;
+              }
+              chosen.value = chosen.value.includes(hit.path)
+                ? chosen.value.filter((item) => item !== hit.path)
+                : [...chosen.value, hit.path];
+            }}
           >
             <div class="top-row">
-              <span>{hit.path}</span>
+              <span>
+                {selecting.value ? (
+                  <span class="pick">
+                    {chosen.value.includes(hit.path) ? "✓" : "○"}
+                  </span>
+                ) : null}
+                {hit.path}
+              </span>
               <span>{hit.cosine > 0 ? hit.cosine.toFixed(3) : "bm25"}</span>
             </div>
             <h3>{hit.heading || "—"}</h3>
@@ -211,7 +272,87 @@ export function SearchView({ query }: { query: string }) {
 
       <aside class="panel">
         <h2>Results</h2>
-        <p class="muted">{items.value?.length ?? 0} passages</p>
+        <p class="muted">
+          {items.value?.length ?? 0} passages · {uniquePaths.length} notes
+        </p>
+
+        <div class="toolbar">
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              selecting.value = !selecting.value;
+              chosen.value = [];
+            }}
+          >
+            {selecting.value ? "Done selecting" : "Select notes"}
+          </button>
+          {undoToken.value ? (
+            <button class="button ghost" type="button" onClick={undoBulk}>
+              Undo
+            </button>
+          ) : null}
+        </div>
+
+        {selecting.value ? (
+          <div class="bulk">
+            <p class="muted">{chosen.value.length} selected</p>
+            <div class="toolbar">
+              <button
+                class="chip filter"
+                type="button"
+                onClick={() => {
+                  chosen.value = uniquePaths;
+                }}
+              >
+                All
+              </button>
+              <button
+                class="chip filter"
+                type="button"
+                onClick={() => {
+                  chosen.value = [];
+                }}
+              >
+                None
+              </button>
+            </div>
+            <select
+              aria-label="Bulk action"
+              value={bulkAction.value}
+              onChange={(event) => {
+                bulkAction.value = (event.currentTarget as HTMLSelectElement)
+                  .value as "tag" | "move" | "delete";
+              }}
+            >
+              <option value="tag">Add a tag</option>
+              <option value="move">Move to a folder</option>
+              <option value="delete">Move to trash</option>
+            </select>
+            {bulkAction.value !== "delete" ? (
+              <input
+                value={bulkValue.value}
+                placeholder={
+                  bulkAction.value === "tag" ? "tag name" : "folder path"
+                }
+                aria-label={
+                  bulkAction.value === "tag" ? "Tag to add" : "Destination folder"
+                }
+                onInput={(event) => {
+                  bulkValue.value = (event.currentTarget as HTMLInputElement).value;
+                }}
+              />
+            ) : null}
+            <button
+              class="button"
+              type="button"
+              disabled={chosen.value.length === 0}
+              onClick={applyBulk}
+            >
+              Apply
+            </button>
+          </div>
+        ) : null}
 
         <h2 style="margin-top:16px">Table</h2>
         <input

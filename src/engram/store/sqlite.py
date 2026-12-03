@@ -636,3 +636,115 @@ def useful_questions(conn: sqlite3.Connection, limit: int = 200) -> list[sqlite3
         "ORDER BY id DESC LIMIT ?",
         (limit,),
     ).fetchall()
+
+
+# ------------------------------------------------------------ annotations
+def add_annotation(
+    conn: sqlite3.Connection,
+    path: str,
+    quote: str,
+    start_off: int | None,
+    end_off: int | None,
+    comment: str,
+    created: str,
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO annotations(path, quote, start_off, end_off, comment, created) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (path, quote, start_off, end_off, comment, created),
+    )
+    return int(cursor.lastrowid or 0)
+
+
+def annotations_for(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT id, path, quote, start_off, end_off, comment, created "
+        "FROM annotations WHERE path = ? ORDER BY id DESC",
+        (path,),
+    ).fetchall()
+
+
+def delete_annotation(conn: sqlite3.Connection, annotation_id: int) -> int:
+    return conn.execute(
+        "DELETE FROM annotations WHERE id = ?", (annotation_id,)
+    ).rowcount
+
+
+def annotation_count(conn: sqlite3.Connection, path: str) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) AS total FROM annotations WHERE path = ?", (path,)
+    ).fetchone()
+    return int(row["total"] if row else 0)
+
+
+# ------------------------------------------------------------ properties
+def replace_properties(
+    conn: sqlite3.Connection, path: str, values: list[tuple[str, str]]
+) -> None:
+    conn.execute("DELETE FROM properties WHERE path = ?", (path,))
+    conn.executemany(
+        "INSERT OR IGNORE INTO properties(path, name, value) VALUES (?, ?, ?)",
+        [(path, name, value) for name, value in values],
+    )
+
+
+def properties_for(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT name, value FROM properties WHERE path = ? ORDER BY name",
+        (path,),
+    ).fetchall()
+
+
+def paths_with_property(
+    conn: sqlite3.Connection, name: str, value: str
+) -> set[str]:
+    return {
+        row["path"]
+        for row in conn.execute(
+            "SELECT path FROM properties WHERE name = ? AND value = ?",
+            (name, value),
+        )
+    }
+
+
+def note_list(
+    conn: sqlite3.Connection,
+    required: list[tuple[str, str]],
+    sort: str = "path",
+) -> list[sqlite3.Row]:
+    """Files matching every (name, value) pair, ordered for the notes list."""
+    clauses: list[str] = []
+    params: list[object] = []
+    for name, value in required:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM properties p WHERE p.path = files.path "
+            "AND p.name = ? AND p.value = ?)"
+        )
+        params.extend([name, value])
+
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    order = {
+        "path": "path ASC",
+        "-path": "path DESC",
+        "modified": "mtime ASC",
+        "-modified": "mtime DESC",
+        "created": "COALESCE(created, '') ASC",
+        "-created": "COALESCE(created, '') DESC",
+    }.get(sort, "path ASC")
+
+    return conn.execute(
+        f"SELECT id, path, created, mtime FROM files {where} ORDER BY {order}",  # noqa: S608 - fixed fragments
+        params,
+    ).fetchall()
+
+def all_properties(conn: sqlite3.Connection, name: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT path, value FROM properties WHERE name = ? ORDER BY path",
+        (name,),
+    ).fetchall()
+
+
+def property_values(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT path, name, value FROM properties ORDER BY path, name, value"
+    ).fetchall()

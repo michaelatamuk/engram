@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import html, markdown, pdf
@@ -19,6 +19,7 @@ class Document:
     text: str
     tags: tuple[str, ...] = ()
     created: str | None = None
+    meta: dict = field(default_factory=dict)
 
 
 def read_document(path: Path) -> Document:
@@ -31,6 +32,7 @@ def read_document(path: Path) -> Document:
             text=body,
             tags=tags_of(meta),
             created=str(created) if created else None,
+            meta=meta,
         )
 
     if suffix == ".pdf":

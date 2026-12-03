@@ -105,7 +105,7 @@
   `aria-live`.
 - Chunks store character offsets (migration 0010), so a citation chip opens
   the note with the exact passage highlighted in the source panel.
-- Search updates as you type (200 ms debounce, `replaceState`, request
+- Search updates as you type (120 ms debounce, `replaceState`, request
   abortion), so the URL follows without filling the history.
 - Answers can be saved with `POST /api/notes` (through the same write path),
   rated with `POST /api/feedback` (stored in a `feedback` table), and exported
@@ -129,6 +129,22 @@
   and a Tags page links each tag into search. A Timeline page groups notes by
   month, filterable by tag. When the vault has `.obsidian/`, the note offers an
   `obsidian://` deep link.
+- Annotations: select a passage in the note view to record a highlight and an
+  optional comment; annotations are keyed by path, survive reindexing, and
+  appear in the note's panel (`GET/POST /api/annotations`).
+- Link explorer: `GET /api/neighbourhood?path=` returns the note's links up to
+  two hops, drawn as a static ring with a text list; the full graph is capped
+  at 1 500 notes, lazy-loaded as its own chunk, and disabled entirely with
+  `ENGRAM_GRAPH=off`.
+- Bulk actions: select many notes in search results to add a tag, move them to
+  a folder, or trash them. The server keeps an exact snapshot and `Undo`
+  restores the previous state (`POST /api/notes/bulk`, `/api/notes/undo`).
+- Typed properties: define a schema in Settings (text, number, date, select,
+  multi-select, checkbox, url, person), per folder or vault-wide. Values live
+  in front matter, are indexed for filters, and drive a Notes page with
+  `status=active`-style filters and sorting. Changing a type migrates existing
+  values and reports the count; `engram properties` and `engram notes --where`
+  do the same from the terminal.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

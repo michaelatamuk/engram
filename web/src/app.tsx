@@ -18,7 +18,9 @@ import {
   toggleTheme,
 } from "./store";
 import { DigestView } from "./views/digest";
+import { GraphLazy } from "./views/graph-lazy";
 import { NoteView } from "./views/note";
+import { NotesView } from "./views/notes";
 import { SearchView } from "./views/search";
 import { SettingsView } from "./views/settings";
 import { TagsView } from "./views/tags";
@@ -26,9 +28,11 @@ import { TimelineView } from "./views/timeline";
 
 const LINKS: { label: string; target: Route }[] = [
   { label: "Search", target: { name: "search", q: "" } },
+  { label: "Notes", target: { name: "notes", where: "", sort: "path" } },
   { label: "Digest", target: { name: "digest" } },
   { label: "Tags", target: { name: "tags" } },
   { label: "Timeline", target: { name: "timeline", tag: "" } },
+  { label: "Graph", target: { name: "graph", path: "" } },
   { label: "Settings", target: { name: "settings" } },
 ];
 
@@ -161,6 +165,10 @@ export function App() {
         {current.name === "settings" ? <SettingsView /> : null}
         {current.name === "tags" ? <TagsView /> : null}
         {current.name === "timeline" ? <TimelineView tag={current.tag} /> : null}
+        {current.name === "graph" ? <GraphLazy path={current.path} /> : null}
+        {current.name === "notes" ? (
+          <NotesView where={current.where} sort={current.sort} />
+        ) : null}
       </main>
 
       <StatusBar />
