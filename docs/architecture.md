@@ -37,6 +37,26 @@ vault/*.md
 whole vault: it reconciles deletions, renames and external edits. That split is
 what keeps a save cheap on a large vault.
 
+## Web transport
+
+The HTTP surface is FastAPI on Uvicorn, mounted in `interfaces/web/`:
+
+| Module | Responsibility |
+|---|---|
+| `asgi.py` | `create_app()` and the `serve()` compatibility entry point |
+| `security.py` | auth, Host allowlist, Origin/CSRF, rate limits, body caps, security headers, probes |
+| `static.py` | built UI, SPA fallback, attachments, vault export |
+| `streaming.py` | NDJSON answers and the four-stream semaphore |
+| `uploads.py` | multipart uploads, transcription proxy, shared pages |
+| `routers/` | JSON endpoints grouped by surface: stats, notes, settings, reading, backups, jobs |
+| `requests.py` / `schemas.py` | Pydantic request and response models; the OpenAPI contract |
+| `serve.py` | the Uvicorn runner plus the watcher, digest and research loops |
+
+JSON handlers return Pydantic models so `response_model` validates at runtime.
+`Response` is reserved for files, redirects, errors and streaming. The old
+dict-based `routes.py` and the `server.py` shim are gone; there is one HTTP
+layer, not two.
+
 ## Where new code goes
 
 | Change | Place |
@@ -45,6 +65,8 @@ what keeps a save cheap on a large vault.
 | new file format | `parse/` + `parse/__init__.py` |
 | new model provider | `providers/` |
 | new table or query | `store/migrations/`, `store/sqlite.py` |
+| new HTTP endpoint | `interfaces/web/routers/` + `requests.py` / `schemas.py` |
+| HTTP security, limits or headers | `interfaces/web/security.py` |
 | ranking or prompt change | `core/` |
 | reading, review, settings, backup | `application/` |
 | shared use case | `api.py` facade, then split when it grows |

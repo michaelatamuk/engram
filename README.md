@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="316 Python tests" src="https://img.shields.io/badge/tests-316%20Python%20%2B%2019%20Vitest-2ea043">
+  <img alt="320 Python tests" src="https://img.shields.io/badge/tests-320%20Python%20%2B%2019%20Vitest-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -262,19 +262,19 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 ## Develop
 
 ```bash
-python -m unittest discover -s tests -t . -v   # 316 tests
+python -m unittest discover -s tests -t . -v   # 320 tests
 npm --prefix web run typecheck
 npm --prefix web run test                      # 19 Vitest
-npm --prefix web run e2e                       # Playwright: reader, review, mobile
+npm --prefix web run e2e                       # Playwright: flow, accessibility, mobile
 npm --prefix web run build                     # emits src/engram/interfaces/web/dist
 engram eval --baseline eval/baseline.json      # recall@5 / MRR / nDCG@5 gate
 ```
 
-The API publishes an OpenAPI 3.1 document at `GET /api/openapi.json`, generated
-from the Pydantic models in `interfaces/web/schemas.py`; the same models validate
-the real responses in tests. `python scripts/export_openapi.py && npm --prefix
-web run api:types` regenerates `web/openapi.json` and the TypeScript definitions;
-CI fails if they drift.
+The API publishes an OpenAPI 3.1 document at `GET /api/openapi.json` from the
+Pydantic request and response models in `interfaces/web/`; the same models
+validate the real responses in tests. FastAPI serves the document directly.
+`python scripts/export_openapi.py && npm --prefix web run api:types` regenerates
+`web/openapi.json` and the TypeScript definitions; CI fails if they drift.
 
 CI runs ruff, mypy, the Python suite, Playwright e2e, both web checks, the wheel
 build and the size budget. The committed retrieval baseline uses the deterministic `hash`
@@ -283,12 +283,13 @@ embedder (recall@5 **0.860**); real-model numbers live separately in
 
 ## Status
 
-**204 / 204 roadmap checkboxes closed.** The product is complete through
-reading and spaced review; the remaining work is release packaging (tag, wheel,
-container image).
+**204 / 204 roadmap checkboxes closed.** `v0.1.0` is released; `main` now runs
+on the FastAPI transport with a fully validated Pydantic/OpenAPI contract.
+Remaining work is deliberate polish, not missing plumbing: visual PDF rendering,
+higher coverage, and the next tagged release.
 
-Built with Python 3.11+, SQLite (FTS5 + float32 vectors), FastMCP, TypeScript,
-Vite, Preact and a lot of markdown.
+Built with Python 3.11+, FastAPI, Uvicorn, SQLite (FTS5 + float32 vectors),
+FastMCP, TypeScript, Vite, Preact and a lot of markdown.
 
 ## License
 
