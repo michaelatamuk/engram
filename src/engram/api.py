@@ -75,10 +75,6 @@ from .application.curation.proposals import (  # noqa: F401
     propose_write,
     reject_proposal,
 )
-from .application.knowledge.personal import (  # noqa: F401
-    recall_facts,
-    remember_fact,
-)
 from .application.knowledge.digest import (  # noqa: F401
     DIGEST_DIR,
     _active_projects,
@@ -105,6 +101,10 @@ from .application.knowledge.links import (  # noqa: F401
     broken_links,
     neighbourhood,
     outgoing,
+)
+from .application.knowledge.personal import (  # noqa: F401
+    recall_facts,
+    remember_fact,
 )
 from .application.knowledge.timeline import timeline  # noqa: F401
 from .application.library.captures import (  # noqa: F401
