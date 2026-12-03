@@ -7,6 +7,14 @@
   composes `sidebar/` modules for tags, properties, highlights and links. The
   exports, props, markup, CSS classes, labels, ARIA roles and handlers are
   unchanged.
+- The static web layer is a package. `interfaces/web/static.py` became
+  `interfaces/web/static/`: `files.py` holds the content types, the
+  missing-client page and the file lookup, `downloads.py` the attachments,
+  vault PDFs and vault export, and `routes.py` the registration in its
+  previous order. `static/__init__.py` still exports `DIST_DIR`,
+  `MISSING_UI`, `file_response` and `register`. Routes, headers, content
+  types, status codes, body caps and the generated OpenAPI contract are
+  unchanged.
 - The web offline layer is a package. `web/src/lib/offline.ts` became
   `web/src/lib/offline/`: `storage.ts` holds the IndexedDB plumbing, `cache.ts`
   the note cache and `queue.ts` the queue, sync signals and flush loop, while

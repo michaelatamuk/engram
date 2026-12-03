@@ -120,7 +120,7 @@ The HTTP surface is FastAPI on Uvicorn, mounted in `interfaces/web/`:
 |---|---|
 | `asgi.py` | `create_app()` and the `serve()` compatibility entry point |
 | `security/` | HTTP policy split into `config`, `net`, `headers`, `limits`, `guard` and `probes`; `__init__` re-exports the old flat names |
-| `static.py` | built UI, SPA fallback, attachments, vault export |
+| `static/` | built UI, SPA fallback, attachments, vault export; split into `files`, `downloads` and `routes`, with `__init__` re-exporting the old flat names |
 | `streaming.py` | NDJSON answers and the four-stream semaphore |
 | `uploads.py` | multipart uploads, transcription proxy, shared pages |
 | `routers/` | JSON endpoints grouped by surface: stats, notes, settings, reading, backups, jobs |

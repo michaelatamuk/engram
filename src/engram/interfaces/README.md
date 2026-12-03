@@ -45,7 +45,11 @@ interfaces/
                        # BodyLimitMiddleware, body-too-large helpers
       guard.py         # ensure_single_worker, install, middleware, exception handlers
       probes.py        # router, healthz, readyz, csrf
-    static.py          # built UI, SPA fallback, attachments, vault export
+    static/            # built UI, SPA fallback, attachments, vault export
+      __init__.py      # DIST_DIR and re-exports of the old static.py names
+      files.py         # content types, missing-client page, file lookup
+      downloads.py     # attachments, vault PDFs, vault export
+      routes.py        # static routes, registered after every JSON route
     streaming.py       # NDJSON answers and the four-stream semaphore
     uploads.py         # multipart uploads, transcription proxy, shared pages
     routers/           # JSON endpoints grouped by surface
