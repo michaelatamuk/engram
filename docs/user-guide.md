@@ -23,8 +23,8 @@ endpoint before you rely on them. A first run creates `vault/` (or uses
 
 Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 **Settings → Import and restore** takes Evernote `.enex`, Readwise CSV/JSON,
-Roam JSON, Apple Notes/HTML (a folder or zip) and a markdown tree; `engram
-import PATH` does the same from a terminal.
+Roam JSON, Apple Notes/HTML (a file or zip) and a markdown tree; `engram
+import PATH` also accepts an Apple Notes/HTML folder.
 
 ## Search and ask
 

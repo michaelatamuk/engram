@@ -65,9 +65,9 @@ settings keys and canonical routes are unchanged; see
   `#tags` become frontmatter tags, `[[Page]]` links point at the imported
   paths, re-importing the same page is idempotent, and unresolved page and
   `((block))` refs are counted in the result.
-- Apple Notes/HTML exports (a folder, one file or a zip) import as markdown
-  under `inbox/apple/`; local images are copied to `attachments/` and the
-  import is idempotent.
+- Apple Notes/HTML exports (a file or zip in the UI; a folder from the CLI)
+  import as markdown under `inbox/apple/`; local images are copied to
+  `attachments/` and the import is idempotent.
 - Ask, save-answer and feedback now send the CSRF header. Streaming answers no
   longer fail with 403; a missing model returns the normal model error.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`

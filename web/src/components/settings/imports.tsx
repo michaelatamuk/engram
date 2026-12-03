@@ -76,7 +76,7 @@ export function ImportPanel() {
       <h2>Import and restore</h2>
       <p class="muted">
         Import an Evernote .enex, a Readwise CSV/JSON, a Roam JSON export or an
-        Apple Notes/HTML folder or zip. Restoring a vault zip replaces the
+        Apple Notes/HTML file or zip. Restoring a vault zip replaces the
         current files, so it asks for confirmation.
       </p>
       <div class="toolbar">
