@@ -14,6 +14,9 @@ settings keys and canonical routes are unchanged; see
   revisions with restore; Settings lists trashed notes with restore. New routes:
   `GET /api/notes/history`, `POST /api/notes/restore`, `GET /api/trash` and
   `POST /api/trash/restore`.
+- Saved searches are manageable in the GUI: create/update, remove, frequency,
+  Run now, and a research result count. New routes: `GET/POST /api/saved`,
+  `POST /api/saved/remove` and `POST /api/research`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

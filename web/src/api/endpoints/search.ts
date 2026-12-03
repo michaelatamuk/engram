@@ -9,7 +9,21 @@ import type {
   TagCount,
   TimelineMonth,
 } from "../types";
-import { getJson } from "./http";
+import { getJson, postJson } from "./http";
+
+export type SavedSearch = {
+  name: string;
+  query: string;
+  frequency: string;
+  last_run?: string | null;
+  last_research?: string | null;
+};
+
+export type ResearchWritten = {
+  name: string;
+  path: string;
+  items: number;
+};
 
 export const searchApi = {
   stats: () => getJson<Stats>("/api/stats"),
@@ -18,6 +32,13 @@ export const searchApi = {
       `/api/search?q=${encodeURIComponent(query)}&explain=1`,
       signal,
     ),
+  saved: () => getJson<{ items: SavedSearch[] }>("/api/saved"),
+  saveSearch: (name: string, query: string, frequency: string) =>
+    postJson<SavedSearch>("/api/saved", { name, query, frequency }),
+  removeSearch: (name: string) =>
+    postJson<{ removed: number }>("/api/saved/remove", { name }),
+  research: (name?: string, force = false) =>
+    postJson<{ written: ResearchWritten[] }>("/api/research", { name, force }),
   digest: () => getJson<Digest>("/api/digest"),
   related: (path: string) =>
     getJson<RelatedResponse>(`/api/related?path=${encodeURIComponent(path)}`),

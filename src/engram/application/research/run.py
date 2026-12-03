@@ -31,7 +31,7 @@ def run_research(
             if name and row["name"] != name:
                 continue
             frequency = row["frequency"] or "off"
-            if frequency == "off":
+            if frequency == "off" and not force:
                 continue
             if not force and row["last_research"]:
                 try:

@@ -97,6 +97,16 @@ from .reading import (
     ReviewCard,
     ReviewsResponse,
 )
+from .research import (
+    ResearchRequest,
+    ResearchResponse,
+    ResearchWritten,
+    SavedRemoveRequest,
+    SavedRemoveResponse,
+    SavedSearch,
+    SavedSearchesResponse,
+    SavedSearchRequest,
+)
 from .search import (
     AskRequest,
     AskResponse,
@@ -223,6 +233,9 @@ __all__ = [
     "RelatedHit",
     "RelatedResponse",
     "RenameResponse",
+    "ResearchRequest",
+    "ResearchResponse",
+    "ResearchWritten",
     "Revision",
     "ReviewAddRequest",
     "ReviewAddResponse",
@@ -230,6 +243,11 @@ __all__ = [
     "ReviewAnswerResponse",
     "ReviewCard",
     "ReviewsResponse",
+    "SavedRemoveRequest",
+    "SavedRemoveResponse",
+    "SavedSearch",
+    "SavedSearchRequest",
+    "SavedSearchesResponse",
     "SchemaResponse",
     "SchemaSaveRequest",
     "SchemaSaveResponse",

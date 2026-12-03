@@ -898,6 +898,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved searches */
+        get: operations["saved_list_api_saved_get"];
+        put?: never;
+        /** Save or update a search */
+        post: operations["saved_add_api_saved_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a saved search */
+        post: operations["saved_remove_api_saved_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run research for saved searches */
+        post: operations["research_api_research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/note": {
         parameters: {
             query?: never;
@@ -2009,6 +2061,36 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ResearchRequest */
+        ResearchRequest: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ResearchResponse */
+        ResearchResponse: {
+            /** Written */
+            written: components["schemas"]["ResearchWritten"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** ResearchWritten */
+        ResearchWritten: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Items */
+            items: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** ReviewAddRequest */
         ReviewAddRequest: {
             /**
@@ -2094,6 +2176,68 @@ export interface components {
             sha: string;
             /** Created */
             created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SavedRemoveRequest */
+        SavedRemoveRequest: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SavedRemoveResponse */
+        SavedRemoveResponse: {
+            /** Removed */
+            removed: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SavedSearch */
+        SavedSearch: {
+            /** Name */
+            name: string;
+            /** Query */
+            query: string;
+            /**
+             * Frequency
+             * @default off
+             */
+            frequency: string;
+            /** Last Run */
+            last_run?: string | null;
+            /** Last Research */
+            last_research?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SavedSearchRequest */
+        SavedSearchRequest: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Query
+             * @default
+             */
+            query: string;
+            /**
+             * Frequency
+             * @default off
+             */
+            frequency: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SavedSearchesResponse */
+        SavedSearchesResponse: {
+            /** Items */
+            items: components["schemas"]["SavedSearch"][];
         } & {
             [key: string]: unknown;
         };
@@ -4174,6 +4318,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewAnswerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_list_api_saved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchesResponse"];
+                };
+            };
+        };
+    };
+    saved_add_api_saved_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SavedSearchRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_remove_api_saved_remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SavedRemoveRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedRemoveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_api_research_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResearchRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchResponse"];
                 };
             };
             /** @description Validation Error */

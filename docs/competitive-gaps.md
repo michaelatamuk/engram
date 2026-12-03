@@ -98,7 +98,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 
 ### UI parity slices (0.2.x)
 
-- [ ] **U1 - Saved searches UI.** Create, rename, remove, set frequency, run
+- [x] **U1 - Saved searches UI.** Create, update, remove, set frequency, run
   research and see only new results. Exit: the digest's saved list is editable
   and `research` can be triggered from the UI.
 - [ ] **U2 - Proposal review UI.** List merge/link proposals, accept, reject and

@@ -44,7 +44,7 @@ test("search, read, highlight, review and settings", async ({ page }) => {
     .filter({ hasText: "Results per page" })
     .locator("input");
   await results.fill("7");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 });
 

@@ -139,6 +139,34 @@ class WebRoutesTest(unittest.TestCase):
         status, payload = self._get("/api/note?path=notes/beta.md")
         self.assertEqual(status, 200, payload)
 
+    def test_saved_searches_and_research_round_trip(self):
+        status, payload = self._get("/api/saved")
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["items"], [])
+
+        status, created = self._post(
+            "/api/saved",
+            {"name": "alpha", "query": "tag:alpha", "frequency": "off"},
+        )
+        self.assertEqual(status, 200, created)
+        self.assertEqual(created["name"], "alpha")
+
+        status, payload = self._get("/api/saved")
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(len(payload["items"]), 1)
+
+        status, result = self._post(
+            "/api/research", {"name": "alpha", "force": True}
+        )
+        self.assertEqual(status, 200, result)
+        self.assertIn("written", result)
+
+        status, removed = self._post(
+            "/api/saved/remove", {"name": "alpha"}
+        )
+        self.assertEqual(status, 200, removed)
+        self.assertEqual(removed["removed"], 1)
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",
