@@ -6,6 +6,13 @@
 settings keys and canonical routes are unchanged; see
 [`docs/migration-0.2.md`](docs/migration-0.2.md) for the renamed aliases.
 
+- The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
+  owns the digest and stats signals, effects and error, while
+  `web/src/components/digest/sections.tsx` renders every digest section.
+  `web/src/lib/graph-layout.ts` holds `SIZE`, `Placement` and `ring()`, and
+  `web/src/components/graph/` holds the SVG canvas and neighbourhood panel.
+  Signals, request order, markup, classes, ARIA, navigation and copy are
+  unchanged.
 - The PDF page is a feature package. `web/src/components/reader/pdf/page.tsx`
   now composes one page, `use-page-render.ts` owns the visibility and width
   observers plus the canvas/text-layer render effect, and `selection.ts` maps

@@ -24,8 +24,11 @@ web/src/
 ```
 
 Views stay thin: hooks own signals, effects and actions, while components
-render the sections. `note.tsx`, `settings.tsx`, `search.tsx`, `reader.tsx`
-and `app.tsx` follow that split. `reader/pdf/reader.tsx` is a thin composition:
+render the sections. `note.tsx`, `settings.tsx`, `search.tsx`, `reader.tsx`,
+`digest.tsx`, `graph.tsx` and `app.tsx` follow that split. `digest.tsx` loads
+through `hooks/use-digest.ts` and renders `components/digest/sections.tsx`;
+`graph.tsx` keeps the ring math in `lib/graph-layout.ts` and the SVG and
+neighbourhood panel in `components/graph/`. `reader/pdf/reader.tsx` is a thin composition:
 `use-pdf-document` owns the lazy PDF.js runtime, loading and failures,
 `reader/pdf/page.tsx` composes one page, `reader/pdf/use-page-render.ts` owns
 its visibility and width observers plus the canvas/text-layer effect,

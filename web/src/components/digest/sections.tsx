@@ -1,0 +1,131 @@
+import type { Digest } from "../../api/types";
+import { navigate } from "../../store";
+
+export function Section({ title, children }: { title: string; children: unknown }) {
+  return (
+    <section class="section">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function link(path: string) {
+  return (
+    <a
+      href={`/note?path=${encodeURIComponent(path)}`}
+      onClick={(event) => {
+        event.preventDefault();
+        navigate({ name: "note", path });
+      }}
+    >
+      {path}
+    </a>
+  );
+}
+
+export function OpenTasks({ tasks }: { tasks: Digest["tasks"] }) {
+  return (
+    <Section title="Open tasks">
+      <ul>
+        {tasks.map((item) => (
+          <li key={`${item.path}-${item.task}`}>
+            {item.task} <span class="muted">({link(item.path)})</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function ProjectsInMotion({ projects }: { projects: Digest["projects"] }) {
+  return (
+    <Section title="Projects in motion">
+      <ul>
+        {projects.map((item) => (
+          <li key={item.project}>
+            {item.project} <span class="muted">· {item.notes} notes</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function OnThisDay({ items }: { items: Digest["on_this_day"] }) {
+  return (
+    <Section title="On this day">
+      <ul>
+        {items.map((item) => (
+          <li key={item.path}>
+            <span class="muted">{item.created.slice(0, 10)}</span> {link(item.path)}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function ZeroResults({ items }: { items: Digest["zero_results"] }) {
+  return (
+    <Section title="Questions with no answer">
+      <ul>
+        {items.map((item) => (
+          <li key={item.text}>
+            “{item.text}” <span class="muted">· {item.attempts}x</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function Serendipity({ path }: { path: NonNullable<Digest["serendipity"]> }) {
+  return (
+    <Section title="Worth revisiting">
+      <p>{link(path)}</p>
+    </Section>
+  );
+}
+
+export function SavedSearches({ items }: { items: Digest["saved"] }) {
+  return (
+    <Section title="Saved searches">
+      <ul>
+        {items.map((item) => (
+          <li key={item.name}>
+            {item.name} <span class="muted">· {item.count} results</span>
+            {item.stale ? <span class="muted"> · stale</span> : null}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function Reviews({ items }: { items: Digest["reviews"] }) {
+  return (
+    <Section title="Reviews due">
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            “{item.quote}” <span class="muted">({link(item.path)})</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function DigestEmpty({ digest }: { digest: Digest }) {
+  if (
+    digest.tasks.length === 0 &&
+    digest.projects.length === 0 &&
+    digest.on_this_day.length === 0 &&
+    digest.zero_results.length === 0 &&
+    (digest.reviews?.length ?? 0) === 0
+  ) {
+    return <div class="empty">Nothing to resurface yet. Capture or write a note.</div>;
+  }
+  return null;
+}
