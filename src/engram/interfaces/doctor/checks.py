@@ -1,4 +1,4 @@
-"""Health checks behind `engram doctor`.
+"""Health checks behind ``engram doctor``.
 
 Each check is independent and returns one line the user can act on. The
 checks never raise: a broken environment is the thing being diagnosed.
@@ -10,9 +10,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import __version__
-from ..config import Settings
-from ..store import sqlite
+from ... import __version__
+from ...config import Settings
+from ...store import sqlite
 
 OK = "ok"
 WARN = "warn"
@@ -143,11 +143,3 @@ def run(cfg: Settings) -> list[Check]:
         checks.append(Check("reranker", OK, cfg.rerank_backend))
 
     return checks
-
-
-def worst(checks: list[Check]) -> str:
-    if any(check.status == FAIL for check in checks):
-        return FAIL
-    if any(check.status == WARN for check in checks):
-        return WARN
-    return OK

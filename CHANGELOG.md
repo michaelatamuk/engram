@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `engram.interfaces` is laid out by surface. `cli.py` became `cli/` with
+  `app.py` (entry point), `parser.py` (argparse) and `commands/` grouped into
+  index, notes, reading, settings and integrations. `telegram.py`,
+  `watcher.py` and `doctor.py` became packages separating transport/loop from
+  glue, and `web/security.py` became `web/security/` with `config`, `net`,
+  `headers`, `limits`, `guard` and `probes`. Every package `__init__` re-exports
+  the old public names, so `engram.interfaces.cli:main`, `from
+  engram.interfaces import watcher`/`telegram`/`doctor` and `from .security
+  import cfg_of, fail, secure` are unchanged. No behavior, HTTP schema or
+  import path changes.
 - `store` keeps its name, but `sqlite.py` is now the `store/sqlite/` package:
   connection/migrations, meta, catalog (files/chunks/vectors/FTS), memory,
   notes, highlights, reviews, captures, proposals, insights and jobs each live

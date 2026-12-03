@@ -40,14 +40,14 @@ class CliTest(unittest.TestCase):
         self.env.start()
 
         self._connections: list = []
-        self._connect = cli._connect
+        self._connect = cli.app._connect
 
         def connect(cfg):
             conn = self._connect(cfg)
             self._connections.append(conn)
             return conn
 
-        self.connect_patch = patch.object(cli, "_connect", connect)
+        self.connect_patch = patch.object(cli.app, "_connect", connect)
         self.connect_patch.start()
 
         self.run_cli(["ingest"], expect=0)
@@ -92,7 +92,7 @@ class CliTest(unittest.TestCase):
 
     def test_ask_memory_entities_links_history_related(self):
         with patch(
-            "engram.interfaces.cli.api.answer",
+            "engram.interfaces.cli.commands.index.api.answer",
             return_value={"answer": "Alpha exists.", "sources": []},
         ):
             self.assertIn("Alpha exists.", self.run_cli(["ask", "what is alpha"]))
@@ -162,13 +162,13 @@ class CliTest(unittest.TestCase):
         self.run_cli(["import", str(self.root / "missing")], expect=1)
 
         with patch(
-            "engram.interfaces.cli.api.import_readwise",
+            "engram.interfaces.cli.commands.reading.api.import_readwise",
             return_value={"imported": 1, "skipped": 0, "rows": 1},
         ):
             self.run_cli(["readwise", str(folder / "one.md")])
 
         with patch(
-            "engram.interfaces.cli.api.import_audio",
+            "engram.interfaces.cli.commands.reading.api.import_audio",
             return_value={"duplicate": False, "path": "inbox/audio.md"},
         ):
             self.run_cli(["audio", str(folder / "one.md")])
@@ -190,7 +190,7 @@ class CliTest(unittest.TestCase):
 
     def test_table_and_eval_error_paths(self):
         with patch(
-            "engram.interfaces.cli.api.extract_table",
+            "engram.interfaces.cli.commands.integrations.api.extract_table",
             return_value={
                 "columns": ["name"],
                 "rows": [{"path": "notes/alpha.md", "values": {"name": "Alpha"}}],

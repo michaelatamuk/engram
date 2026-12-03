@@ -1,0 +1,120 @@
+"""Commands that talk to other surfaces: watch, telegram, serve, mcp, doctor."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from .... import api, config
+from ....core.errors import EngramError
+from .. import app
+
+
+def _cmd_watch(args) -> int:
+    from ...watcher import run as watch
+
+    return watch(config.load(), interval=args.interval, once=args.once)
+
+
+def _cmd_telegram(args) -> int:
+    from ...telegram import run as run_bot
+
+    cfg = config.load()
+    token = args.token or cfg.telegram_token
+    if not token:
+        raise EngramError("set ENGRAM_TELEGRAM_TOKEN or pass --token")
+    return run_bot(cfg, token, once=args.once)
+
+
+def _cmd_serve(args) -> int:
+    from ...web.asgi import serve
+
+    serve(host=args.host, port=args.port, open_browser=args.open)
+    return 0
+
+
+def _cmd_mcp(_args) -> int:
+    from ...mcp.server import serve
+
+    serve()
+    return 0
+
+
+def _cmd_doctor(_args) -> int:
+    from ...doctor import FAIL, format_checks, run
+
+    checks = run(config.load())
+    for line in format_checks(checks):
+        print(line)
+    return 1 if any(check.status == FAIL for check in checks) else 0
+
+
+def _cmd_contradictions(args) -> int:
+    cfg = config.load()
+
+    if args.eval:
+        result = api.evaluate_contradictions(cfg, Path(args.eval))
+        print(
+            f"precision {result['precision']:.2f}  recall {result['recall']:.2f}  "
+            f"over {result['cases']} cases"
+        )
+        return 0 if result["precision"] >= 0.8 else 1
+
+    found = api.contradictions(app._connect(cfg), cfg)
+    if not found:
+        print("no contradictions found (this needs a model endpoint)")
+        return 0
+
+    for item in found:
+        print(item["entity"])
+        print(f"  A: {item['a']['path']}  {item['a']['snippet'][:100]}")
+        print(f"  B: {item['b']['path']}  {item['b']['snippet'][:100]}")
+    return 0
+
+
+def _cmd_feedback(args) -> int:
+    import yaml
+
+    cfg = config.load()
+    rows = api.feedback_questions(app._connect(cfg))
+    if args.export:
+        payload = [{"q": row["q"], "expect": row["expect"]} for row in rows]
+        Path(args.export).write_text(
+            yaml.safe_dump(payload, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        print(f"{len(payload)} questions written to {args.export}")
+        return 0
+
+    for row in rows:
+        print(f"{row['q']}  ->  {row['expect']}")
+    return 0
+
+
+def _cmd_table(args) -> int:
+    cfg = config.load()
+    conn = app._connect(cfg)
+
+    hits = api.search(conn, cfg, args.query, k=args.k)
+    if not hits:
+        print("nothing found")
+        return 1
+
+    columns = [part.strip() for part in args.columns.split(",") if part.strip()]
+    result = api.extract_table(cfg, [hit["path"] for hit in hits], columns)
+
+    if args.format == "csv":
+        def cell(value: str) -> str:
+            return '"' + str(value).replace('"', '""') + '"'
+
+        print(",".join(cell(value) for value in ["path", *result["columns"]]))
+        for row in result["rows"]:
+            values = [row["path"], *[row["values"][column] for column in result["columns"]]]
+            print(",".join(cell(value) for value in values))
+        return 0
+
+    print("| note | " + " | ".join(result["columns"]) + " |")
+    print("| --- | " + " | ".join("---" for _ in result["columns"]) + " |")
+    for row in result["rows"]:
+        values = [row["path"], *[row["values"][column] for column in result["columns"]]]
+        print("| " + " | ".join(str(value) for value in values) + " |")
+    return 0

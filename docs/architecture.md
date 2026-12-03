@@ -33,6 +33,17 @@ and be re-exported from `api` only while old imports need it. The goal is that
 `interfaces` may import every lower layer, and `parse`, `config`, `log` and
 `settings_registry` are cross-cutting helpers that lower layers may use.
 
+`interfaces/` is split by surface, not by layer. `cli/` keeps `app.py` (the
+entry point and connection factory), `parser.py` (all argparse wiring) and
+`commands/` (index, notes, reading, settings, integrations). The
+`telegram/`, `watcher/` and `doctor/` packages each keep their transport or
+loop separate from their glue, and `web/security/` splits HTTP policy into
+configuration, network checks, headers, body limits, the guard middleware and
+the probes. Every package `__init__.py` re-exports the names of the old flat
+module, so `engram.interfaces.cli:main`, `from engram.interfaces import
+watcher` and `from .security import cfg_of, fail, secure` keep working.
+`interfaces/README.md` records the full tree.
+
 `application/` owns the use cases and is split by domain: `indexing/`,
 `notes/`, `properties/`, `search/`, `digest/`, `backup/`, `settings/` and
 `reading/`, with `clock.py` shared by all of them. Files inside a domain are
@@ -77,7 +88,7 @@ The HTTP surface is FastAPI on Uvicorn, mounted in `interfaces/web/`:
 | Module | Responsibility |
 |---|---|
 | `asgi.py` | `create_app()` and the `serve()` compatibility entry point |
-| `security.py` | auth, Host allowlist, Origin/CSRF, rate limits, body caps, security headers, probes |
+| `security/` | HTTP policy split into `config`, `net`, `headers`, `limits`, `guard` and `probes`; `__init__` re-exports the old flat names |
 | `static.py` | built UI, SPA fallback, attachments, vault export |
 | `streaming.py` | NDJSON answers and the four-stream semaphore |
 | `uploads.py` | multipart uploads, transcription proxy, shared pages |
@@ -89,6 +100,15 @@ JSON handlers return Pydantic models so `response_model` validates at runtime.
 `Response` is reserved for files, redirects, errors and streaming. The old
 dict-based `routes.py` and the `server.py` shim are gone; there is one HTTP
 layer, not two.
+
+`security/` keeps `__init__.py` as a facade: `config.py` owns `cfg_of`,
+`settings_mtime` and `reload_cfg`; `net.py` owns Host/Origin checks, client
+identity and the rate-limit state; `headers.py` owns CSP and the JSON error
+shape; `limits.py` owns the body caps and `BodyLimitMiddleware`; `guard.py`
+owns the single-worker check, `install`, the auth/CSRF middleware and the
+exception handlers; `probes.py` owns the `healthz`/`readyz`/`csrf` router.
+`asgi.py` and the rest of the web layer keep importing the public names from
+`security`, so the split is invisible to them and to the OpenAPI schema.
 
 ### Runtime model
 
@@ -113,12 +133,12 @@ three multipart paths.
 
 | Change | Place |
 |---|---|
-| new CLI command | `interfaces/cli.py` |
+| new CLI command | `interfaces/cli/commands/` and wire it in `parser.py` |
 | new file format | `parse/documents/` + `parse/__init__.py` |
 | new model provider | `providers/<capability>/` |
 | new table or query | `store/migrations/`, `store/sqlite/<domain>.py` |
 | new HTTP endpoint | `interfaces/web/routers/` + `requests.py` / `schemas.py` |
-| HTTP security, limits or headers | `interfaces/web/security.py` |
+| HTTP security, limits or headers | `interfaces/web/security/` (`guard.py`, `limits.py`, `headers.py`, ...) |
 | markdown text, chunking, links, tasks | `core/text/` |
 | query, ranking, metrics, near-duplicates | `core/retrieval/` |
 | prompt or context construction | `core/prompting/` |
