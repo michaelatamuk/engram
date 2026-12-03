@@ -51,7 +51,7 @@ jobs:
       ENGRAM_CHUNK_SIZE: "200"
       ENGRAM_CHUNK_OVERLAP: "40"
       ENGRAM_VAULT: eval/corpus
-      ENGRAM_DB: ${{ runner.temp }}/eval.db
+      ENGRAM_DB: ${{ github.workspace }}/eval.db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
