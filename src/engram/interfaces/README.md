@@ -50,8 +50,15 @@ interfaces/
     streaming.py       # NDJSON answers and the four-stream semaphore
     uploads.py         # multipart uploads, transcription proxy, shared pages
     routers/           # JSON endpoints grouped by surface
-    requests.py        # request models (contract)
-    schemas.py         # response models (contract)
+    contracts/         # OpenAPI contract, grouped by domain
+      __init__.py      # re-exports every old schemas/requests name
+      common.py        # Model, Body, Error, probes, Csrf, shared primitives
+      search.py        # stats, search, ask, digest, related, tags, timeline,
+                       # graph, neighbourhood, usage
+      notes.py         # notes, links, properties, schema, bulk, capture
+      reading.py       # reading, highlights, reviews, PDF
+      settings.py      # settings, health, connection, impact
+      operations.py    # feedback, verify, extract, exports, upload, jobs
     serve.py           # the Uvicorn runner and background loops
 ```
 
@@ -70,7 +77,9 @@ interfaces/
 - `web/security/` is a facade over focused policy modules. `asgi.py` and the
   routers keep importing `security.<name>`; do not reach into a submodule from
   outside the package.
-- `web/schemas.py` and `web/requests.py` are the OpenAPI contract. They stay
-  whole; a layout change must not alter the generated schema.
+- `web/contracts/` is the OpenAPI contract. Keep each model in the domain
+  module that owns it, put a request next to its response, and re-export new
+  public names from `contracts/__init__.py`; a layout change must not alter the
+  generated schema.
 - `mcp/server.py` stays one module: splintering the server would not buy a
   domain boundary.

@@ -5,13 +5,11 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Request
 
 from .... import api
-from ..deps import connection
-from ..requests import AskRequest
-from ..schemas import (
+from ..contracts.search import (
+    AskRequest,
     AskResponse,
     Digest,
     GraphResponse,
-    Health,
     NeighbourhoodResponse,
     RelatedResponse,
     SearchResponse,
@@ -20,6 +18,8 @@ from ..schemas import (
     TimelineResponse,
     UsageResponse,
 )
+from ..contracts.settings import Health
+from ..deps import connection
 from ..security import cfg_of, fail
 
 router = APIRouter()

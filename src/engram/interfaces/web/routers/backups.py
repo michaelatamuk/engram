@@ -5,14 +5,16 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Request
 
 from .... import api
-from ..deps import connection
-from ..requests import ExtractRequest, FeedbackRequest, VerifyRequest
-from ..schemas import (
+from ..contracts.operations import (
     ExportTextResponse,
+    ExtractRequest,
     ExtractResponse,
+    FeedbackRequest,
     FeedbackResponse,
+    VerifyRequest,
     VerifyResponse,
 )
+from ..deps import connection
 from ..security import cfg_of, fail
 
 router = APIRouter()

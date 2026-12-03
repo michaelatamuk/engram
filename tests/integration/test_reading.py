@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engram import api, config
-from engram.interfaces.web.schemas import Highlight, ReadingItem
+from engram.interfaces.web.contracts import Highlight, ReadingItem
 from engram.store import sqlite
 
 

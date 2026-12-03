@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, Response
 
 from .... import api
 from ....store import sqlite
-from ..schemas import Csrf, Healthz, Readyz
+from ..contracts.common import Csrf, Healthz, Readyz
 from .config import cfg_of
 
 router = APIRouter()

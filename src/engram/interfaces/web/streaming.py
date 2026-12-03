@@ -13,7 +13,7 @@ from starlette.concurrency import iterate_in_threadpool
 
 from ... import api
 from ...store import sqlite
-from .requests import AskRequest
+from .contracts.search import AskRequest
 from .security import cfg_of, fail, secure
 
 # Answer streams are cheap to start and expensive to hold; cap them.

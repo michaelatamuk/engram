@@ -5,8 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 
 from .... import api
-from ..requests import ReindexRequest
-from ..schemas import Job
+from ..contracts.operations import Job, ReindexRequest
 from ..security import cfg_of, fail
 
 router = APIRouter()

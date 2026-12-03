@@ -9,34 +9,32 @@ from fastapi import APIRouter, Query, Request
 
 from .... import api
 from ....parse import frontmatter
-from ..deps import connection
-from ..requests import (
-    CaptureUrlRequest,
-    NoteBulkRequest,
-    NoteDeleteRequest,
-    NotePropertyRequest,
-    NoteRenameRequest,
-    NoteTagsRequest,
-    NoteUndoRequest,
-    NoteWriteRequest,
-    SchemaSaveRequest,
-)
-from ..schemas import (
+from ..contracts.notes import (
     BulkResponse,
+    CaptureUrlRequest,
     CaptureUrlResponse,
     DeleteResponse,
     LinksResponse,
+    NoteBulkRequest,
+    NoteDeleteRequest,
     NotePropertiesResponse,
+    NotePropertyRequest,
+    NoteRenameRequest,
     NoteResponse,
     NotesListResponse,
+    NoteTagsRequest,
+    NoteUndoRequest,
+    NoteWriteRequest,
     NoteWriteResponse,
     PropertySetResponse,
     RenameResponse,
     SchemaResponse,
+    SchemaSaveRequest,
     SchemaSaveResponse,
     TagsSetResponse,
     UndoResponse,
 )
+from ..deps import connection
 from ..security import cfg_of, fail
 
 router = APIRouter()

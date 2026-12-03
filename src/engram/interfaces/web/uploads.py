@@ -12,7 +12,7 @@ from starlette.datastructures import UploadFile
 
 from ... import api
 from ...providers import llm
-from .schemas import ShareResponse, TranscribeResponse, UploadResponse
+from .contracts.operations import ShareResponse, TranscribeResponse, UploadResponse
 from .security import cfg_of, fail
 
 router = APIRouter()

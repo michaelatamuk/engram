@@ -8,20 +8,18 @@ from fastapi import APIRouter, Query, Request
 
 from .... import api
 from ....settings_registry import SECRET_KEYS
-from ..requests import (
-    SettingsImportRequest,
-    SettingsResetAllRequest,
-    SettingsResetRequest,
-    SettingsTestRequest,
-    SettingsUpdateRequest,
-)
-from ..schemas import (
+from ..contracts.settings import (
     ConnectionResponse,
     SettingsExportResponse,
     SettingsImpactResponse,
+    SettingsImportRequest,
+    SettingsResetAllRequest,
     SettingsResetAllResponse,
+    SettingsResetRequest,
     SettingsResetResponse,
     SettingsResponse,
+    SettingsTestRequest,
+    SettingsUpdateRequest,
     SettingsUpdateResponse,
 )
 from ..security import cfg_of, fail

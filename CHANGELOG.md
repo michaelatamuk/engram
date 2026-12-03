@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The web API contract is grouped by domain. `interfaces/web/schemas.py` and
+  `interfaces/web/requests.py` became `interfaces/web/contracts/`: `common.py`
+  holds the base models, probes and shared primitives, while `search.py`,
+  `notes.py`, `reading.py`, `settings.py` and `operations.py` own their
+  response models and request bodies together. Routers, streaming, uploads,
+  security probes and the reading test import the domain module they use, and
+  `contracts/__init__.py` re-exports every old name. Model names, fields,
+  aliases, defaults, `extra="allow"` and the generated `openapi.json` /
+  `generated.ts` are unchanged.
+
 - `engram.application` is grouped into domains. `indexing/`, `notes/` and
   `properties/` live under `content/`; `search/`, `answers.py` and
   `related.py` under `retrieval/`; `reading/`, `imports/` and the split

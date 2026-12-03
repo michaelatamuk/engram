@@ -118,7 +118,7 @@ The HTTP surface is FastAPI on Uvicorn, mounted in `interfaces/web/`:
 | `streaming.py` | NDJSON answers and the four-stream semaphore |
 | `uploads.py` | multipart uploads, transcription proxy, shared pages |
 | `routers/` | JSON endpoints grouped by surface: stats, notes, settings, reading, backups, jobs |
-| `requests.py` / `schemas.py` | Pydantic request and response models; the OpenAPI contract |
+| `contracts/` | Pydantic request and response models grouped by domain; the OpenAPI contract. `common.py` holds the base models and probes, and `__init__.py` re-exports every old name |
 | `serve.py` | the Uvicorn runner plus the watcher, digest and research loops |
 
 JSON handlers return Pydantic models so `response_model` validates at runtime.
@@ -162,7 +162,7 @@ three multipart paths.
 | new file format | `parse/documents/` + `parse/__init__.py` |
 | new model provider | `providers/<capability>/` |
 | new table or query | `store/migrations/`, `store/sqlite/<domain>.py` |
-| new HTTP endpoint | `interfaces/web/routers/` + `requests.py` / `schemas.py` |
+| new HTTP endpoint | `interfaces/web/routers/` + the matching `interfaces/web/contracts/` module |
 | HTTP security, limits or headers | `interfaces/web/security/` (`guard.py`, `limits.py`, `headers.py`, ...) |
 | markdown text, chunking, links, tasks | `core/text/` |
 | query, ranking, metrics, near-duplicates | `core/retrieval/` |

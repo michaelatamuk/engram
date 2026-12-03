@@ -5,30 +5,28 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Request
 
 from .... import api
-from ..deps import connection
-from ..requests import (
-    HighlightCreateRequest,
-    HighlightDeleteRequest,
-    HighlightNoteRequest,
-    ReadingSaveRequest,
-    ReadingStatusRequest,
-    ReviewAddRequest,
-    ReviewAnswerRequest,
-)
-from ..schemas import (
+from ..contracts.reading import (
     ExportHighlightResponse,
+    HighlightCreateRequest,
     HighlightCreateResponse,
+    HighlightDeleteRequest,
     HighlightDeleteResponse,
+    HighlightNoteRequest,
     HighlightNoteResponse,
     HighlightsResponse,
     PdfResponse,
     ReadingResponse,
+    ReadingSaveRequest,
     ReadingSaveResponse,
+    ReadingStatusRequest,
     ReadingStatusResponse,
+    ReviewAddRequest,
     ReviewAddResponse,
+    ReviewAnswerRequest,
     ReviewAnswerResponse,
     ReviewsResponse,
 )
+from ..deps import connection
 from ..security import cfg_of, fail
 
 router = APIRouter()

@@ -1,0 +1,110 @@
+"""Feedback, verify, extract, upload, transcribe, share and job contracts."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import Field
+
+from .common import Body, Model
+
+
+class Job(Model):
+    id: str
+    kind: str
+    status: Literal["running", "done", "failed"]
+    counters: dict[str, int] | None = None
+    error: str | None = None
+    created: str | None = None
+    updated: str | None = None
+    started: str | None = None
+    finished: str | None = None
+
+
+class FeedbackResponse(Model):
+    ok: bool
+
+
+class VerifyResponse(Model):
+    unsupported: list[str]
+    error: str | None = None
+
+
+class ExtractRow(Model):
+    path: str
+    values: dict[str, str]
+
+
+class ExtractResponse(Model):
+    columns: list[str]
+    rows: list[ExtractRow]
+    error: str | None = None
+
+
+class ExportTextResponse(Model):
+    text: str
+    filename: str
+    media: str
+
+
+class UploadFileResult(Model):
+    name: str
+    path: str | None = None
+    kind: str | None = None
+    duplicate: bool | None = None
+    error: str | None = None
+
+
+class UploadResponse(Model):
+    files: list[UploadFileResult]
+
+
+class TranscribeResponse(Model):
+    text: str | None = None
+    path: str | None = None
+    error: str | None = None
+
+
+class ShareResponse(Model):
+    path: str | None = None
+    duplicate: bool | None = None
+    error: str | None = None
+
+
+# ------------------------------------------------------------- requests
+class FeedbackRequest(Body):
+    q: str = ""
+    useful: bool = False
+    sources: list[Any] = Field(default_factory=list)
+
+
+class VerifyRequest(Body):
+    q: str = ""
+    answer: str = ""
+
+
+class ExtractRequest(Body):
+    paths: list[str] = Field(default_factory=list)
+    columns: list[str] = Field(default_factory=list)
+
+
+class ReindexRequest(Body):
+    pass
+
+
+__all__ = [
+    "ExportTextResponse",
+    "ExtractRequest",
+    "ExtractResponse",
+    "ExtractRow",
+    "FeedbackRequest",
+    "FeedbackResponse",
+    "Job",
+    "ReindexRequest",
+    "ShareResponse",
+    "TranscribeResponse",
+    "UploadFileResult",
+    "UploadResponse",
+    "VerifyRequest",
+    "VerifyResponse",
+]
