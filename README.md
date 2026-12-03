@@ -292,7 +292,7 @@ embedder (recall@5 **0.860**); real-model numbers live separately in
 
 ## Status
 
-**204 / 204 roadmap checkboxes closed.** [`v0.1.3`](https://github.com/michaelatamuk/engram/releases/tag/v0.1.3) is the current release:
+**204 / 204 roadmap checkboxes closed.** `v0.2.0` is on `main`; [`v0.1.3`](https://github.com/michaelatamuk/engram/releases/tag/v0.1.3) is the last tagged release:
 FastAPI transport, a validated Pydantic/OpenAPI contract, generated client
 types, axe checks, durable SQLite jobs/undo, a visual PDF.js reader, a
 single-worker runtime that keeps blocking work off the event loop, and a

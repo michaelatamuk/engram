@@ -747,12 +747,13 @@ improvement.
   three.
 - **"Why this matched"** in the GUI — `--explain` exists only in the CLI.
 - **Typed properties** — status, due date, person, beyond free-form tags.
+  Shipped in S9.11.
 - **Daily-note hotkey** — open today's note and start writing in one step.
 - **App-level undo** — today only bulk actions have it.
 - **Multiple vaults** — personal and work, without running two servers.
 - **Email ingestion** — IMAP into `inbox/`.
 - **Log rotation** — logs grow without bound on a long-running instance.
-- **LICENSE file** — absent; matters the moment the repo is shared.
+- **LICENSE file** — MIT, added in 0.2.0.
 
 ## External inputs
 
