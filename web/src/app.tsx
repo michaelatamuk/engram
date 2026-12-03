@@ -3,10 +3,13 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "./api/client";
 import type { Stats } from "./api/types";
+import { CaptureModal, DropZone } from "./components/capture";
 import { Toasts } from "./components/toasts";
 import { Help, Palette } from "./components/palette";
 import type { Route } from "./router";
 import {
+  captureOpen,
+  dataVersion,
   helpOpen,
   navigate,
   paletteOpen,
@@ -46,7 +49,7 @@ function StatusBar() {
         stats.value = data;
       })
       .catch(() => undefined);
-  }, []);
+  }, [dataVersion.value]);
 
   return (
     <footer class="statusbar">
@@ -75,9 +78,21 @@ export function App() {
         return;
       }
 
+      if (
+        ((event.metaKey || event.ctrlKey) &&
+          event.shiftKey &&
+          event.key.toLowerCase() === "n") ||
+        (event.altKey && event.key.toLowerCase() === "n")
+      ) {
+        event.preventDefault();
+        captureOpen.value = true;
+        return;
+      }
+
       if (event.key === "Escape") {
         paletteOpen.value = false;
         helpOpen.value = false;
+        captureOpen.value = false;
         return;
       }
 
@@ -150,6 +165,15 @@ export function App() {
 
       <header class="top">
         <span class="brand">engram</span>
+        <button
+          class="button ghost capture-button"
+          type="button"
+          onClick={() => {
+            captureOpen.value = true;
+          }}
+        >
+          Capture <span class="muted">Ctrl+Shift+N</span>
+        </button>
         <span class="muted">{current.name}</span>
       </header>
 
@@ -174,6 +198,8 @@ export function App() {
       <StatusBar />
       <Palette />
       <Help />
+      <CaptureModal />
+      <DropZone />
       <Toasts />
     </div>
   );

@@ -145,6 +145,15 @@
   `status=active`-style filters and sorting. Changing a type migrates existing
   values and reports the count; `engram properties` and `engram notes --where`
   do the same from the terminal.
+- Browser capture: `Ctrl+Shift+N` (or `Alt+N`) opens quick capture for text,
+  tags, URLs and voice. Dropping files anywhere uploads them with per-file
+  progress; markdown/text become notes, images and documents go to
+  `attachments/` (25 MB, deduplicated by hash) and resolve through
+  `GET /api/attachment`. `POST /api/upload` is multipart with an allowlist,
+  filename sanitising and a traversal guard; `POST /api/transcribe` forwards a
+  recording to an OpenAI-compatible `/audio/transcriptions`
+  (`ENGRAM_STT_MODEL`, default `whisper-1`). A vault with only the starter note
+  gets onboarding instead of a blank digest.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

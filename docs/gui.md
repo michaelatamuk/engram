@@ -43,6 +43,7 @@ Spacing is a 4 px scale (`--space-1` … `--space-6`), radius 10/16 px, motion
 | Key | Action |
 |---|---|
 | `Ctrl` / `Cmd` + `K` | Command palette |
+| `Ctrl` / `Cmd` + `Shift` + `N`, or `Alt` + `N` | Quick capture |
 | `/` | Jump to search |
 | `j` / `k` | Move through results |
 | `Enter` | Open the selected result |
@@ -61,8 +62,8 @@ spinners. Search announces the result count with `aria-live="polite"`.
 
 | Asset | Budget | Current |
 |---|---|---|
-| JS | 150 kB gzip | 12.1 kB |
-| CSS | 20 kB gzip | 2.2 kB |
+| JS | 150 kB gzip | 51.3 kB (+1.1 kB graph chunk) |
+| CSS | 20 kB gzip | 3.5 kB |
 
 `npm run size` fails the build above budget and runs in CI after
 `npm run build`.

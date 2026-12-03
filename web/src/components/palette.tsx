@@ -4,7 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { api } from "../api/client";
 import type { Hit } from "../api/types";
 import { navigate, paletteOpen, helpOpen, pushToast, toggleTheme } from "../store";
-import { recentQueries } from "../store";
+import { captureOpen, recentQueries } from "../store";
 
 type Item = {
   label: string;
@@ -13,6 +13,13 @@ type Item = {
 };
 
 const ACTIONS: Item[] = [
+  {
+    label: "Quick capture",
+    detail: "Ctrl+Shift+N",
+    run: () => {
+      captureOpen.value = true;
+    },
+  },
   { label: "Go to digest", run: () => navigate({ name: "digest" }) },
   { label: "Search notes", run: () => navigate({ name: "search", q: "" }) },
   { label: "Open settings", run: () => navigate({ name: "settings" }) },
@@ -215,6 +222,8 @@ export function Help() {
           <dd>Command palette</dd>
           <dt>/</dt>
           <dd>Jump to search</dd>
+          <dt>Ctrl / Cmd + Shift + N</dt>
+          <dd>Quick capture (Alt + N also works)</dd>
           <dt>j / k</dt>
           <dd>Move through results</dd>
           <dt>Enter</dt>

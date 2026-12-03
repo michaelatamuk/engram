@@ -22,6 +22,7 @@ class Settings:
     llm_base_url: str
     llm_model: str
     llm_api_key: str
+    stt_model: str
 
     chunk_size: int
     chunk_overlap: int
@@ -103,6 +104,7 @@ def load(home: Path | None = None) -> Settings:
         llm_base_url=_str("ENGRAM_LLM_BASE_URL", "http://localhost:11434/v1"),
         llm_model=_str("ENGRAM_LLM_MODEL", "qwen2.5:14b"),
         llm_api_key=_str("ENGRAM_LLM_API_KEY", "ollama"),
+        stt_model=_str("ENGRAM_STT_MODEL", "whisper-1"),
         chunk_size=_int("ENGRAM_CHUNK_SIZE", 1200),
         chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
         min_score=_float_or_none("ENGRAM_MIN_SCORE"),

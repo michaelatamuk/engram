@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from engram import api, config
 from engram.interfaces.web.server import EngramServer, Handler
@@ -166,6 +167,117 @@ class WebApiTest(unittest.TestCase):
         self.assertTrue(events[0]["sources"])
         self.assertEqual(events[-1]["type"], "error")
         self.assertIn("endpoint is down", events[-1]["error"])
+
+
+    def _multipart(self, path: str, filename: str, data: bytes, token=TOKEN):
+        boundary = "----engramtest"
+        body = b"".join(
+            [
+                f"--{boundary}\r\n".encode(),
+                (
+                    "Content-Disposition: form-data; name=\"file\"; "
+                    f'filename="{filename}"\r\n'
+                ).encode(),
+                b"Content-Type: application/octet-stream\r\n\r\n",
+                data,
+                f"\r\n--{boundary}--\r\n".encode(),
+            ]
+        )
+        request = urllib.request.Request(
+            self.base + path, data=body, method="POST"
+        )
+        request.add_header(
+            "Content-Type", f"multipart/form-data; boundary={boundary}"
+        )
+        if token is not None:
+            request.add_header(
+                "Authorization",
+                "Basic " + base64.b64encode(f"engram:{token}".encode()).decode(),
+            )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, json.loads(response.read())
+
+    def test_upload_note_becomes_indexed(self):
+        status, payload = self._multipart(
+            "/api/upload",
+            "meeting.md",
+            b"# Meeting\n\nThe budget is approved.",
+        )
+
+        self.assertEqual(status, 200)
+        stored = payload["files"][0]
+        self.assertTrue(stored["path"].startswith("inbox/"))
+        self.assertEqual(stored["kind"], "note")
+        self.assertIn(
+            "budget is approved",
+            (self.cfg.vault / stored["path"]).read_text(encoding="utf-8"),
+        )
+
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            self.assertTrue(
+                any(
+                    hit["path"] == stored["path"]
+                    for hit in api.search(conn, self.cfg, "budget approved")
+                )
+            )
+        finally:
+            conn.close()
+
+    def test_upload_rejects_unknown_note_type(self):
+        status, payload = self._multipart("/api/upload", "evil.exe", b"MZ")
+
+        self.assertEqual(status, 200)
+        self.assertIn("error", payload["files"][0])
+
+    def test_attachment_is_deduplicated_and_served(self):
+        png = b"\x89PNG\r\n\x1a\nfake"
+        _, first = self._multipart("/api/upload", "shot.png", png)
+        _, second = self._multipart("/api/upload", "shot.png", png)
+
+        self.assertEqual(first["files"][0]["kind"], "attachment")
+        self.assertFalse(first["files"][0]["duplicate"])
+        self.assertTrue(second["files"][0]["duplicate"])
+        self.assertEqual(first["files"][0]["path"], second["files"][0]["path"])
+
+        request = urllib.request.Request(
+            self.base
+            + "/api/attachment?path="
+            + first["files"][0]["path"]
+        )
+        request.add_header(
+            "Authorization",
+            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.read(), png)
+            self.assertEqual(response.headers["Content-Type"], "image/png")
+
+    def test_transcribe_mocked_becomes_a_note(self):
+        with patch(
+            "engram.interfaces.web.routes.llm.transcribe",
+            return_value="buy milk and call the dentist",
+        ):
+            status, payload = self._multipart(
+                "/api/transcribe", "voice.webm", b"fake-audio"
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["text"], "buy milk and call the dentist")
+        self.assertTrue(payload["path"].startswith("inbox/"))
+
+    def test_transcribe_reports_a_model_error(self):
+        with patch(
+            "engram.interfaces.web.routes.llm.transcribe",
+            side_effect=RuntimeError("no speech endpoint"),
+        ):
+            status, payload = self._multipart(
+                "/api/transcribe", "voice.webm", b"fake-audio"
+            )
+
+        self.assertEqual(status, 200)
+        self.assertIn("no speech endpoint", payload["error"])
 
 
 if __name__ == "__main__":

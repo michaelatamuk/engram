@@ -495,19 +495,19 @@ backlinks resolve; the graph stays interactive within its cap.
 **Exit criterion:** a dragged file, a pasted URL and a spoken note all become
 indexed notes from the browser alone.
 
-- [ ] **S10.1** Global drop zone with per-file progress and per-file errors.
-- [ ] **S10.2** Paste URL → add note, with progress state.
-- [ ] **S10.3** Quick capture modal (Ctrl+Shift+N): text, tags → `inbox/`.
-- [ ] **S10.4** `POST /api/notes` (path, content, tags, `If-Match`), used by
+- [x] **S10.1** Global drop zone with per-file progress and per-file errors.
+- [x] **S10.2** Paste URL → add note, with progress state.
+- [x] **S10.3** Quick capture modal (Ctrl+Shift+N): text, tags → `inbox/`.
+- [x] **S10.4** `POST /api/notes` (path, content, tags, `If-Match`), used by
       quick capture, answer-save and MCP.
-- [ ] **S10.5** `POST /api/upload`: allowlist, 10 MB cap, filename
+- [x] **S10.5** `POST /api/upload`: allowlist, 10 MB cap, filename
       sanitising, path-traversal guard, multipart support.
-- [ ] **S10.6** Voice capture in the browser: `MediaRecorder` →
+- [x] **S10.6** Voice capture in the browser: `MediaRecorder` →
       OpenAI-compatible `/audio/transcriptions` → inbox note. Mocked in tests,
       live check `[key]`.
-- [ ] **S10.7** First-run onboarding: empty vault explains capture, offers
+- [x] **S10.7** First-run onboarding: empty vault explains capture, offers
       drop/URL (now built), never a blank screen.
-- [ ] **S10.8** Attachments: upload images and files to `vault/attachments/`,
+- [x] **S10.8** Attachments: upload images and files to `vault/attachments/`,
       dedupe by hash, 25 MB cap, type allowlist; markdown references resolve.
 
 ---

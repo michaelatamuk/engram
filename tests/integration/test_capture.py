@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from engram import api, config
 from engram.store import sqlite
@@ -72,6 +73,18 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(len(pending), 1)
         self.assertIn("untagged", pending[0]["title"])
         self.assertTrue(pending[0]["path"].startswith("inbox/"))
+
+    def test_url_capture_uses_the_page_title(self):
+        with patch(
+            "engram.api.url_reader.fetch",
+            return_value=("Budget memo", "The budget is approved."),
+        ):
+            result = api.capture_url(self.cfg, "https://example.com/memo")
+
+        text = (self.cfg.vault / result["path"]).read_text(encoding="utf-8")
+        self.assertIn("# Budget memo", text)
+        self.assertIn("https://example.com/memo", text)
+        self.assertIn("The budget is approved.", text)
 
 
 if __name__ == "__main__":

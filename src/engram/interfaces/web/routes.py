@@ -10,6 +10,7 @@ from urllib.parse import parse_qs
 from ... import api
 from ...config import Settings
 from ...parse import frontmatter
+from ...providers import llm
 from ...store import sqlite
 
 
@@ -305,7 +306,55 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
         except RuntimeError as exc:
             return 409, {"error": str(exc)}
 
+    if path == "/api/capture/url":
+        target = str(body.get("url") or "").strip()
+        if not target:
+            return 400, {"error": "missing url"}
+        capture_tags = tuple(
+            str(tag).strip().lower()
+            for tag in body.get("tags") or []
+            if str(tag).strip()
+        )
+        try:
+            return 200, api.capture_url(cfg, target, capture_tags)
+        except RuntimeError as exc:
+            return 200, {"error": str(exc)}
+
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)
 
     return 404, {"error": "not found"}
+
+
+def upload(cfg: Settings, files: list[dict]) -> tuple[int, object]:
+    """Handle dropped files: notes go to inbox/, other types to attachments/."""
+    results: list[dict] = []
+    for item in files:
+        name = str(item.get("filename") or "upload")
+        data = item.get("data") or b""
+        suffix = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        try:
+            if suffix in api.NOTE_SUFFIXES:
+                stored = api.upload_note(cfg, name, data)
+            else:
+                stored = api.save_attachment(cfg, name, data)
+            results.append({"name": name, **stored})
+        except RuntimeError as exc:
+            results.append({"name": name, "error": str(exc)})
+    return 200, {"files": results}
+
+
+def transcribe_and_capture(
+    cfg: Settings, filename: str, data: bytes
+) -> tuple[int, object]:
+    if not data:
+        return 400, {"error": "empty recording"}
+    try:
+        text = llm.transcribe(data, filename or "note.webm", cfg)
+    except RuntimeError as exc:
+        return 200, {"error": str(exc)}
+
+    if not text:
+        return 200, {"error": "nothing was said"}
+    result = api.add_capture(cfg, text, source="voice")
+    return 200, {"text": text, "path": result["path"]}

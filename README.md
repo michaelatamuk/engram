@@ -55,6 +55,12 @@ hash. URL capture refuses private, loopback and metadata addresses on every
 redirect hop. The watcher also runs inside `engram serve`; set
 `ENGRAM_WATCH=off` to disable it.
 
+The same capture paths exist in the browser: `Ctrl+Shift+N` (or `Alt+N`) opens
+quick capture for text, tags, a URL and voice (`ENGRAM_STT_MODEL`, default
+`whisper-1`); dragging files anywhere uploads them. Markdown and text become
+notes, images and documents go to `attachments/` (25 MB, deduplicated by hash)
+and resolve through `GET /api/attachment`.
+
 ## Notes
 
 ```bash
@@ -124,6 +130,7 @@ Everything is configured through environment variables.
 | `ENGRAM_EMBED_MODEL` | `bge-m3` | embedding model name |
 | `ENGRAM_EMBED_BASE_URL` | `http://localhost:11434/v1` | OpenAI-compatible endpoint |
 | `ENGRAM_LLM_MODEL` | `qwen2.5:14b` | model used for answers |
+| `ENGRAM_STT_MODEL` | `whisper-1` | speech-to-text model for voice capture |
 | `ENGRAM_TOKEN` | unset | enables HTTP Basic auth on the web UI |
 
 Three embedding backends:

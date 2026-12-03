@@ -28,4 +28,11 @@ describe("renderMarkdown", () => {
     const html = renderMarkdown('<iframe srcdoc="<script>alert(1)</script>"></iframe>');
     expect(html.toLowerCase()).not.toContain("srcdoc");
   });
+
+  it("points attachment images at the vault endpoint", () => {
+    const html = renderMarkdown("![shot](attachments/ab12-shot.png)");
+    expect(html).toContain(
+      'src="/api/attachment?path=attachments%2Fab12-shot.png"',
+    );
+  });
 });

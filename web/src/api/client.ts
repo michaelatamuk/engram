@@ -27,6 +27,14 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function postForm<T>(url: string, form: FormData): Promise<T> {
+  const response = await fetch(url, { method: "POST", body: form });
+  if (!response.ok) {
+    throw new Error(`${response.status} ${response.statusText}`);
+  }
+  return (await response.json()) as T;
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
@@ -111,11 +119,29 @@ export const api = {
       "/api/notes/property",
       { path, name, value },
     ),
+  captureUrl: (url: string, tags: string[]) =>
+    postJson<{ path: string; duplicate: boolean; error?: string }>(
+      "/api/capture/url",
+      { url, tags },
+    ),
+  transcribe: (blob: Blob, filename = "voice.webm") => {
+    const form = new FormData();
+    form.append("file", blob, filename);
+    return postForm<{ text?: string; path?: string; error?: string }>(
+      "/api/transcribe",
+      form,
+    );
+  },
   saveNote: (path: string, content: string, expectedSha: string) =>
     postJson<NoteResponse>("/api/notes", {
       path,
       content,
       expected_sha: expectedSha,
+    }),
+  saveCapture: (content: string, tags: string[]) =>
+    postJson<{ path: string; duplicate: boolean }>("/api/notes", {
+      content,
+      tags,
     }),
   deleteNote: (path: string) =>
     postJson<{ trashed: string }>("/api/notes/delete", { path }),

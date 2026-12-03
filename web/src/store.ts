@@ -51,6 +51,12 @@ export function pushToast(text: string): void {
 
 export const paletteOpen = signal(false);
 export const helpOpen = signal(false);
+export const captureOpen = signal(false);
+export const dataVersion = signal(0);
+
+export function bumpData(): void {
+  dataVersion.value += 1;
+}
 export const selected = signal(0);
 export const searchResults = signal<Hit[]>([]);
 export const source = signal<{

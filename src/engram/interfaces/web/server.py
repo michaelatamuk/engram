@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import webbrowser
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from ... import api
 from ...config import Settings
@@ -63,6 +64,14 @@ CONTENT_TYPES = {
     ".ico": "image/x-icon",
     ".woff2": "font/woff2",
     ".txt": "text/plain; charset=utf-8",
+    ".gif": "image/gif",
+    ".pdf": "application/pdf",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+    ".zip": "application/zip",
 }
 
 
@@ -124,6 +133,51 @@ class Handler(BaseHTTPRequestHandler):
         self._unauthorized()
         return False
 
+    def _multipart(self, length: int) -> list[dict] | None:
+        """Minimal multipart/form-data reader; the client only uploads files."""
+        header = self.headers.get("Content-Type", "")
+        boundary_match = re.search(r'boundary="?([^";]+)"?', header)
+        if not boundary_match:
+            return None
+        boundary = boundary_match.group(1).encode("ascii", errors="ignore")
+        if not boundary:
+            return None
+        if length > 64 * 1024 * 1024:
+            return None
+
+        raw = self.rfile.read(length)
+        files: list[dict] = []
+        for chunk in raw.split(b"--" + boundary):
+            if chunk.startswith(b"\r\n"):
+                chunk = chunk[2:]
+            if chunk.endswith(b"\r\n"):
+                chunk = chunk[:-2]
+            if not chunk or chunk == b"--":
+                continue
+            head, separator, body = chunk.partition(b"\r\n\r\n")
+            if not separator:
+                continue
+            disposition = head.decode("latin-1", errors="replace")
+            name = re.search(r'filename="([^"]*)"', disposition)
+            if not name:
+                continue
+            files.append({"filename": name.group(1), "data": body})
+        return files
+
+    def _attachment(self, route) -> None:
+        rel = (parse_qs(route.query).get("path") or [""])[0].strip()
+        if not rel:
+            return self._json({"error": "missing path"}, 400)
+        try:
+            target = api.attachment_file(self._srv.cfg, rel)
+        except RuntimeError as exc:
+            return self._json({"error": str(exc)}, 404)
+
+        ctype = CONTENT_TYPES.get(
+            target.suffix.lower(), "application/octet-stream"
+        )
+        self._send(200, target.read_bytes(), ctype)
+
     # ------------------------------------------------------------ routes
     def _stream_answer(self, body: dict) -> None:
         question = (body.get("q") or "").strip()
@@ -163,6 +217,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         route = urlparse(self.path)
 
+        if route.path == "/api/attachment":
+            return self._attachment(route)
+
         if route.path in ("/", "/index.html"):
             if self._static("index.html"):
                 return
@@ -188,6 +245,28 @@ class Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path)
 
         length = int(self.headers.get("Content-Length") or 0)
+        ctype = self.headers.get("Content-Type", "")
+
+        if route.path in ("/api/upload", "/api/transcribe") or ctype.startswith(
+            "multipart/form-data"
+        ):
+            files = self._multipart(length)
+            if files is None:
+                return self._json({"error": "bad or oversized upload"}, 400)
+            if route.path == "/api/upload":
+                status, payload = routes.upload(self._srv.cfg, files)
+            elif route.path == "/api/transcribe":
+                if not files:
+                    return self._json({"error": "no recording"}, 400)
+                status, payload = routes.transcribe_and_capture(
+                    self._srv.cfg,
+                    files[0]["filename"],
+                    files[0]["data"],
+                )
+            else:
+                status, payload = 404, {"error": "not found"}
+            return self._json(payload, status)
+
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:

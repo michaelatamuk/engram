@@ -24,6 +24,8 @@ export type Stats = {
   vault: string;
   vault_name: string;
   obsidian: boolean;
+  graph: boolean;
+  welcome_only: boolean;
 };
 
 export type TagCount = { tag: string; count: number };

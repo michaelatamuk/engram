@@ -2,8 +2,8 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
-import type { Digest } from "../api/types";
-import { navigate } from "../store";
+import type { Digest, Stats } from "../api/types";
+import { captureOpen, navigate } from "../store";
 
 function Section({ title, children }: { title: string; children: unknown }) {
   return (
@@ -17,6 +17,7 @@ function Section({ title, children }: { title: string; children: unknown }) {
 export function DigestView() {
   const data = useSignal<Digest | null>(null);
   const error = useSignal("");
+  const stats = useSignal<Stats | null>(null);
 
   useEffect(() => {
     api
@@ -27,6 +28,13 @@ export function DigestView() {
       .catch((cause: unknown) => {
         error.value = cause instanceof Error ? cause.message : String(cause);
       });
+
+    api
+      .stats()
+      .then((value) => {
+        stats.value = value;
+      })
+      .catch(() => undefined);
   }, []);
 
   if (error.value) {
@@ -48,6 +56,45 @@ export function DigestView() {
   }
 
   const digest = data.value;
+
+  if (stats.value && stats.value.welcome_only) {
+    return (
+      <div class="onboarding">
+        <span class="mark" aria-hidden="true" />
+        <h1>Your second brain is empty</h1>
+        <p class="muted">
+          Capture a thought, drop a markdown file anywhere on this page, or give
+          engram a link to read. Everything lands in the inbox and is indexed
+          immediately.
+        </p>
+        <div class="toolbar">
+          <button
+            class="button"
+            type="button"
+            onClick={() => {
+              captureOpen.value = true;
+            }}
+          >
+            Capture something
+          </button>
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              captureOpen.value = true;
+            }}
+          >
+            Add a link
+          </button>
+        </div>
+        <p class="muted">
+          You can also write files into <code>{stats.value.vault}</code> and run
+          a reindex from Settings.
+        </p>
+      </div>
+    );
+  }
+
   const link = (path: string) => (
     <a
       href={`/note?path=${encodeURIComponent(path)}`}
