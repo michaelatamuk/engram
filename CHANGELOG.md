@@ -30,6 +30,9 @@ settings keys and canonical routes are unchanged; see
 - Imports and vault restore are available in Settings: Evernote `.enex`,
   Readwise CSV/JSON and a confirmed backup zip. New multipart routes:
   `POST /api/import` and `POST /api/restore`.
+- Browser capture starts with a bookmarklet. Settings shows a draggable and
+  copyable link; `/capture?url=...&text=...` opens the prefilled capture modal.
+  A native extension can follow without changing the contract.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

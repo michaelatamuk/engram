@@ -7,6 +7,7 @@ import { Palette } from "./components/app/palette";
 import { Toasts } from "./components/app/toasts";
 import { useAppShell } from "./hooks/use-app-shell";
 import { route } from "./store";
+import { CaptureLanding } from "./views/capture";
 import { DigestView } from "./views/digest";
 import { GraphLazy } from "./views/graph-lazy";
 import { HighlightsView } from "./views/highlights";
@@ -49,6 +50,7 @@ export function App() {
         {current.name === "search" ? <SearchView query={current.q} /> : null}
         {current.name === "note" ? <NoteView path={current.path} /> : null}
         {current.name === "digest" ? <DigestView /> : null}
+        {current.name === "capture" ? <DigestView /> : null}
         {current.name === "settings" ? <SettingsView /> : null}
         {current.name === "tags" ? <TagsView /> : null}
         {current.name === "timeline" ? <TimelineView tag={current.tag} /> : null}
@@ -60,6 +62,7 @@ export function App() {
         {current.name === "reader" ? <ReaderView path={current.path} /> : null}
         {current.name === "highlights" ? <HighlightsView /> : null}
         {current.name === "review" ? <ReviewView /> : null}
+        {current.name === "capture" ? <CaptureLanding /> : null}
       </main>
 
       <BottomNav current={current} mobileMenu={mobileMenu} />

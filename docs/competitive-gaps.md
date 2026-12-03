@@ -124,7 +124,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   matched”, improve zero-result guidance. Depends: none. `S`. Exit: three
   passages from one note collapse to one result with a count; the GUI shows
   vector/BM25/rerank; zero-result state suggests filters; e2e and perf pass.
-- [ ] **C1 - Browser capture.** Bookmarklet first, extension second. Depends:
+- [x] **C1 - Browser capture.** Bookmarklet first, extension second. Depends:
   capture API, auth/CSRF, canonical URL policy. `M`. Exit: clipping a selection
   writes URL/title/quote; the same canonical URL updates one note (revision +1,
   no duplicate); unauthenticated POST -> 401; bad Origin -> 403.

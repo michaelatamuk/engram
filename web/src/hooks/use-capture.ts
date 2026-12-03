@@ -3,7 +3,13 @@ import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../api/client";
 import { enqueueUrl, enqueueCapture, isOfflineError } from "../lib/offline";
-import { bumpData, captureOpen, navigate, pushToast } from "../store";
+import {
+  bumpData,
+  captureDraft,
+  captureOpen,
+  navigate,
+  pushToast,
+} from "../store";
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 
@@ -29,25 +35,49 @@ export type CaptureController = {
 };
 
 export function useCapture(): CaptureController {
-  const text = useSignal("");
+  const initial =
+    typeof window !== "undefined" && window.location.pathname === "/capture"
+      ? new URLSearchParams(window.location.search)
+      : null;
+  const text = useSignal(initial?.get("text") ?? "");
   const tags = useSignal("");
-  const url = useSignal("");
+  const url = useSignal(initial?.get("url") ?? "");
   const busy = useSignal("");
   const error = useSignal("");
   const recording = useSignal(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const cancelled = useRef(false);
+  const appliedDraft = useRef(false);
   const textArea = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
-    if (!captureOpen.value) return;
-    text.value = "";
-    url.value = "";
-    busy.value = "";
-    error.value = "";
-    textArea.current?.focus();
-  }, [captureOpen.value]);
+    if (!captureOpen.value) {
+      appliedDraft.current = false;
+      return;
+    }
+    const draft = captureDraft.value;
+    if (draft) {
+      text.value = draft.text;
+      url.value = draft.url;
+      captureDraft.value = null;
+      appliedDraft.current = true;
+      tags.value = "";
+      busy.value = "";
+      error.value = "";
+      textArea.current?.focus();
+      return;
+    }
+    if (window.location.pathname === "/capture") return;
+    if (!appliedDraft.current) {
+      text.value = "";
+      url.value = "";
+      tags.value = "";
+      busy.value = "";
+      error.value = "";
+      textArea.current?.focus();
+    }
+  }, [captureOpen.value, captureDraft.value]);
 
   const close = () => {
     if (recording.value) {

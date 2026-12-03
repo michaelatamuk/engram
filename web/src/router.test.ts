@@ -27,6 +27,12 @@ describe("parseRoute", () => {
     });
   });
 
+  it("reads the capture landing", () => {
+    expect(parseRoute({ pathname: "/capture", search: "" })).toEqual({
+      name: "capture",
+    });
+  });
+
   it("falls back to the digest for unknown routes", () => {
     expect(parseRoute({ pathname: "/nope", search: "" })).toEqual({ name: "digest" });
   });

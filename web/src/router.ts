@@ -10,7 +10,8 @@ export type Route =
   | { name: "reading" }
   | { name: "reader"; path: string }
   | { name: "highlights" }
-  | { name: "review" };
+  | { name: "review" }
+  | { name: "capture" };
 
 export function parseRoute(input: { pathname: string; search: string }): Route {
   const params = new URLSearchParams(input.search);
@@ -52,6 +53,9 @@ export function parseRoute(input: { pathname: string; search: string }): Route {
   if (input.pathname === "/review") {
     return { name: "review" };
   }
+  if (input.pathname === "/capture") {
+    return { name: "capture" };
+  }
   return { name: "digest" };
 }
 
@@ -84,6 +88,8 @@ export function routeToUrl(route: Route): string {
       return "/highlights";
     case "review":
       return "/review";
+    case "capture":
+      return "/capture";
     default:
       return "/";
   }
