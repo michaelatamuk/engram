@@ -17,6 +17,14 @@ settings keys and canonical routes are unchanged; see
   initial load and dirty/impact effects, `actions.ts` the save, maintenance and
   value actions, and `use-settings.ts` composes them as the public entry.
   Signals, effect order, toasts, API calls and behavior are unchanged.
+- The note controller is a feature package. `web/src/hooks/use-note.ts` is now
+  a thin composition over `web/src/hooks/note/`: `types.ts` holds `NoteMode`,
+  `NoteController` and the shared signal shapes, `use-note-data.ts` the
+  signals, stats load and note/links/related effects with the offline cache
+  fallback, and `use-note-actions.ts` the save, conflict/queue resolution,
+  remove, download and rename actions. The public entry still exports
+  `NoteMode`, `NoteController`, `headings` and `readingMinutes`. Signals,
+  effect order, toasts, navigation, API calls and behavior are unchanged.
 - **Breaking:** the `annotation*` compatibility layer is gone. The Python
   aliases `annotate`, `list_annotations`, `remove_annotation` and
   `reanchor_annotations`, the store-level `*_annotation` aliases, the
