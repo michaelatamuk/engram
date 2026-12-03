@@ -23,6 +23,7 @@ src/engram/interfaces/web/dist/
 
 # Local deployment
 .dev-token
+settings.toml
 tunnel.log
 tunnel.err
 
