@@ -204,11 +204,11 @@ renaming a note leaves the index consistent after one `engram ingest`.
 - [x] **S2.2** Pluggable reranker `providers/rerank.py`: `off`,
       `cross-encoder` (`[local]`), `llm` (listwise). Ships with a fake
       provider used by tests; live check `[key]`.
-- [ ] **S2.3** Query rewriting `core/query.py`: rule-based variants by
+- [x] **S2.3** Query rewriting `core/query.py`: rule-based variants by
       default, LLM variants behind a flag with a determinism policy
       (temperature 0, cached by question hash) and a fake for tests.
-- [ ] **S2.4** Multi-query retrieval: run variants, fuse with RRF.
-- [ ] **S2.5** Alias map `config/aliases.toml` (stdlib `tomllib`) for
+- [x] **S2.4** Multi-query retrieval: run variants, fuse with RRF.
+- [x] **S2.5** Alias map `config/aliases.toml` (stdlib `tomllib`) for
       codenames, abbreviations and typos.
 - [x] **S2.6** Chunking v2: never split inside a fenced code block; keep list
       items whole; measure characters, not tokens.

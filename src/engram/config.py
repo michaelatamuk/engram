@@ -26,6 +26,8 @@ class Settings:
     chunk_size: int
     chunk_overlap: int
     min_score: float | None
+    aliases: Path
+    rewrite: str
 
     token: str
 
@@ -97,6 +99,8 @@ def load(home: Path | None = None) -> Settings:
         chunk_size=_int("ENGRAM_CHUNK_SIZE", 1200),
         chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
         min_score=_float_or_none("ENGRAM_MIN_SCORE"),
+        aliases=_path("ENGRAM_ALIASES", base / "config" / "aliases.toml"),
+        rewrite=_str("ENGRAM_REWRITE", "rules"),
         token=_str("ENGRAM_TOKEN", ""),
         rerank=rerank_on,
         rerank_backend=rerank_backend,

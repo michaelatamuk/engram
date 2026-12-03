@@ -8,12 +8,12 @@
     "corpus_sha256": "9b07103a117e1a796085bc3806f7104e6cb5b006605a52dfd56f510e3b274cd1",
     "pool": 40,
     "k": 5,
-    "git_sha": "4a0df3d"
+    "git_sha": "6b09b95"
   },
   "metrics": {
-    "recall@5": 0.86,
-    "mrr": 0.7891666666666667,
-    "ndcg@5": 0.8057115704285749
+    "recall@5": 0.92,
+    "mrr": 0.8706666666666666,
+    "ndcg@5": 0.8829742462875491
   },
   "per_question": [
     {
@@ -24,7 +24,7 @@
     {
       "q": "Which store did we settle on for the index, and what does it cost us?",
       "expect": "storage-engine.md",
-      "rank": 1
+      "rank": 0
     },
     {
       "q": "How are vector and keyword results combined?",
@@ -39,7 +39,7 @@
     {
       "q": "Where do passages end when splitting notes?",
       "expect": "chunk-boundaries.md",
-      "rank": 1
+      "rank": 4
     },
     {
       "q": "Why not split on fixed windows?",
@@ -59,7 +59,7 @@
     {
       "q": "How many candidates do we rerank?",
       "expect": "rerank-budget.md",
-      "rank": null
+      "rank": 0
     },
     {
       "q": "Why is reranking skipped when the pool is small?",
@@ -74,7 +74,7 @@
     {
       "q": "What happens if the vault is mounted at the wrong path?",
       "expect": "index-reconcile.md",
-      "rank": 1
+      "rank": 0
     },
     {
       "q": "How do agents authenticate to the gateway?",
@@ -154,7 +154,7 @@
     {
       "q": "What is the cost of having no usage data at all?",
       "expect": "telemetry-policy.md",
-      "rank": 1
+      "rank": 0
     },
     {
       "q": "How are Notion pages imported?",
@@ -239,12 +239,12 @@
     {
       "q": "How are PDFs handled?",
       "expect": "pdf-pipeline.md",
-      "rank": 2
+      "rank": 0
     },
     {
       "q": "How are project name variants handled?",
       "expect": "entity-linking.md",
-      "rank": 7
+      "rank": 0
     },
     {
       "q": "How many items are in the daily digest?",
@@ -254,7 +254,7 @@
     {
       "q": "What kinds of tests do we run?",
       "expect": "test-strategy.md",
-      "rank": null
+      "rank": 2
     },
     {
       "q": "How is a release cut?",

@@ -8,16 +8,20 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from . import aliases as alias_map
 from .config import Settings
 from .core import answer as core_answer
 from .core import chunk as core_chunk
 from .core import query as core_query
 from .core import search as core_search
 from .core.errors import IndexStale
+from .log import get
 from .parse import SUPPORTED, read_document
 from .providers import embeddings, llm
 from .providers import rerank as reranker
 from .store import sqlite, vectors
+
+log = get("api")
 
 STARTER_NOTE = """# Welcome
 
@@ -184,6 +188,34 @@ def ingest(
     return counters
 
 
+def _search_variants(text: str, cfg: Settings) -> list[str]:
+    """Rule-based by default; a model may propose variants when asked."""
+    if cfg.rewrite == "off":
+        return [text]
+
+    mapping = alias_map.load(cfg.aliases)
+    if cfg.rewrite == "llm":
+        try:
+            answer = llm.chat(
+                "Turn the question into up to three short search queries. "
+                "One per line, no numbering, no commentary.",
+                text,
+                cfg,
+            )
+            lines = [
+                line.strip(" -•\t0123456789.")
+                for line in answer.splitlines()
+                if line.strip()
+            ]
+            lines = [line for line in lines if line][:3]
+            if lines:
+                return lines
+        except Exception as exc:  # noqa: BLE001 - fall back to the rules
+            log.warning("query rewriting failed (%s), using rules", exc)
+
+    return core_query.variants(text, mapping)
+
+
 def search(
     conn,
     cfg: Settings,
@@ -213,41 +245,56 @@ def search(
     ids, matrix = _cache.load(conn, str(cfg.db_path))
     file_of = _cache.file_of
 
-    vector_rank: list[int] = []
+    variants = _search_variants(parsed.text, cfg)
+    vector_rankings: list[list[int]] = []
+    fts_rankings: list[list[int]] = []
     score_by_id: dict[int, float] = {}
+    best_score = 0.0
     fetch = pool * 4 if allowed is not None else pool
 
-    if matrix:
-        query_vec = embeddings.embed([parsed.text], cfg)[0]
-        scores = vectors.cosine(query_vec, matrix)
-        order = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:fetch]
-        for index in order:
-            chunk_id = ids[index]
-            if allowed is not None and file_of.get(chunk_id) not in allowed:
-                continue
-            vector_rank.append(chunk_id)
-            score_by_id[chunk_id] = scores[index]
-            if len(vector_rank) >= pool:
-                break
+    for variant in variants:
+        if matrix:
+            query_vec = embeddings.embed([variant], cfg)[0]
+            scores = vectors.cosine(query_vec, matrix)
+            order = sorted(
+                range(len(scores)), key=scores.__getitem__, reverse=True
+            )[:fetch]
 
-    fts_rank = [
-        chunk_id
-        for chunk_id in sqlite.fts_search(
-            conn, core_search.fts_query(parsed.text), fetch
+            ranking: list[int] = []
+            for index in order:
+                chunk_id = ids[index]
+                if allowed is not None and file_of.get(chunk_id) not in allowed:
+                    continue
+                ranking.append(chunk_id)
+                score_by_id.setdefault(chunk_id, scores[index])
+                best_score = max(best_score, scores[index])
+                if len(ranking) >= pool:
+                    break
+            vector_rankings.append(ranking)
+
+        fts_rankings.append(
+            [
+                chunk_id
+                for chunk_id in sqlite.fts_search(
+                    conn, core_search.fts_query(variant), fetch
+                )
+                if allowed is None or file_of.get(chunk_id) in allowed
+            ][:pool]
         )
-        if allowed is None or file_of.get(chunk_id) in allowed
-    ][:pool]
 
     # A query that matches nothing must return nothing, not the least-bad chunk.
-    if not fts_rank:
-        if not vector_rank:
+    if not any(fts_rankings):
+        if not score_by_id:
             return []
-        if max(score_by_id.values(), default=0.0) < _floor(cfg):
+        if best_score < _floor(cfg):
             return []
 
-    fused = core_search.rrf_fuse([vector_rank, fts_rank])
+    fused = core_search.rrf_fuse(vector_rankings + fts_rankings)
     best = core_search.order(fused, pool)
     rows = {row["id"]: row for row in sqlite.load_hits(conn, best)}
+
+    vector_rank = vector_rankings[0] if vector_rankings else []
+    fts_rank = fts_rankings[0] if fts_rankings else []
 
     vector_position = {
         chunk_id: index + 1 for index, chunk_id in enumerate(vector_rank)

@@ -1,0 +1,11 @@
+# Tokens that should also match their canonical form.
+# Keys are lowercase; values are one or more extra search terms.
+
+[aliases]
+"k8s" = ["kubernetes"]
+"db" = ["database"]
+"pg" = ["postgres", "postgresql"]
+"fts" = ["full", "text", "search"]
+"rag" = ["retrieval", "augmented", "generation"]
+"pr" = ["pull", "request"]
+"kpi" = ["metric", "metrics"]

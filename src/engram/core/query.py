@@ -10,6 +10,13 @@ from dataclasses import dataclass
 
 _KEYS = {"path", "tag", "after", "before"}
 
+STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "did", "do", "does",
+    "for", "from", "how", "i", "in", "is", "it", "of", "on", "or", "that",
+    "the", "this", "to", "was", "we", "were", "what", "when", "where", "why",
+    "with",
+}
+
 
 @dataclass(frozen=True, slots=True)
 class Filters:
@@ -59,3 +66,37 @@ def parse(raw: str) -> ParsedQuery:
         text=" ".join(words).strip(),
         filters=Filters(path=path, tags=unique_tags, after=after, before=before),
     )
+
+
+def _key(word: str) -> str:
+    return word.lower().strip(".,;:!?()[]{}\"'")
+
+
+def expand(text: str, aliases: dict[str, tuple[str, ...]]) -> str:
+    """Append canonical terms for known aliases, keeping the original words."""
+    if not aliases:
+        return text
+
+    words = text.split()
+    extra: list[str] = []
+    for word in words:
+        for canonical in aliases.get(_key(word), ()):
+            if canonical not in extra:
+                extra.append(canonical)
+    return " ".join(words + extra) if extra else text
+
+
+def variants(
+    text: str, aliases: dict[str, tuple[str, ...]] | None = None
+) -> list[str]:
+    """One to three rule-based search variants, best first."""
+    expanded = expand(text, aliases or {})
+    out = [expanded]
+
+    stripped = " ".join(
+        word for word in expanded.split() if _key(word) not in STOPWORDS
+    )
+    if stripped and stripped.lower() != expanded.lower():
+        out.append(stripped)
+
+    return [variant for variant in out if variant.strip()][:3]
