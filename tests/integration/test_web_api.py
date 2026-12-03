@@ -223,7 +223,7 @@ class WebApiTest(unittest.TestCase):
 
     def test_transcribe_mocked_becomes_a_note(self):
         with patch(
-            "engram.interfaces.web.routes.llm.transcribe",
+            "engram.interfaces.web.uploads.llm.transcribe",
             return_value="buy milk and call the dentist",
         ):
             status, payload = self._multipart(
@@ -236,7 +236,7 @@ class WebApiTest(unittest.TestCase):
 
     def test_transcribe_reports_a_model_error(self):
         with patch(
-            "engram.interfaces.web.routes.llm.transcribe",
+            "engram.interfaces.web.uploads.llm.transcribe",
             side_effect=RuntimeError("no speech endpoint"),
         ):
             status, payload = self._multipart(

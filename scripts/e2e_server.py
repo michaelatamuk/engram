@@ -9,6 +9,7 @@ import os
 import shutil
 import sys
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,8 +40,6 @@ vault = home / "vault"
     encoding="utf-8",
 )
 
-from datetime import UTC, datetime
-
 from engram import api, config  # noqa: E402
 from engram.store import sqlite  # noqa: E402
 
@@ -61,7 +60,7 @@ conn.execute(
 conn.commit()
 conn.close()
 
-from engram.interfaces.web.server import serve  # noqa: E402
+from engram.interfaces.web.asgi import serve  # noqa: E402
 
 try:
     serve(cfg, "127.0.0.1", 7855)

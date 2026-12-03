@@ -1,0 +1,125 @@
+"""The uvicorn runner and the small background loops around it."""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+import webbrowser
+from contextlib import closing
+from datetime import UTC, datetime
+
+import uvicorn
+
+from ... import api
+from ...config import Settings
+from ...config import load as load_config
+from ...store import sqlite
+from .asgi import create_app
+
+
+def _daily_digest(cfg: Settings) -> None:
+    """Write one digest note a day at the configured time (S11.7)."""
+    written = ""
+    while True:
+        try:
+            current = load_config(home=cfg.home)
+            now = datetime.now(UTC).astimezone()
+            today = now.date().isoformat()
+            if (
+                current.daily_digest
+                and written != today
+                and now.strftime("%H:%M") >= current.digest_time
+            ):
+                with closing(sqlite.connect(current.db_path)) as conn:
+                    data = api.digest(conn, current)
+                api.write_digest(current, data)
+                written = today
+        except Exception:  # noqa: BLE001 - a digest must not stop the app
+            pass
+        time.sleep(60)
+
+
+def _research_loop(cfg: Settings) -> None:
+    while True:
+        try:
+            current = load_config(home=cfg.home)
+            api.run_research(current)
+        except Exception:  # noqa: BLE001 - research must not stop the app
+            pass
+        time.sleep(1800)
+
+
+def serve(
+    cfg: Settings | None = None,
+    host: str = "127.0.0.1",
+    port: int = 7843,
+    open_browser: bool = False,
+) -> None:
+    """Run the FastAPI app with uvicorn, keeping the original CLI output."""
+    cfg = cfg or load_config()
+    app = create_app(cfg)
+
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    family, type_, proto, _, address = infos[0]
+    sock = socket.socket(family, type_, proto)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind(address)
+    except OSError:
+        if port == 0:
+            sock.close()
+            raise
+        print(f"port {port} is busy, taking a free one")
+        sock.close()
+        sock = socket.socket(family, type_, proto)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((address[0], 0))
+    sock.listen(2048)
+    actual = sock.getsockname()[1]
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    url = f"http://{shown}:{actual}/"
+
+    print(f"engram ui  {url}")
+    print(f"bind       {host}:{actual}   auth: {'on' if cfg.token else 'off'}")
+    print(f"vault      {cfg.vault}")
+
+    watcher = None
+    if cfg.watch:
+        from ..watcher import Watcher
+
+        watcher = Watcher(cfg, cfg.watch_interval).start()
+        print(f"watch      on ({cfg.watch_interval:g}s)")
+
+    if cfg.daily_digest:
+        threading.Thread(target=_daily_digest, args=(cfg,), daemon=True).start()
+        print("digest     one note a day")
+
+    threading.Thread(target=_research_loop, args=(cfg,), daemon=True).start()
+
+    print("ctrl+c to stop")
+
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+
+    config = uvicorn.Config(
+        app,
+        host=host,
+        port=actual,
+        log_level="warning",
+        access_log=False,
+        proxy_headers=False,
+        server_header=False,
+    )
+    server = uvicorn.Server(config)
+    try:
+        server.run(sockets=[sock])
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        if watcher is not None:
+            watcher.stop()
+        sock.close()
+
+
+__all__ = ["serve"]

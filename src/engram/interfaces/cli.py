@@ -302,7 +302,7 @@ def _cmd_reset(_args) -> int:
 
 
 def _cmd_serve(args) -> int:
-    from .web.server import serve
+    from .web.asgi import serve
 
     serve(host=args.host, port=args.port, open_browser=args.open)
     return 0
