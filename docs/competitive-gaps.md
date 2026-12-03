@@ -41,6 +41,73 @@ which those gaps are worth closing.
 | Workflow | digest and saved searches | tasks/reminders, calendar/email, automations, plugins | **P2** |
 | Platform | CLI/API/MCP | extension API, plugin SDK, localization | **P2** |
 
+## Plan slices
+
+A slice is the smallest unit that ends with something demonstrable, tested and
+documented. One slice = one branch/PR. IDs are stable for commits and issues.
+
+### 0.3 — Capture-first
+
+- [ ] **C1 — Browser clipper.** Save a page or a selection with URL, title and
+  tags. Exit: one click in Chrome/Firefox; the same URL updates instead of
+  duplicating.
+- [ ] **C2 — Phone capture.** PWA share target, quick-note screen and offline
+  queue. Exit: share text/link while offline; it syncs when online.
+- [ ] **C3 — Importers.** Notion export and Roam/Logseq JSON, on top of the
+  existing Evernote/folder/Readwise paths. Exit: a sample corpus imports with
+  links and tags intact.
+- [ ] **C4 — OCR.** Screenshot/photo -> extracted text in a note or attachment
+  index. Exit: a photo of a page is searchable.
+- [ ] **C5 — Email/meeting capture.** Forward-to-inbox and meeting notes with
+  participants and date. Exit: one email and one meeting become notes.
+
+### 0.4 — Thinking surface
+
+- [ ] **K1 — Block references.** Address and embed a paragraph across notes.
+  Exit: a block link survives rename and appears in backlinks.
+- [ ] **K2 — Daily notes.** Today note, template and date navigation. Exit: one
+  click opens today and links into the digest.
+- [ ] **K3 — Property views.** Table, board and calendar over typed properties.
+  Exit: a saved view keeps filters and sort.
+- [ ] **K4 — Templates.** Reusable meeting/book/project/person structures.
+  Exit: create a note from a template in one step.
+- [ ] **K5 — Canvas.** Place notes and excerpts spatially and connect them.
+  Exit: drag, connect, persist and reopen a canvas.
+- [ ] **K6 — Assisted linking.** Suggest links, tags and entities with
+  accept/reject. Exit: suggestions land in the existing proposal queue.
+
+### 0.5 — Agentic layer
+
+- [ ] **A1 — MCP recipe.** Document the engram MCP tools and a minimal client.
+  Exit: an agent searches, reads and writes a cited note.
+- [ ] **A2 — Agentic ask.** Plan -> search -> read -> verify -> answer behind a
+  flag. Exit: citation check passes and the deterministic path stays default.
+- [ ] **A3 — Connectors.** Zotero + web fetch first, then email/calendar/Drive.
+  Exit: one search surface returns vault and external results.
+- [ ] **A4 — Research to note.** A saved search produces a cited note or
+  proposal. Exit: one scheduled run writes to the inbox with sources.
+- [ ] **A5 — Assisted enrichment.** Summaries, tags and link suggestions with
+  approval. Exit: no silent vault writes; every change is reviewable.
+- [ ] **A6 — Agent evaluation.** Traces, budgets and a repeatable suite. Exit:
+  a separate CI gate with a recorded baseline.
+- [ ] **A7 — JiuwenSwarm sidecar.** A compose recipe and one real workflow.
+  Exit: the sidecar calls engram MCP and writes one cited note.
+
+### 1.0 — Trust and scale
+
+- [ ] **T1 — Sync and E2E.** Multi-device sync or a documented CRDT path, with
+  encryption for notes and attachments. Exit: two devices converge without
+  manual conflict handling.
+- [ ] **T2 — Share and collaborate.** Read-only links, comments and shared
+  spaces. Exit: a second person can read and discuss without editing.
+- [ ] **W1 — Tasks and calendar.** Due dates, recurrence, reminders and a
+  calendar surface. Exit: a task survives a week and fires a reminder.
+- [ ] **W2 — Automations.** Rules such as "tag X -> run Y". Exit: one rule runs
+  on capture and is visible in the activity log.
+- [ ] **W3 — Plugin SDK and localization.** A stable extension point and a
+  localized UI. Exit: an external view/tool ships without patching core.
+
+
 ## Capture — P0
 
 The second brain fails if capture is slower than forgetting.
