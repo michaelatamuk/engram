@@ -9,6 +9,13 @@ settings keys and canonical routes are unchanged; see
 - The GUI stylesheet is split by feature. `web/src/styles/app.css` became
   `web/src/styles/app/` partials imported in order from `web/src/main.tsx`; the
   selectors, declarations and cascade order are unchanged.
+- The search and reader controllers are feature packages.
+  `web/src/hooks/use-search.ts` and `web/src/hooks/use-reader.ts` stay the
+  public entry points; `hooks/search/` holds `types.ts`, `use-search-query.ts`,
+  `use-search-bulk.ts` and `use-search-table.ts`, and `hooks/reader/` holds
+  `types.ts`, `use-reader-data.ts`, `use-reader-selection.ts` and
+  `use-reader-actions.ts`. Signals, effect order, aborting, debounce,
+  navigation, toasts, API calls and behavior are unchanged.
 - `engram.store.sqlite` is connection-only. The package `__init__` exports just
   `connect` and `writing`; every table function now comes from its own module
   (`catalog`, `notes`, `memory`, `highlights`, `reviews`, `captures`,
