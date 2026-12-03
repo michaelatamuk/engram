@@ -180,7 +180,7 @@ class CliTest(unittest.TestCase):
         with patch("engram.interfaces.telegram.run", return_value=0) as bot:
             self.run_cli(["telegram", "--token", "x", "--once"])
             bot.assert_called_once()
-        with patch("engram.interfaces.web.asgi.serve") as server:
+        with patch("engram.interfaces.web.serve.serve") as server:
             self.run_cli(["serve", "--port", "0"])
             server.assert_called_once()
         with patch("engram.interfaces.mcp.serve") as mcp:

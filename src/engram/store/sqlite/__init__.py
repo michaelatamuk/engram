@@ -180,6 +180,7 @@ __all__ = [
     "meta_get",
     "meta_set",
     "note_list",
+    "orphan_highlights",
     "path_salience",
     "paths_with_property",
     "pending_proposals",
@@ -222,14 +223,3 @@ __all__ = [
     "writing",
     "zero_result_queries",
 ]
-
-# Deprecated imports kept for callers that still use the old vocabulary.
-add_annotation = add_highlight
-annotations_for = highlights_for
-annotation = highlight
-all_annotations = all_highlights
-update_annotation_anchor = update_highlight_anchor
-delete_annotation = delete_highlight
-annotation_count = highlight_count
-chunk_for_annotation = chunk_for_highlight
-orphan_annotations = orphan_highlights

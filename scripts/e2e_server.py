@@ -119,7 +119,7 @@ conn.execute(
 conn.commit()
 conn.close()
 
-from engram.interfaces.web.asgi import serve  # noqa: E402
+from engram.interfaces.web.serve import serve  # noqa: E402
 
 try:
     serve(cfg, "127.0.0.1", 7855)

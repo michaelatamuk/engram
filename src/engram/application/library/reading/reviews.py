@@ -26,8 +26,6 @@ def add_review(cfg: Settings, highlight_id: int) -> dict:
         conn.close()
     return {
         "highlight_id": highlight_id,
-        # Deprecated response alias for clients released against v0.1.1.
-        "annotation_id": highlight_id,
         "due": due,
         "interval": 1,
     }
@@ -39,8 +37,6 @@ def due_reviews(conn, now: str | None = None, limit: int = 20) -> list[dict]:
         {
             "id": row["id"],
             "highlight_id": row["highlight_id"],
-            # Deprecated response alias for clients released against v0.1.1.
-            "annotation_id": row["highlight_id"],
             "path": row["path"],
             "quote": row["quote"],
             "comment": row["comment"],

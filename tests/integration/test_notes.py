@@ -129,13 +129,13 @@ class NotesTest(unittest.TestCase):
 
         self.assertEqual(api.list_highlights(self.conn, "a.md"), [])
 
-    def test_deprecated_highlight_names_still_work(self):
-        result = api.annotate(self.cfg, "a.md", "See target")
+    def test_highlight_names_round_trip(self):
+        result = api.add_highlight(self.cfg, "a.md", "See target")
         self.assertEqual(
-            api.list_annotations(self.conn, "a.md")[0]["id"], result["id"]
+            api.list_highlights(self.conn, "a.md")[0]["id"], result["id"]
         )
-        api.remove_annotation(self.cfg, result["id"])
-        self.assertEqual(api.list_annotations(self.conn, "a.md"), [])
+        api.remove_highlight(self.cfg, result["id"])
+        self.assertEqual(api.list_highlights(self.conn, "a.md"), [])
 
     def test_neighbourhood_has_the_link_at_one_hop(self):
         result = api.neighbourhood(self.conn, self.cfg, "a.md", depth=1)

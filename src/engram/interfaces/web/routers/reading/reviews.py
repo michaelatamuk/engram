@@ -43,7 +43,7 @@ def reviews_add(
         return ReviewAddResponse.model_validate(
             api.add_review(
                 cfg,
-                int(body.highlight_id or body.annotation_id or 0),
+                int(body.highlight_id or 0),
             )
         )
     except (RuntimeError, ValueError) as exc:

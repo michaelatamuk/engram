@@ -44,8 +44,6 @@ class Highlight(Model):
 class ReviewCard(Model):
     id: int
     highlight_id: int
-    # Deprecated alias kept for clients released against v0.1.1.
-    annotation_id: int
     path: str
     quote: str
     comment: str
@@ -95,8 +93,6 @@ class HighlightNoteResponse(Model):
 
 class ReviewAddResponse(Model):
     highlight_id: int
-    # Deprecated alias kept for clients released against v0.1.1.
-    annotation_id: int
     due: str
     interval: int
 
@@ -123,12 +119,6 @@ class HighlightsResponse(Model):
 
 class ReviewsResponse(Model):
     items: list[ReviewCard]
-
-
-# Deprecated import names; both routes return the same high-level shape.
-AnnotationCreateResponse = HighlightCreateResponse
-AnnotationDeleteResponse = HighlightDeleteResponse
-AnnotationsResponse = HighlightsResponse
 
 
 # ------------------------------------------------------------- requests
@@ -163,8 +153,6 @@ class HighlightNoteRequest(Body):
 
 class ReviewAddRequest(Body):
     highlight_id: int = 0
-    # Deprecated request field kept for clients released against v0.1.1.
-    annotation_id: int = 0
 
 
 class ReviewAnswerRequest(Body):
@@ -172,17 +160,7 @@ class ReviewAnswerRequest(Body):
     result: str = ""
 
 
-# Deprecated import names; the routers use the Highlight spellings.
-AnnotationCreateRequest = HighlightCreateRequest
-AnnotationDeleteRequest = HighlightDeleteRequest
-
-
 __all__ = [
-    "AnnotationCreateRequest",
-    "AnnotationCreateResponse",
-    "AnnotationDeleteRequest",
-    "AnnotationDeleteResponse",
-    "AnnotationsResponse",
     "ExportHighlightResponse",
     "Highlight",
     "HighlightCreateRequest",

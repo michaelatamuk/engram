@@ -59,16 +59,4 @@ def create_app(
     return app
 
 
-def serve(
-    cfg: Settings | None = None,
-    host: str = "127.0.0.1",
-    port: int = 7843,
-    open_browser: bool = False,
-) -> None:
-    """Compatibility entry point; the runner lives in :mod:`serve`."""
-    from .serve import serve as run
-
-    run(cfg, host, port, open_browser)
-
-
-__all__ = ["DIST_DIR", "create_app", "serve"]
+__all__ = ["DIST_DIR", "create_app"]

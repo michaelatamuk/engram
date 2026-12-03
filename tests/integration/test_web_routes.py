@@ -227,7 +227,7 @@ class WebRoutesTest(unittest.TestCase):
         status, review = self._post("/api/reviews", {"highlight_id": created["id"]})
         self.assertEqual(status, 200)
         self.assertEqual(review["highlight_id"], created["id"])
-        self.assertEqual(review["annotation_id"], created["id"])
+        self.assertNotIn("annotation_id", review)
 
         conn = sqlite.connect(self.cfg.db_path)
         conn.execute(
@@ -242,7 +242,7 @@ class WebRoutesTest(unittest.TestCase):
         self.assertTrue(due["items"])
         card = due["items"][0]
         self.assertEqual(card["highlight_id"], created["id"])
-        self.assertEqual(card["annotation_id"], created["id"])
+        self.assertNotIn("annotation_id", card)
 
         status, answered = self._post(
             "/api/reviews/answer", {"id": card["id"], "result": "remembered"}
@@ -262,8 +262,11 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertGreaterEqual(removed["deleted"], 1)
 
-    def test_deprecated_annotation_aliases_behave_identically(self):
-        status, created = self._post(
+    def test_deprecated_annotation_routes_are_gone(self):
+        status, _ = self._get("/api/annotations")
+        self.assertEqual(status, 404)
+
+        status, _ = self._post(
             "/api/annotations",
             {
                 "path": "reading/slow.md",
@@ -273,28 +276,12 @@ class WebRoutesTest(unittest.TestCase):
                 "end": 16,
             },
         )
-        self.assertEqual(status, 200, created)
+        self.assertEqual(status, 404)
 
-        status, listed = self._get("/api/annotations?path=reading/slow.md")
-        self.assertEqual(status, 200)
-        self.assertEqual(len(listed["items"]), 2)
-        self.assertEqual(
-            {item["id"] for item in listed["items"]},
-            {self.highlight["id"], created["id"]},
+        status, _ = self._post(
+            "/api/annotations/delete", {"id": self.highlight["id"]}
         )
-
-        status, global_list = self._get("/api/annotations")
-        self.assertEqual(status, 200)
-        self.assertEqual(len(global_list["items"]), 2)
-
-        status, review = self._post("/api/reviews", {"annotation_id": created["id"]})
-        self.assertEqual(status, 200)
-        self.assertEqual(review["highlight_id"], created["id"])
-        self.assertEqual(review["annotation_id"], created["id"])
-
-        status, removed = self._post("/api/annotations/delete", {"id": created["id"]})
-        self.assertEqual(status, 200)
-        self.assertGreaterEqual(removed["deleted"], 1)
+        self.assertEqual(status, 404)
 
     def test_reading_status_and_save(self):
         status, changed = self._post(

@@ -65,11 +65,6 @@ from .operations import (
     VerifyResponse,
 )
 from .reading import (
-    AnnotationCreateRequest,
-    AnnotationCreateResponse,
-    AnnotationDeleteRequest,
-    AnnotationDeleteResponse,
-    AnnotationsResponse,
     ExportHighlightResponse,
     Highlight,
     HighlightCreateRequest,
@@ -144,11 +139,6 @@ from .settings import (
 )
 
 __all__ = [
-    "AnnotationCreateRequest",
-    "AnnotationCreateResponse",
-    "AnnotationDeleteRequest",
-    "AnnotationDeleteResponse",
-    "AnnotationsResponse",
     "AskRequest",
     "AskResponse",
     "Body",

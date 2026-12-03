@@ -1,4 +1,4 @@
-"""Highlights, annotation aliases, PDF pages and highlight exports."""
+"""Highlights, PDF pages and highlight exports."""
 
 from __future__ import annotations
 
@@ -97,48 +97,6 @@ def highlights_delete(
         )
     except (RuntimeError, TypeError, ValueError) as exc:
         fail(404, str(exc))
-
-
-# Deprecated HTTP aliases. The released v0.1.1 UI calls these paths; they must
-# behave exactly like the canonical /api/highlights routes.
-@router.get(
-    "/api/annotations",
-    response_model=HighlightsResponse,
-    deprecated=True,
-    openapi_extra={"summary": "List highlights (deprecated /api/annotations alias)"},
-)
-def annotations_get(
-    request: Request,
-    path: str = Query(default=""),
-    q: str = Query(default=""),
-) -> HighlightsResponse:
-    return highlights_get(request, path=path, q=q)
-
-
-@router.post(
-    "/api/annotations",
-    response_model=HighlightCreateResponse,
-    deprecated=True,
-    openapi_extra={"summary": "Add a highlight (deprecated /api/annotations alias)"},
-)
-def annotations_create(
-    request: Request, payload: HighlightCreateRequest | None = None
-) -> HighlightCreateResponse:
-    return highlights_create(request, payload=payload)
-
-
-@router.post(
-    "/api/annotations/delete",
-    response_model=HighlightDeleteResponse,
-    deprecated=True,
-    openapi_extra={
-        "summary": "Remove a highlight (deprecated /api/annotations/delete alias)"
-    },
-)
-def annotations_delete(
-    request: Request, payload: HighlightDeleteRequest | None = None
-) -> HighlightDeleteResponse:
-    return highlights_delete(request, payload=payload)
 
 
 @router.get(

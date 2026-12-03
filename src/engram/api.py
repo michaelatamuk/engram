@@ -76,10 +76,10 @@ from .application.knowledge.digest import (  # noqa: F401
     _open_tasks,
     _saved_matches,
     _serendipity,
+    digest,
     render_digest,
     write_digest,
 )
-from .application.knowledge.digest import digest as _digest
 from .application.knowledge.entities import (  # noqa: F401
     entities,
     evaluate_entities,
@@ -144,7 +144,6 @@ from .application.operations.backup import (  # noqa: F401
 from .application.operations.feedback import (  # noqa: F401
     EXTRACT_PROMPT,
     VERIFY_PROMPT,
-    _first_json,
     extract_table,
     feedback_questions,
     record_feedback,
@@ -192,14 +191,10 @@ from .application.retrieval.search import (  # noqa: F401
     VectorCache,
     _as_matrix,
     _cache,
-    _search,
-    _search_variants,
     cache,
     matches,
     search,
 )
-from .application.retrieval.search import start_model_query as _start_model_query  # noqa: F401
-from .application.retrieval.search import take_model_call as _take_model_call  # noqa: F401
 from .config import Settings  # noqa: F401
 from .core import chunk as core_chunk  # noqa: F401
 from .core import links as core_links  # noqa: F401
@@ -211,12 +206,7 @@ from .core.text.properties import (  # noqa: F401
     RESERVED_META,
     coerce_property,
 )
-from .core.text.properties import flat_values as _flat_values  # noqa: F401
-from .core.text.properties import property_rows as _property_rows  # noqa: F401
-from .core.text.slug import (
-    _SLUG,  # noqa: F401
-    slugify,  # noqa: F401
-)
+from .core.text.slug import slugify  # noqa: F401
 from .log import get
 from .parse import SUPPORTED, Document, frontmatter, read_document  # noqa: F401
 from .parse.documents import evernote as enex_importer  # noqa: F401
@@ -224,13 +214,5 @@ from .store import sqlite, vectors  # noqa: F401
 
 log = get("api")
 
-# Deprecated Python names. The HTTP aliases live in the routers and point at
-# the same handlers; these keep older imports working.
-annotate = add_highlight
-list_annotations = list_highlights
-remove_annotation = remove_highlight
-reanchor_annotations = reanchor_highlights
-
 history = _notes.history
 tags = _notes.tags
-digest = _digest

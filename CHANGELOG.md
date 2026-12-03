@@ -8,6 +8,16 @@
   initial load and dirty/impact effects, `actions.ts` the save, maintenance and
   value actions, and `use-settings.ts` composes them as the public entry.
   Signals, effect order, toasts, API calls and behavior are unchanged.
+- **Breaking:** the `annotation*` compatibility layer is gone. The Python
+  aliases `annotate`, `list_annotations`, `remove_annotation` and
+  `reanchor_annotations`, the store-level `*_annotation` aliases, the
+  `GET/POST /api/annotations` and `POST /api/annotations/delete` routes, the
+  `annotation_id` fields on review cards and review requests, and the
+  `Annotation*` contract names were removed. Use `add_highlight`,
+  `list_highlights`, `remove_highlight`, `reanchor_highlights`,
+  `/api/highlights*` and `highlight_id` instead. The private
+  `_first_json`/`_search`/`_SLUG` re-exports and the `asgi.serve` wrapper are
+  gone too; import the runner from `engram.interfaces.web.serve`.
 - The note UI is split into sections. `NoteEditor` now composes `editor/`
   modules for its banners, toolbar, edit pane and view pane, and `NoteSidebar`
   composes `sidebar/` modules for tags, properties, highlights and links. The

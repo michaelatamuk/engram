@@ -47,3 +47,19 @@ Those clients must keep working.
   explicit compatibility aliases, not competing vocabulary.
 - Removing the aliases is a future breaking change and needs a deprecation
   window plus a new API version or route removal note.
+
+## 0.2 update
+
+The deprecation window is over, so the compatibility layer described in
+points 2–4 above is removed:
+
+- The Python aliases `annotate`, `list_annotations`, `remove_annotation` and
+  `reanchor_annotations`, and the store-level `*_annotation` aliases, no longer
+  exist. The canonical highlight names are the only spellings.
+- `GET/POST /api/annotations` and `POST /api/annotations/delete` now return
+  404. Only `/api/highlights`, `/api/highlights/delete` and the other
+  `/api/highlights*` routes remain.
+- Review requests accept `highlight_id` only, and review responses contain
+  `highlight_id` only; the `annotation_id` alias is gone.
+- CSS class names such as `.annotation-bar` and `.annotations` still describe
+  layout and stay unchanged.

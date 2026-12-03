@@ -728,50 +728,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/annotations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List highlights (deprecated /api/annotations alias)
-         * @deprecated
-         */
-        get: operations["annotations_get_api_annotations_get"];
-        put?: never;
-        /**
-         * Add a highlight (deprecated /api/annotations alias)
-         * @deprecated
-         */
-        post: operations["annotations_create_api_annotations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/annotations/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Remove a highlight (deprecated /api/annotations/delete alias)
-         * @deprecated
-         */
-        post: operations["annotations_delete_api_annotations_delete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/highlights/export": {
         parameters: {
             query?: never;
@@ -1966,11 +1922,6 @@ export interface components {
              * @default 0
              */
             highlight_id: number;
-            /**
-             * Annotation Id
-             * @default 0
-             */
-            annotation_id: number;
         } & {
             [key: string]: unknown;
         };
@@ -1978,8 +1929,6 @@ export interface components {
         ReviewAddResponse: {
             /** Highlight Id */
             highlight_id: number;
-            /** Annotation Id */
-            annotation_id: number;
             /** Due */
             due: string;
             /** Interval */
@@ -2021,8 +1970,6 @@ export interface components {
             id: number;
             /** Highlight Id */
             highlight_id: number;
-            /** Annotation Id */
-            annotation_id: number;
             /** Path */
             path: string;
             /** Quote */
@@ -3760,104 +3707,6 @@ export interface operations {
         };
     };
     highlights_delete_api_highlights_delete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["HighlightDeleteRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HighlightDeleteResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    annotations_get_api_annotations_get: {
-        parameters: {
-            query?: {
-                path?: string;
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HighlightsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    annotations_create_api_annotations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["HighlightCreateRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HighlightCreateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    annotations_delete_api_annotations_delete_post: {
         parameters: {
             query?: never;
             header?: never;

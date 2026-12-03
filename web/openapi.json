@@ -1634,147 +1634,6 @@
         }
       }
     },
-    "/api/annotations": {
-      "get": {
-        "summary": "List highlights (deprecated /api/annotations alias)",
-        "operationId": "annotations_get_api_annotations_get",
-        "deprecated": true,
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Path"
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Q"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HighlightsResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "summary": "Add a highlight (deprecated /api/annotations alias)",
-        "operationId": "annotations_create_api_annotations_post",
-        "deprecated": true,
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/HighlightCreateRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HighlightCreateResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/annotations/delete": {
-      "post": {
-        "summary": "Remove a highlight (deprecated /api/annotations/delete alias)",
-        "operationId": "annotations_delete_api_annotations_delete_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/HighlightDeleteRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HighlightDeleteResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "deprecated": true
-      }
-    },
     "/api/highlights/export": {
       "get": {
         "summary": "Export highlight",
@@ -4563,11 +4422,6 @@
             "type": "integer",
             "title": "Highlight Id",
             "default": 0
-          },
-          "annotation_id": {
-            "type": "integer",
-            "title": "Annotation Id",
-            "default": 0
           }
         },
         "additionalProperties": true,
@@ -4579,10 +4433,6 @@
           "highlight_id": {
             "type": "integer",
             "title": "Highlight Id"
-          },
-          "annotation_id": {
-            "type": "integer",
-            "title": "Annotation Id"
           },
           "due": {
             "type": "string",
@@ -4597,7 +4447,6 @@
         "type": "object",
         "required": [
           "highlight_id",
-          "annotation_id",
           "due",
           "interval"
         ],
@@ -4659,10 +4508,6 @@
             "type": "integer",
             "title": "Highlight Id"
           },
-          "annotation_id": {
-            "type": "integer",
-            "title": "Annotation Id"
-          },
           "path": {
             "type": "string",
             "title": "Path"
@@ -4697,7 +4542,6 @@
         "required": [
           "id",
           "highlight_id",
-          "annotation_id",
           "path",
           "quote",
           "comment",
