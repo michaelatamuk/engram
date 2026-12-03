@@ -55,9 +55,9 @@ settings keys and canonical routes are unchanged; see
   similarity, not only shared entities. Link proposals are capped at 20 per
   day, and a rejected pair is remembered across both generators.
 - Roam JSON exports import as nested markdown lists under `inbox/roam/`.
-  `[[Page]]` links point at the imported paths, re-importing the same page is
-  idempotent, and unresolved page and `((block))` refs are counted in the
-  result.
+  `#tags` become frontmatter tags, `[[Page]]` links point at the imported
+  paths, re-importing the same page is idempotent, and unresolved page and
+  `((block))` refs are counted in the result.
 - Ask, save-answer and feedback now send the CSRF header. Streaming answers no
   longer fail with 403; a missing model returns the normal model error.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`

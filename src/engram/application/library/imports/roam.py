@@ -16,6 +16,7 @@ from ...content.notes.paths import resolve_note
 
 _BLOCK_REF = re.compile(r"\(\(([A-Za-z0-9_-]+)\)\)")
 _LINK = re.compile(r"\[\[([^\]|#]+)(#[^\]|]+)?(?:\|([^\]]+))?\]\]")
+_TAG = re.compile(r"(?<![\w#])#([A-Za-z0-9][A-Za-z0-9/_-]*)")
 
 
 def _pages(data: object) -> list[dict]:
@@ -94,8 +95,20 @@ def _render(
     return lines
 
 
-def _frontmatter(title: str, uid: str) -> str:
-    meta = {"title": title, "source": "roam", "tags": ["roam"]}
+def _tags(blocks: list[dict]) -> set[str]:
+    found: set[str] = set()
+    for block in blocks:
+        found.update(_TAG.findall(_string(block)))
+        found.update(_tags(_children(block)))
+    return found
+
+
+def _frontmatter(title: str, uid: str, tags: set[str]) -> str:
+    meta = {
+        "title": title,
+        "source": "roam",
+        "tags": ["roam", *sorted(tags)],
+    }
     if uid:
         meta["roam_uid"] = uid
     return yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
@@ -130,7 +143,8 @@ def import_roam(
         lines = _render(_children(page), links, unresolved_links)
         body = "\n".join(lines) or "_No blocks._"
         unresolved_refs += len(_BLOCK_REF.findall(body))
-        text = f"---\n{_frontmatter(title, uid)}\n---\n# {title}\n\n{body}\n"
+        tags = _tags(_children(page))
+        text = f"---\n{_frontmatter(title, uid, tags)}\n---\n# {title}\n\n{body}\n"
 
         rel = f"{folder}/{_slug(title, uid)}.md"
         destination = resolve_note(cfg, rel)

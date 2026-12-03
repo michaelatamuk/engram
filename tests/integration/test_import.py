@@ -115,9 +115,9 @@ class ImporterTest(unittest.TestCase):
                         "uid": "page1",
                         "children": [
                             {
-                                "string": "Atlas Search replaced the index.",
+                                "string": "Atlas Search replaced the index. #ops",
                                 "children": [
-                                    {"string": "Benchmark it. {{[[TODO]]}}"}
+                                    {"string": "Benchmark it. {{[[TODO]]}} #search"}
                                 ],
                             },
                             {
@@ -152,6 +152,8 @@ class ImporterTest(unittest.TestCase):
         self.assertIn("[[inbox/roam/notes-beta|Notes/Beta]]", note)
         self.assertIn("[[Missing]]", note)
         self.assertIn("((abc123))", note)
+        self.assertIn("- ops", note)
+        self.assertIn("- search", note)
 
     def test_roam_import_is_idempotent(self):
         path = Path(self._tmp.name) / "roam.json"
