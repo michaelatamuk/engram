@@ -84,7 +84,7 @@ export function expandWikilinks(text: string): string {
 
 /** Give a paragraph ending in `^block-id` a stable anchor. */
 export function expandBlockAnchors(text: string): string {
-  const seen = new Map<string, number>();
+  const used = new Set<string>();
   return text
     .split(FENCE)
     .map((part, index) => {
@@ -96,9 +96,13 @@ export function expandBlockAnchors(text: string): string {
           if (!match) return line;
           const block = match[2];
           if (!block) return line;
-          const count = seen.get(block) ?? 0;
-          seen.set(block, count + 1);
-          const anchor = count === 0 ? `^${block}` : `^${block}-${count}`;
+          let anchor = `^${block}`;
+          let count = 0;
+          while (used.has(anchor)) {
+            count += 1;
+            anchor = `^${block}-${count}`;
+          }
+          used.add(anchor);
           return `${match[1]} <a class="block-anchor" id="${anchor}"></a>`;
         })
         .join("\n");

@@ -50,9 +50,12 @@ describe("renderMarkdown", () => {
   });
 
   it("does not duplicate block ids", () => {
-    const html = renderMarkdown("A block ^same\n\nAnother ^same");
+    const html = renderMarkdown(
+      "A block ^same\n\nAnother ^same\n\nA third ^same-1",
+    );
     expect(html).toContain('id="^same"');
     expect(html).toContain('id="^same-1"');
+    expect(html).toContain('id="^same-1-1"');
     expect((html.match(/id="\^same"/g) ?? []).length).toBe(1);
   });
 
