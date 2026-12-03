@@ -8,6 +8,12 @@ import type {
 } from "../../api/endpoints/curation";
 import { pushToast } from "../../store";
 
+function reasonOf(item: Proposal): string {
+  return item.evidence
+    .filter((value) => !value.endsWith(".md"))
+    .join(", ");
+}
+
 export function ProposalsPanel() {
   const items = useSignal<Proposal[] | null>(null);
   const checks = useSignal<Contradiction[] | null>(null);
@@ -127,6 +133,7 @@ export function ProposalsPanel() {
               <strong>{item.kind}</strong>{" "}
               <span class="muted">
                 #{item.id} · {JSON.stringify(item.payload)}
+                {reasonOf(item) ? ` · ${reasonOf(item)}` : ""}
               </span>{" "}
               <button
                 class="chip"

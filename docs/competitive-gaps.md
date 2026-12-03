@@ -173,7 +173,8 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [ ] **K5 - Assisted linking and enrichment.** One slice, merging the old
   linking/enrichment duplicate. Depends: proposals, embeddings. `M`. Exit:
   20 proposals, precision >=0.7, daily cap, rejections remembered, cost budget,
-  no auto-apply.
+  no auto-apply. Similarity-based link proposals, the daily cap and rejection
+  memory are on `main`; precision evaluation and enrichment are open.
 
 Canvas is deliberately not in 0.x. If promoted, it needs the JSON Canvas
 format, a storage ADR, export, accessibility and a 2.0 slot.

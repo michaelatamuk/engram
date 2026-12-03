@@ -14,12 +14,29 @@ from ...core.errors import EngramError
 from ...parse import read_document
 from ...store import sqlite
 from ...store.sqlite import catalog as catalog_store
+from ...store.sqlite import meta as meta_store
 from ...store.sqlite import notes as note_store
 from ...store.sqlite import proposals as proposal_store
 from ..clock import now
 from ..content.notes.lifecycle import delete_note
 from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
+from ..retrieval.related import related
+
+LINK_SCORE = 0.40
+LINK_PER_NOTE = 3
+LINK_SCAN = 200
+LINK_DAILY_CAP = 20
+
+
+def _link_budget(conn, day: str) -> int:
+    used = int(meta_store.meta_get(conn, f"proposals.link.{day}") or 0)
+    return max(LINK_DAILY_CAP - used, 0)
+
+
+def _record_links(conn, day: str, added: int, before: int) -> None:
+    if added:
+        meta_store.meta_set(conn, f"proposals.link.{day}", str(before + added))
 
 
 def _signature(kind: str, payload: dict) -> str:
@@ -52,9 +69,27 @@ def _already_linked(conn, left: str, right: str) -> bool:
 
 
 def propose(conn, cfg: Settings) -> dict[str, int]:
-    """Generate deterministic proposals: near-duplicate notes and missing links."""
+    """Generate deterministic proposals: near-duplicates and missing links.
+
+    Link proposals come from shared entities and from vector similarity. The
+    pair signature ignores the source, so a rejected pair is not proposed again
+    by the other generator. At most ``LINK_DAILY_CAP`` new links are added per
+    day; merges are not capped.
+    """
     merges = 0
     links = 0
+    day = now()[:10]
+    budget = _link_budget(conn, day)
+    before = LINK_DAILY_CAP - budget
+
+    def add_link(source: str, target: str, evidence: list[str]) -> bool:
+        nonlocal links
+        if links >= budget:
+            return False
+        if _add(conn, "link", {"src": source, "dst": target}, evidence):
+            links += 1
+            return True
+        return False
 
     files: list[tuple[str, int]] = []
     for row in catalog_store.all_files(conn):
@@ -87,14 +122,27 @@ def propose(conn, cfg: Settings) -> dict[str, int]:
         source, target = row["a"], row["b"]
         if _already_linked(conn, source, target):
             continue
-        if _add(
-            conn,
-            "link",
-            {"src": source, "dst": target, "entity": row["entity"]},
-            [source, target],
-        ):
-            links += 1
+        add_link(source, target, [source, target, row["entity"]])
 
+    seen: set[tuple[str, str]] = set()
+    for source in [path for path, _ in files[:LINK_SCAN]]:
+        if links >= budget:
+            break
+        for candidate in related(conn, cfg, source, k=LINK_PER_NOTE):
+            target = candidate["path"]
+            if target == source:
+                continue
+            pair = (source, target) if source < target else (target, source)
+            if pair in seen:
+                continue
+            seen.add(pair)
+            if candidate["score"] < LINK_SCORE:
+                continue
+            if _already_linked(conn, source, target):
+                continue
+            add_link(source, target, [source, target, candidate["reason"]])
+
+    _record_links(conn, day, links, before)
     conn.commit()
     return {"merges": merges, "links": links}
 

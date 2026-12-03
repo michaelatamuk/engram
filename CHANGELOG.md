@@ -51,6 +51,9 @@ settings keys and canonical routes are unchanged; see
 - Wikilinks render as clickable note links. `[[note#Heading]]` and
   `[[note#^block]]` scroll to heading ids and `^block-id` anchors; `![[note]]`
   embeds the target note; fenced and inline code are left alone.
+- Proposal generation also suggests links between similar notes from vector
+  similarity, not only shared entities. Link proposals are capped at 20 per
+  day, and a rejected pair is remembered across both generators.
 - Ask, save-answer and feedback now send the CSRF header. Streaming answers no
   longer fail with 403; a missing model returns the normal model error.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`

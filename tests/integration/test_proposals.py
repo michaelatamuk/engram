@@ -1,10 +1,12 @@
 import tempfile
 import unittest
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 from engram import api, config
 from engram.store import sqlite
+from engram.store.sqlite import meta as meta_store
 
 
 class ProposalTest(unittest.TestCase):
@@ -49,6 +51,33 @@ class ProposalTest(unittest.TestCase):
 
         kinds = {row["kind"] for row in api.proposals(self.conn)}
         self.assertEqual(kinds, {"merge", "link"})
+
+    def test_propose_links_similar_notes_without_shared_entities(self):
+        (self.cfg.vault / "gamma.md").write_text(
+            "# Gamma\n\nThe nightly index rebuild keeps search fast and cheap.",
+            encoding="utf-8",
+        )
+        (self.cfg.vault / "delta.md").write_text(
+            "# Delta\n\nA nightly index rebuild keeps retrieval fast and predictable.",
+            encoding="utf-8",
+        )
+        api.ingest(self.conn, self.cfg)
+        api.propose(self.conn, self.cfg)
+
+        pairs = {
+            frozenset((row["payload"]["src"], row["payload"]["dst"]))
+            for row in api.proposals(self.conn)
+            if row["kind"] == "link"
+        }
+        self.assertIn(frozenset(("gamma.md", "delta.md")), pairs)
+
+    def test_link_proposals_stop_at_the_daily_cap(self):
+        day = datetime.now(UTC).date().isoformat()
+        meta_store.meta_set(self.conn, f"proposals.link.{day}", "20")
+
+        result = api.propose(self.conn, self.cfg)
+
+        self.assertEqual(result["links"], 0)
 
     def test_proposing_twice_adds_nothing(self):
         api.propose(self.conn, self.cfg)
