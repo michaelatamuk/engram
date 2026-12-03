@@ -50,7 +50,7 @@ export function DigestView() {
     return (
       <div class="onboarding">
         <span class="mark" aria-hidden="true" />
-        <h1>Your second brain is empty</h1>
+        <h1>Your knowledge base is empty</h1>
         <p class="muted">
           Capture a thought, drop a markdown file anywhere on this page, or give
           engram a link to read. Everything lands in the inbox and is indexed

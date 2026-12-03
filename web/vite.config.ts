@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: "engram",
         short_name: "engram",
-        description: "A personal second brain: markdown in, cited answers out.",
+        description: "A private knowledge base: markdown in, cited answers out.",
         theme_color: "#F7F5EF",
         background_color: "#F7F5EF",
         display: "standalone",
