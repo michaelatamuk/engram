@@ -260,7 +260,7 @@ indexed notes without touching the terminal.
       `--once` for tests.
 - [x] **S3.6** Watcher also runs inside `engram serve` (single process), with
       one ingest lock shared with manual reindex.
-- [ ] **S3.7** Telegram adapter: long polling over `urllib`, text and links.
+- [x] **S3.7** Telegram adapter: long polling over `urllib`, text and links.
       Transport abstraction with a fake; live check `[key]`.
 - [x] **S3.8** `engram triage`: list `inbox/` items not yet moved or tagged.
 - [ ] **S3.9** Meeting and audio import: upload a recording (m4a/mp3/wav,

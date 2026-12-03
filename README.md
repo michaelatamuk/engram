@@ -45,6 +45,7 @@ engram triage                           # inbox notes without tags
 engram watch                            # re-index when the vault changes
 engram import ~/export                  # a folder of markdown
 engram import ~/Evernote.enex           # an Evernote export
+ENGRAM_TELEGRAM_TOKEN=... engram telegram  # capture from a chat
 ```
 
 Captures land in `inbox/` with front matter and are deduplicated by content

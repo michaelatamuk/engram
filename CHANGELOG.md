@@ -51,6 +51,9 @@
 - `engram import` copies a markdown tree or an Evernote `.enex` export into
   the vault. Captures commit before an optional index run, so a deferred
   index no longer loses the dedupe record.
+- `engram telegram` captures messages over long polling: plain text is saved
+  as a note, a bare URL is fetched and saved with its title. The transport is
+  a protocol, so the handler is tested without a network.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

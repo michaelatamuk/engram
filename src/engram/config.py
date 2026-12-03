@@ -31,6 +31,7 @@ class Settings:
 
     token: str
 
+    telegram_token: str
     watch: bool
     watch_interval: float
 
@@ -105,6 +106,7 @@ def load(home: Path | None = None) -> Settings:
         aliases=_path("ENGRAM_ALIASES", base / "config" / "aliases.toml"),
         rewrite=_str("ENGRAM_REWRITE", "rules"),
         token=_str("ENGRAM_TOKEN", ""),
+        telegram_token=_str("ENGRAM_TELEGRAM_TOKEN", ""),
         watch=_flag("ENGRAM_WATCH"),
         watch_interval=float(os.getenv("ENGRAM_WATCH_INTERVAL") or 2.0),
         rerank=rerank_on,

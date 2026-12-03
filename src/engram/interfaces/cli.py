@@ -157,6 +157,16 @@ def _cmd_import(args) -> int:
     return 0
 
 
+def _cmd_telegram(args) -> int:
+    from .telegram import run as run_bot
+
+    cfg = config.load()
+    token = args.token or cfg.telegram_token
+    if not token:
+        raise EngramError("set ENGRAM_TELEGRAM_TOKEN or pass --token")
+    return run_bot(cfg, token, once=args.once)
+
+
 def _cmd_stats(_args) -> int:
     cfg = config.load()
     conn = _connect(cfg)
@@ -349,6 +359,11 @@ def build_parser() -> argparse.ArgumentParser:
     importer.add_argument("path")
     importer.add_argument("--to", default=None, help="target folder inside the vault")
     importer.set_defaults(func=_cmd_import)
+
+    bot = sub.add_parser("telegram", help="capture messages from a Telegram bot")
+    bot.add_argument("--token", default=None, help="defaults to ENGRAM_TELEGRAM_TOKEN")
+    bot.add_argument("--once", action="store_true", help="poll once and exit")
+    bot.set_defaults(func=_cmd_telegram)
 
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")
