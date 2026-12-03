@@ -1,37 +1,92 @@
-import { useEffect, useState } from "preact/hooks";
+import { useSignal } from "@preact/signals";
+import { useEffect } from "preact/hooks";
 
-import { formatStats } from "./lib/format";
+import { api } from "./api/client";
+import type { Stats } from "./api/types";
+import { Toasts } from "./components/toasts";
+import type { Route } from "./router";
+import { navigate, route, startRouter, theme, toggleTheme } from "./store";
+import { DigestView } from "./views/digest";
+import { NoteView } from "./views/note";
+import { SearchView } from "./views/search";
+import { SettingsView } from "./views/settings";
 
-type Stats = {
-  files: number;
-  chunks: number;
-  embedder: string;
-  vault: string;
-};
+const LINKS: { label: string; target: Route }[] = [
+  { label: "Search", target: { name: "search", q: "" } },
+  { label: "Digest", target: { name: "digest" } },
+  { label: "Settings", target: { name: "settings" } },
+];
 
-export function App() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [error, setError] = useState<string | null>(null);
+function StatusBar() {
+  const stats = useSignal<Stats | null>(null);
 
   useEffect(() => {
-    fetch("/api/stats")
-      .then((response) =>
-        response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`)),
-      )
-      .then((data: Stats) => setStats(data))
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)));
+    api
+      .stats()
+      .then((data) => {
+        stats.value = data;
+      })
+      .catch(() => undefined);
   }, []);
 
   return (
-    <main class="shell">
-      <header class="shell__head">
-        <span class="wordmark">engram</span>
-        <span class="status">{stats ? formatStats(stats.files, stats.chunks) : error ?? "loading…"}</span>
+    <footer class="statusbar">
+      <span>
+        {stats.value
+          ? `${stats.value.files} files · ${stats.value.chunks} passages`
+          : "index unavailable"}
+      </span>
+      {stats.value ? <span>{stats.value.embedder}</span> : null}
+    </footer>
+  );
+}
+
+export function App() {
+  useEffect(() => startRouter(), []);
+  const current = route.value;
+
+  return (
+    <div class="app">
+      <a class="skip" href="#main">
+        Skip to content
+      </a>
+
+      <aside class="side" aria-label="Primary">
+        {LINKS.map((link) => (
+          <a
+            key={link.label}
+            class="nav"
+            href="#"
+            aria-current={current.name === link.target.name ? "page" : undefined}
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(link.target);
+            }}
+          >
+            <span class="dot" aria-hidden="true" />
+            {link.label}
+          </a>
+        ))}
+        <button class="nav" type="button" onClick={toggleTheme}>
+          <span class="dot" aria-hidden="true" />
+          {theme.value === "dark" ? "Light" : "Dark"} theme
+        </button>
+      </aside>
+
+      <header class="top">
+        <span class="brand">engram</span>
+        <span class="muted">{current.name}</span>
       </header>
-      <p class="hint">
-        The client shell is wired to the API. Search, reader and editor arrive in S8 and S9.
-      </p>
-      {stats ? <p class="meta">{stats.vault}</p> : null}
-    </main>
+
+      <main id="main" class={current.name === "search" ? undefined : "single"}>
+        {current.name === "search" ? <SearchView query={current.q} /> : null}
+        {current.name === "note" ? <NoteView path={current.path} /> : null}
+        {current.name === "digest" ? <DigestView /> : null}
+        {current.name === "settings" ? <SettingsView /> : null}
+      </main>
+
+      <StatusBar />
+      <Toasts />
+    </div>
   );
 }

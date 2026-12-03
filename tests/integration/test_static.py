@@ -64,6 +64,16 @@ class StaticServingTest(unittest.TestCase):
         status, _, _ = self._get("/../outside.txt")
         self.assertEqual(status, 404)
 
+    def test_spa_routes_fall_back_to_the_index(self):
+        status, headers, body = self._get("/settings")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers["Content-Type"])
+        self.assertIn(b"engram", body)
+
+    def test_api_paths_do_not_fall_back(self):
+        status, _, _ = self._get("/api/unknown")
+        self.assertEqual(status, 404)
+
 
 if __name__ == "__main__":
     unittest.main()

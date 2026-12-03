@@ -43,6 +43,21 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         with closing(_conn(cfg)) as conn:
             return 200, {"items": api.related(conn, cfg, rel)}
 
+    if path == "/api/note":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        try:
+            target = api.resolve_note(cfg, rel)
+        except RuntimeError as exc:
+            return 400, {"error": str(exc)}
+        if not target.is_file():
+            return 404, {"error": "not found"}
+        return 200, {
+            "path": rel,
+            "text": target.read_text(encoding="utf-8", errors="replace")[:200_000],
+        }
+
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
         found = api.job(job_id)

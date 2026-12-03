@@ -372,21 +372,21 @@ decorative glassmorphism.
 
 - [x] **S7.0** Static design prototype (`docs/prototype/`): search, note,
       capture, digest at 1280 px and 390 px. Accepted before S7.1.
-- [ ] **S7.1** `web/src/` scaffold: `main.tsx`, `router.ts`, `store.ts`,
+- [x] **S7.1** `web/src/` scaffold: `main.tsx`, `router.ts`, `store.ts`,
       `api/client.ts`, `views/*.tsx`, `components/*.tsx`, `styles/*.css`;
       routes are Preact components. (Package scaffold itself is S0.17.)
-- [ ] **S7.2** Design tokens: colour, spacing, type, radius, shadow, motion —
+- [x] **S7.2** Design tokens: colour, spacing, type, radius, shadow, motion —
       one file, documented in `docs/gui.md`.
-- [ ] **S7.3** Contrast-safe palette: amber `#E0A33E` is a fill/icon colour
+- [x] **S7.3** Contrast-safe palette: amber `#E0A33E` is a fill/icon colour
       only; add `--accent-text` (darker) for text on paper. Token contrast
       test computes ratios for every pair.
-- [ ] **S7.4** Dark mode via `prefers-color-scheme` plus a persisted toggle;
+- [x] **S7.4** Dark mode via `prefers-color-scheme` plus a persisted toggle;
       both themes pass 4.5:1.
-- [ ] **S7.5** App shell: header (search), sidebar (routes, collections),
+- [x] **S7.5** App shell: header (search), sidebar (routes, collections),
       main, status bar (index, model, latency).
-- [ ] **S7.6** Router with shareable URLs: `/search?q=`, `/note?path=`,
+- [x] **S7.6** Router with shareable URLs: `/search?q=`, `/note?path=`,
       `/digest`, `/graph`, `/settings` (history API, not hash).
-- [ ] **S7.7** Store with `@preact/signals`: derived signals for results,
+- [x] **S7.7** Store with `@preact/signals`: derived signals for results,
       streaming text and graph selection; unit-tested with Vitest.
 - [ ] **S7.8** Command palette (Ctrl/Cmd+K): fuzzy match, search, jump to
       note, reindex, toggle theme, open settings.
@@ -394,15 +394,15 @@ decorative glassmorphism.
       close, `g d` digest, `?` help overlay.
 - [ ] **S7.10** Accessibility: skip link, focus trap, visible rings, ARIA,
       `prefers-reduced-motion`.
-- [ ] **S7.11** States for every view: empty, skeleton, error with retry,
+- [x] **S7.11** States for every view: empty, skeleton, error with retry,
       "not permitted".
-- [ ] **S7.12** Toasts for background operations, with undo where cheap.
-- [ ] **S7.13** Job model: `POST /api/jobs/reindex`, `GET /api/jobs/{id}`;
+- [x] **S7.12** Toasts for background operations, with undo where cheap.
+- [x] **S7.13** Job model: `POST /api/jobs/reindex`, `GET /api/jobs/{id}`;
       used by palette and settings; single-writer lock.
 - [ ] **S7.14** Performance: Vite build report captured in CI with a gzip
       budget (JS ≤ 150 KB gzip, CSS ≤ 20 KB); recorded manual Lighthouse and
       axe runs stored in `docs/gui.md`.
-- [ ] **S7.15** Vitest suites for router parsing, fuzzy match, query parser
+- [x] **S7.15** Vitest suites for router parsing, fuzzy match, query parser
       and formatters.
 - [ ] **S7.16** API type contract: `web/src/api/types.ts` mirrors the Python
       routes; a Python test asserts the field names of every `/api/*`

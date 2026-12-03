@@ -88,6 +88,10 @@
   (`POST /api/jobs/reindex`, `GET /api/jobs/{id}`) that runs in a background
   thread and reports counters. `docs/prototype/index.html` is the interface
   prototype: desktop and mobile, with the token palette.
+- Web client: Preact shell with a history router, a signals store, design
+  tokens, dark mode, four views (digest, search, note, settings), loading,
+  empty and error states, toasts, and a reindex button that polls the job.
+  The server serves `dist` with an SPA fallback when `ENGRAM_WEB=dist`.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

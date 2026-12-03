@@ -114,6 +114,15 @@ class Handler(BaseHTTPRequestHandler):
         if self._static(route.path.lstrip("/")):
             return
 
+        # Single-page routes: anything without a file extension is the app.
+        last = route.path.rsplit("/", 1)[-1]
+        if (
+            not route.path.startswith("/api/")
+            and "." not in last
+            and self._static("index.html")
+        ):
+            return
+
         status, payload = routes.get(self._srv.cfg, route.path, route.query)
         return self._json(payload, status)
 
