@@ -43,6 +43,8 @@ settings keys and canonical routes are unchanged; see
 - Vault health is visible in Settings: duplicates, missing/broken links,
   orphans and stale notes, with counts and links. New route: `GET /api/hygiene`.
   The report is read-only; accept/reject stays in Proposals.
+- Notes have saved table views: filter, sort, selected columns and CSV export
+  persist in the browser, so a view survives a reload.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

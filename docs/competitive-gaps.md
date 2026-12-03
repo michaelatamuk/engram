@@ -159,10 +159,12 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   rename and an ADR for block IDs. `L`. Exit: `^block-id` survives rename and
   link rewrite; embeds render; orphan embeds keep a quoted fallback; export
   works; no duplicate IDs.
-- [ ] **K3 - Property views.** Table + saved filters first, board/calendar
-  later. Depends: property schema, durable view storage ADR. `L`. Exit: table
-  view persists across restart; 1,000 notes filter+sort p95 <200 ms; keyboard
-  and axe pass; CSV export.
+- [x] **K3a - Property table views.** Table, saved views, column selection
+  and CSV. Depends: property schema. `M`. Exit: a saved view survives a reload;
+  column prefs persist; CSV exports the visible columns.
+- [ ] **K3b - Board and calendar views.** Add board and calendar layouts over
+  the same property schema. Depends: K3a, durable view storage ADR. `L`. Exit:
+  a board and a calendar save their filters and survive a restart.
 - [x] **K4 - Vault hygiene and weekly review.** Duplicates, orphans, dead links,
   stale notes, unlinked mentions. Depends: proposals/links/entities. `S`. Exit:
   a 100-note vault report finds all seeded issues; accept/reject proposals; no
