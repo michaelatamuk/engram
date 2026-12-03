@@ -22,6 +22,9 @@ endpoint before you rely on them. A first run creates `vault/` (or uses
 - Telegram: set a bot token in Settings → Privacy, then `engram telegram`.
 
 Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
+**Settings → Import and restore** takes Evernote `.enex`, Readwise CSV/JSON,
+Roam JSON and a markdown tree; `engram import PATH` does the same from a
+terminal.
 
 ## Search and ask
 
@@ -51,6 +54,17 @@ typed properties, highlights, revisions, rename, delete-to-trash and "Open in
 Obsidian" when the vault is an Obsidian vault. The editor saves with a version
 check: if the file changed underneath you, engram shows **Keep mine** /
 **Keep theirs** rather than overwriting.
+
+Wikilinks are live: `[[note]]`, `[[note#Heading]]`, `[[note#^block]]` and
+`![[note]]` navigate or embed the target; a paragraph ending in `^block-id`
+gets a stable anchor. Notes also have table, board and calendar layouts over
+typed properties, saved views that survive a reload, and a daily note from a
+template.
+
+`engram propose` (or **Generate proposals** in Settings) suggests merges,
+entity links and links between similar notes. Accepting a link appends a
+wikilink; nothing is applied automatically. Link proposals are capped at 20 per
+day, and a rejected pair is remembered.
 
 ## Settings
 
