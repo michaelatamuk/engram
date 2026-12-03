@@ -14,7 +14,7 @@
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
   <img alt="311 Python tests" src="https://img.shields.io/badge/tests-311%20Python%20%2B%2019%20Vitest-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
-  <img alt="Private" src="https://img.shields.io/badge/license-private-6e7781">
+  <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
 
 <p align="center">
@@ -285,4 +285,4 @@ Vite, Preact and a lot of markdown.
 
 ## License
 
-Private project, all rights reserved. No public license has been chosen yet.
+MIT. See [`LICENSE`](LICENSE).
