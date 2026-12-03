@@ -3,6 +3,9 @@
 The plan to take engram from "works on my machine" to a second brain that is
 actually used every day — backend and GUI.
 
+> The 0.2 roadmap below is closed. The next horizon lives in
+> [`competitive-gaps.md`](competitive-gaps.md).
+
 - **Status:** approved for build
 - **Slices:** 15
 - **Frontend:** TypeScript + Vite + Preact + signals (ADR-0005)

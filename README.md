@@ -264,6 +264,7 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 | [Release](docs/release.md) | wheel/image flow and the cosign keyless steps |
 | [ADRs](docs/decisions/) | the decisions behind the shape |
 | [Roadmap](docs/roadmap.md) | 15 slices, 204 checkboxes — all closed |
+| [Competitive gaps](docs/competitive-gaps.md) | competitor audit and the 0.3–1.0 plan |
 
 ## Develop
 
