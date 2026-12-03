@@ -1,0 +1,70 @@
+"""How meaning is compared settings."""
+
+from __future__ import annotations
+
+from ..types import Setting
+
+MEANING_SETTINGS: tuple[Setting, ...] = (
+    Setting(
+        key="meaning.backend",
+        field="embed_backend",
+        label="How meaning is compared",
+        help="A local engine, a service, or exact words only.",
+        group="How meaning is compared",
+        level="advanced",
+        kind="choice",
+        choices=("api", "local", "hash"),
+        default="api",
+        env="ENGRAM_EMBED",
+        impact="Changing this re-analyses {passages} passages.",
+    ),
+    Setting(
+        key="meaning.model",
+        field="embed_model",
+        label="Meaning model",
+        help="The model that turns text into comparable numbers.",
+        group="How meaning is compared",
+        level="advanced",
+        kind="text",
+        default="bge-m3",
+        env="ENGRAM_EMBED_MODEL",
+        impact="Changing this re-analyses {passages} passages.",
+    ),
+    Setting(
+        key="meaning.dimensions",
+        field="embed_dim",
+        label="Meaning detail",
+        help="Larger keeps finer distinctions and uses more memory.",
+        group="How meaning is compared",
+        level="advanced",
+        kind="int",
+        default=1024,
+        minimum=32,
+        maximum=8192,
+        env="ENGRAM_EMBED_DIM",
+        impact="Changing this re-analyses {passages} passages.",
+    ),
+    Setting(
+        key="meaning.endpoint",
+        field="embed_base_url",
+        label="Meaning service address",
+        help="Where the meaning model runs.",
+        group="How meaning is compared",
+        level="advanced",
+        kind="text",
+        default="http://localhost:11434/v1",
+        env="ENGRAM_EMBED_BASE_URL",
+    ),
+    Setting(
+        key="meaning.api_key",
+        field="embed_api_key",
+        label="Meaning service key",
+        help="Only needed when the service asks for one.",
+        group="How meaning is compared",
+        level="advanced",
+        kind="secret",
+        default="ollama",
+        env="ENGRAM_EMBED_API_KEY",
+        secret=True,
+    ),
+)

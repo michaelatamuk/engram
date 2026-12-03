@@ -1,0 +1,71 @@
+"""Server settings."""
+
+from __future__ import annotations
+
+from ..types import Setting
+
+SERVER_SETTINGS: tuple[Setting, ...] = (
+    Setting(
+        key="server.password",
+        field="token",
+        label="Password for the web app",
+        help="Ask for this password before showing notes.",
+        group="Server",
+        kind="secret",
+        default="",
+        env="ENGRAM_TOKEN",
+        secret=True,
+        restart=True,
+        impact="Takes effect after a restart.",
+    ),
+    Setting(
+        key="server.allowed_hosts",
+        field="allowed_hosts",
+        label="Allowed web addresses",
+        help="Comma-separated hostnames; empty allows localhost only.",
+        group="Server",
+        level="advanced",
+        kind="text",
+        default="",
+        env="ENGRAM_ALLOWED_HOSTS",
+    ),
+    Setting(
+        key="server.trust_proxy",
+        field="trust_proxy",
+        label="Trust a reverse proxy",
+        help="Read the visitor address from the proxy header.",
+        group="Server",
+        level="advanced",
+        kind="bool",
+        default=False,
+        env="ENGRAM_TRUST_PROXY",
+    ),
+    Setting(
+        key="server.rate_limit",
+        field="rate_limit",
+        label="Requests per minute",
+        help="A ceiling for model-spending calls from one address.",
+        group="Server",
+        level="advanced",
+        kind="int",
+        default=60,
+        minimum=1,
+        maximum=10000,
+        env="ENGRAM_RATE_LIMIT",
+    ),
+    Setting(
+        key="server.watch_interval",
+        field="watch_interval",
+        label="Check for edits every",
+        help="Seconds between checks when auto-index is on.",
+        group="Server",
+        level="advanced",
+        kind="float",
+        default=2.0,
+        minimum=0.5,
+        maximum=300.0,
+        env="ENGRAM_WATCH_INTERVAL",
+        unit="seconds",
+        restart=True,
+    ),
+)

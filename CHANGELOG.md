@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `settings_registry.py` is now the `settings_registry/` package. `types.py`
+  owns `Setting`/`SettingError`; `registry.py` aggregates the group tuples and
+  keeps every lookup and file/environment helper (`SETTINGS`, `BY_KEY`,
+  `SECRET_KEYS`, `RESTART_FIELDS`, `resolve`, `dump`, `parse_document`,
+  `write`, `remove`, `backup`, `settings_file`, `describe`); `groups/` holds
+  one module per Settings UI group, including `meaning.py` for "How meaning is
+  compared". The package `__init__` re-exports the old public names, and the
+  group order is unchanged, so no setting key, default, label, help text,
+  choice, env name or UI order changes. `settings_registry/README.md` records
+  the map and `docs/architecture.md` the rule.
 - `engram.api` is now a thin facade. The last use cases moved out of `api.py`
   into focused `application/` modules: `answers`, `status`, `entities`,
   `captures`, `links`, `proposals`, `contradictions`, `related`, `research`,

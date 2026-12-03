@@ -33,6 +33,18 @@ and be re-exported from `api` only while old imports need it. The goal is that
 `interfaces` may import every lower layer, and `parse`, `config`, `log` and
 `settings_registry` are cross-cutting helpers that lower layers may use.
 
+`settings_registry/` is a package split by the surface each setting belongs to:
+`types.py` holds `Setting` and `SettingError`; `registry.py` aggregates the
+group tuples, owns the lookups (`BY_KEY`, `SECRET_KEYS`, `RESTART_FIELDS`) and
+all file/environment behavior (`resolve`, `dump`, `parse_document`, `write`,
+`remove`, `backup`, `describe`); `groups/` keeps one module per Settings UI
+group plus `meaning.py` for "How meaning is compared". `registry.py`
+concatenates the groups in `GROUPS` order, so the Settings page keeps its
+stable order. The package `__init__.py` re-exports every public name of the old
+flat module, so `from engram import settings_registry as settings` and
+`from engram.settings_registry import SETTINGS` are unchanged. The map and the
+rule for adding a group live in `settings_registry/README.md`.
+
 `interfaces/` is split by surface, not by layer. `cli/` keeps `app.py` (the
 entry point and connection factory), `parser.py` (all argparse wiring) and
 `commands/` (index, notes, reading, settings, integrations). The
