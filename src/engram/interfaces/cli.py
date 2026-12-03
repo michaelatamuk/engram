@@ -84,6 +84,50 @@ def _cmd_ask(args) -> int:
     return 0
 
 
+def _cmd_add(args) -> int:
+    from ..parse import url as url_reader
+
+    cfg = config.load()
+    tags = tuple(tag.strip().lower() for tag in (args.tag or []) if tag.strip())
+
+    if args.url:
+        title, text = url_reader.fetch(args.url)
+        source = args.url
+    elif args.file:
+        path = Path(args.file)
+        title = None
+        text = path.read_text(encoding="utf-8", errors="replace")
+        source = f"file:{path.name}"
+    elif args.text is not None:
+        title, text, source = None, args.text, "text"
+    else:
+        title, text, source = None, sys.stdin.read(), "stdin"
+
+    if args.title:
+        title = args.title
+
+    result = api.add_capture(
+        cfg, text, source=source, tags=tags, title=title, index=not args.no_index
+    )
+    prefix = "already captured: " if result["duplicate"] else "captured: "
+    print(prefix + result["path"])
+    return 0
+
+
+def _cmd_triage(_args) -> int:
+    cfg = config.load()
+    pending = api.triage(cfg)
+    if not pending:
+        print("inbox is clear")
+        return 0
+    for item in pending:
+        created = item["created"][:10] or "—"
+        print(f"{created:<10}  {item['path']}")
+        print(f"            {item['title']}")
+    print(f"\n{len(pending)} waiting for a tag")
+    return 0
+
+
 def _cmd_stats(_args) -> int:
     cfg = config.load()
     conn = _connect(cfg)
@@ -248,6 +292,22 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("stats", help="show index stats").set_defaults(func=_cmd_stats)
     sub.add_parser("doctor", help="check the environment").set_defaults(func=_cmd_doctor)
     sub.add_parser("reset", help="wipe the index").set_defaults(func=_cmd_reset)
+
+    add = sub.add_parser("add", help="capture text, a file or a URL")
+    add.add_argument("text", nargs="?", help="text to capture (default: stdin)")
+    add.add_argument("--file", help="read the capture from a file")
+    add.add_argument("--url", help="fetch a page and capture its text")
+    add.add_argument("--title", help="override the generated title")
+    add.add_argument("--tag", action="append", default=[], help="repeatable")
+    add.add_argument(
+        "--no-index", action="store_true", dest="no_index",
+        help="write the note but do not index it yet",
+    )
+    add.set_defaults(func=_cmd_add)
+
+    sub.add_parser("triage", help="list untagged inbox notes").set_defaults(
+        func=_cmd_triage
+    )
 
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")

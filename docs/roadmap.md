@@ -249,11 +249,11 @@ renaming a note leaves the index consistent after one `engram ingest`.
 **Exit criterion:** a pasted URL, a dropped file and a phone share produce
 indexed notes without touching the terminal.
 
-- [ ] **S3.1** `engram add`: stdin, file or `--url`; writes to `inbox/` with
+- [x] **S3.1** `engram add`: stdin, file or `--url`; writes to `inbox/` with
       frontmatter (`created`, `source`, `tags`).
-- [ ] **S3.2** URL fetch with SSRF guards: http/https only, block private,
+- [x] **S3.2** URL fetch with SSRF guards: http/https only, block private,
       loopback and link-local hosts, 2 MB and 10 s caps, redirect limit.
-- [ ] **S3.3** Content-hash dedupe: identical content is never written twice.
+- [x] **S3.3** Content-hash dedupe: identical content is never written twice.
 - [ ] **S3.4** Folder importer: Obsidian/Notion/Evernote exports, preserving
       relative paths, tags and wikilinks.
 - [ ] **S3.5** `engram watch` for headless use, debounce, incremental ingest,
@@ -262,7 +262,7 @@ indexed notes without touching the terminal.
       one ingest lock shared with manual reindex.
 - [ ] **S3.7** Telegram adapter: long polling over `urllib`, text and links.
       Transport abstraction with a fake; live check `[key]`.
-- [ ] **S3.8** `engram triage`: list `inbox/` items not yet moved or tagged.
+- [x] **S3.8** `engram triage`: list `inbox/` items not yet moved or tagged.
 - [ ] **S3.9** Meeting and audio import: upload a recording (m4a/mp3/wav,
       ≤ 2 h), transcribe through the OpenAI-compatible endpoint, keep
       timestamps and speaker turns when the provider returns them, and write

@@ -40,6 +40,11 @@
 - `scripts/bench.py` measures build, embedding and search latency separately.
   Caching the vector matrix as one numpy array took search p95 from 215 ms to
   63 ms at 10k chunks.
+- `engram add` captures text, a file or a URL into `inbox/` with front matter,
+  deduplicates by content hash and indexes immediately (`--no-index` to skip).
+- URL capture refuses non-http schemes and private, loopback, link-local or
+  metadata addresses, on every redirect hop.
+- `engram triage` lists inbox notes that have no tags yet.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 
