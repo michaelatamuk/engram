@@ -16,7 +16,9 @@ from engram.store.sqlite import meta as meta_store
 
 class ConcurrentWriteTest(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        # A background reindex can keep the SQLite handle briefly on Windows;
+        # a leaked temp folder is better than a false CI failure.
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.db = Path(self._tmp.name) / "index.db"
         sqlite.connect(self.db).close()
 
@@ -108,7 +110,7 @@ class ConcurrentWriteTest(unittest.TestCase):
 
 class DurableApiStateTest(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         root = Path(self._tmp.name)
         self.vault = root / "vault"
         self.vault.mkdir()
