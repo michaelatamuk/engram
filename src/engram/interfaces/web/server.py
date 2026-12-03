@@ -23,7 +23,6 @@ from ...settings_registry import RESTART_FIELDS, settings_file
 from ...store import sqlite
 from . import auth, routes
 
-STATIC_DIR = Path(__file__).with_name("static")
 DIST_DIR = Path(__file__).with_name("dist")
 
 # Answer streams are cheap to start and expensive to hold; cap them.
@@ -58,10 +57,8 @@ CSP = (
 
 
 def _default_root() -> Path:
-    """The built client when present; the classic page otherwise."""
-    if (DIST_DIR / "index.html").is_file():
-        return DIST_DIR
-    return STATIC_DIR
+    """The built client; a missing build is handled with instructions."""
+    return DIST_DIR
 
 
 MISSING_UI = """<!doctype html>

@@ -5,6 +5,10 @@ import { applyTheme } from "./store";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/app.css";
+import "./styles/capture.css";
+import "./styles/settings.css";
+import "./styles/mobile.css";
+import "./styles/reading.css";
 
 applyTheme();
 

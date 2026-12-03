@@ -6,7 +6,6 @@ __pycache__/
 *.py[cod]
 .venv/
 .git/
-assets/
 *.egg-info/
 web/node_modules/
 src/engram/interfaces/web/dist/

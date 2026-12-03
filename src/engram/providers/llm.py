@@ -120,10 +120,13 @@ def _urllib_chat(cfg: Settings, system: str, user: str) -> str:
 
 def transcribe(audio: bytes, filename: str, cfg: Settings) -> str:
     """Speech to text through an OpenAI-compatible /audio/transcriptions."""
+    started = time.perf_counter()
     try:
         from openai import OpenAI
     except ImportError:
-        return _urllib_transcribe(audio, filename, cfg)
+        text = _urllib_transcribe(audio, filename, cfg)
+        _record(cfg, "transcribe", cfg.stt_model, filename, started)
+        return text
 
     client = OpenAI(
         base_url=cfg.llm_base_url, api_key=cfg.llm_api_key, timeout=60, max_retries=0
@@ -139,10 +142,11 @@ def transcribe(audio: bytes, filename: str, cfg: Settings) -> str:
             f"(model {cfg.stt_model}): {exc}. Set ENGRAM_STT_MODEL or type the note."
         ) from exc
 
-    text = getattr(response, "text", None)
-    if text is None and isinstance(response, dict):
-        text = response.get("text")
-    return str(text or "").strip()
+    _record(cfg, "transcribe", cfg.stt_model, filename, started)
+    value: object = getattr(response, "text", None)
+    if value is None and isinstance(response, dict):
+        value = response.get("text")
+    return str(value or "").strip()
 
 
 def _urllib_transcribe(audio: bytes, filename: str, cfg: Settings) -> str:

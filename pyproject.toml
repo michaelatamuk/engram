@@ -15,7 +15,7 @@ dependencies = [
 parsers = ["pymupdf>=1.24", "trafilatura>=1.12"]
 local = ["sentence-transformers>=3.0"]
 mcp = ["mcp>=1.2"]
-dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11", "build>=1.2"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11", "build>=1.2", "coverage[toml]>=7.6"]
 
 [project.scripts]
 engram = "engram.interfaces.cli:main"
@@ -31,7 +31,7 @@ where = ["src"]
 engram = [
   "store/*.sql",
   "store/migrations/*",
-  "interfaces/web/static/*",
+  "py.typed",
   "interfaces/web/dist/*",
   "interfaces/web/dist/assets/*",
   "interfaces/web/dist/icons/*",
@@ -54,3 +54,13 @@ ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
+
+[tool.coverage.run]
+branch = true
+source = ["engram"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 60
+omit = ["*/interfaces/web/dist/*"]

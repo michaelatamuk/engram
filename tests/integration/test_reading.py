@@ -221,6 +221,16 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(item["page"], 1)
         self.assertEqual(item["rects"][0]["width"], 0.2)
 
+    def test_ambiguous_quote_is_orphaned(self):
+        text = "---\ntitle: Repeat\n---\nA repeated line.\n\nA repeated line.\n"
+        api.write_note(self.cfg, "repeat.md", text)
+        api.annotate(self.cfg, "repeat.md", "A repeated line.", "ambiguous")
+        api.write_note(self.cfg, "repeat.md", text)
+
+        item = api.list_annotations(self.conn, "repeat.md")[0]
+        self.assertTrue(item["orphaned"])
+        self.assertEqual(item["quote"], "A repeated line.")
+
     def test_deleted_source_keeps_an_orphaned_highlight(self):
         start = (self.cfg.vault / self.note).read_text(encoding="utf-8").find(
             "the key idea"

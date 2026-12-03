@@ -35,10 +35,25 @@ def _hash(texts: Sequence[str], dim: int) -> list[list[float]]:
 
 
 def _api(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
+    import time
+
     from openai import OpenAI
 
+    from .llm import _record
+
+    started = time.perf_counter()
     client = OpenAI(base_url=cfg.embed_base_url, api_key=cfg.embed_api_key)
     response = client.embeddings.create(model=cfg.embed_model, input=list(texts))
+    usage = getattr(response, "usage", None)
+    _record(
+        cfg,
+        "embedding",
+        cfg.embed_model,
+        "\n".join(texts),
+        started,
+        int(getattr(usage, "prompt_tokens", 0) or 0),
+        0,
+    )
     return [normalize(item.embedding) for item in response.data]
 
 
@@ -50,8 +65,14 @@ def _sentence_model(name: str):
 
 
 def _local(texts: Sequence[str], cfg: Settings) -> list[list[float]]:
+    import time
+
+    from .llm import _record
+
+    started = time.perf_counter()
     model = _sentence_model(cfg.embed_model)
     matrix = model.encode(list(texts), normalize_embeddings=True, batch_size=16)
+    _record(cfg, "embedding", cfg.embed_model, "\n".join(texts), started)
     return [row.tolist() for row in matrix]
 
 

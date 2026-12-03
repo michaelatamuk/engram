@@ -516,6 +516,11 @@ def upload(cfg: Settings, files: list[dict]) -> tuple[int, object]:
         try:
             if suffix in api.NOTE_SUFFIXES:
                 stored = api.upload_note(cfg, name, data)
+            elif suffix in api.AUDIO_SUFFIXES:
+                stored = {
+                    **api.import_audio_data(cfg, name, data),
+                    "kind": "audio",
+                }
             else:
                 stored = api.save_attachment(cfg, name, data)
             results.append({"name": name, **stored})

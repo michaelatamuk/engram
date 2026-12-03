@@ -25,3 +25,8 @@ src/engram/interfaces/web/dist/
 .dev-token
 tunnel.log
 tunnel.err
+
+# Quality
+.coverage
+coverage.xml
+htmlcov/

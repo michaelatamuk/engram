@@ -5,36 +5,37 @@
 | Layer | Package | Imports | Responsibility |
 |---|---|---|---|
 | core | `engram.core` | nothing from the project | chunking, ranking, prompt text |
-| store | `engram.store` | stdlib | SQLite, vectors, schema |
-| providers | `engram.providers` | `config` | embeddings, chat models |
-| api | `engram.api` | all of the above | the use cases |
+| store | `engram.store` | stdlib | SQLite, vectors, schema, migrations |
+| providers | `engram.providers` | `config`, `core.errors` | embeddings, chat, speech |
+| application | `engram.application` | core, store, providers, config | settings, backup, export, reading, reviews |
+| api | `engram.api` | application + all of the above | the remaining use cases and the facade |
 | interfaces | `engram.interfaces` | `api`, `config` | CLI, web, MCP |
 
-The rule is one-directional: `interfaces → api → {core, store, providers}`.
-`core` knows nothing about SQL, HTTP or models. That is what makes it
-testable without a database or a network.
+The rule is one-directional: `interfaces → api → application → {core, store,
+providers}`. `core` knows nothing about SQL, HTTP or models. That is what makes
+it testable without a database or a network.
 
-## Why `api.py` exists
-
-Someone has to wire the three I/O-free pieces together, and that wiring is
-not itself a domain rule. `api.py` is one module, not a layer: it holds
-`ingest`, `search`, `answer`, `stats`. Interfaces call it and nothing else,
-so every client shares exactly one implementation of each use case.
+`api.py` is a facade. New code should go into a focused `application/` module
+and be re-exported from `api` only while old imports need it. The goal is that
+`api.py` shrinks over time, not that it becomes the place for everything.
 
 ## Data flow
 
-```
+```text
 vault/*.md
-   │  parse            (parse/)
+   │ parse            (parse/)
    ▼
-text ── chunk ──► chunks ── embed ──► float32 vectors
-   │                                     │
-   └──── FTS5 ───────────────────────────┤
-                                         ▼
-query ── embed ──► cosine ─┐         SQLite index
-                           ├─ RRF ──► hits ──► answer
-query ── tokens ─► BM25 ───┘
+ text ──► chunk ──► chunks ──► embed ──► float32 vectors
+   │                                      │
+   └────► FTS5 ───────────────────────────┤
+                                          ▼
+ query ──► embed ──► cosine ──┐       SQLite index
+ query ──► tokens ──► BM25 ───┴─► RRF ──► hits ──► answer
 ```
+
+`write_note` indexes only the file it wrote. A full `ingest` still walks the
+whole vault: it reconciles deletions, renames and external edits. That split is
+what keeps a save cheap on a large vault.
 
 ## Where new code goes
 
@@ -43,13 +44,17 @@ query ── tokens ─► BM25 ───┘
 | new CLI command | `interfaces/cli.py` |
 | new file format | `parse/` + `parse/__init__.py` |
 | new model provider | `providers/` |
-| new table or query | `store/schema.sql`, `store/sqlite.py` |
-| ranking change | `core/search.py` |
-| prompt change | `core/answer.py` |
+| new table or query | `store/migrations/`, `store/sqlite.py` |
+| ranking or prompt change | `core/` |
+| reading, review, settings, backup | `application/` |
+| shared use case | `api.py` facade, then split when it grows |
 | UI change | `web/src/` (`views/`, `components/`, `styles/`) |
+| styles | one file per surface: `app.css`, `capture.css`, `settings.css`, `mobile.css`, `reading.css` |
 
 ## Deliberate omissions
 
-No `utils.py`, no repository/service ceremony, no API versioning, no
-dependency-injection framework. At this size they add folders, not
-boundaries.
+No `utils.py`, no generic repository ceremony, no API versioning, no
+dependency-injection framework. The application package exists where a real
+boundary appeared; it is not a folder for its own sake. SQLite remains a
+first-class store rather than an ORM abstraction, because the queries are the
+product.

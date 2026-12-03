@@ -6,16 +6,12 @@ Interfaces (CLI, web, MCP) call these functions and nothing else.
 from __future__ import annotations
 
 import hashlib
-import html as html_lib
 import json
 import re
-import sqlite3
-import tempfile
 import threading
 import urllib.error
 import urllib.request
 import uuid
-import zipfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,8 +19,6 @@ from typing import Any
 import yaml
 
 from . import aliases as alias_map
-from . import config
-from . import settings_registry as settings
 from .config import Settings
 from .core import answer as core_answer
 from .core import chunk as core_chunk
@@ -170,6 +164,109 @@ def ingest(
         return _ingest(conn, cfg, full, reconcile)
 
 
+def _index_path(
+    conn,
+    cfg: Settings,
+    path: Path,
+    vault: Path,
+    counters: dict[str, int],
+    created_by_sha: dict[str, str],
+    full: bool = False,
+) -> str | None:
+    """Index one file. The full reconcile remains a separate pass."""
+    if not path.is_file() or path.suffix.lower() not in SUPPORTED:
+        return None
+
+    path = path.resolve()
+    vault = vault.resolve()
+    parts = path.relative_to(vault).parts
+    if any(part in EXCLUDED_PARTS for part in parts):
+        return None
+    rel = str(path.relative_to(vault)).replace("\\", "/")
+
+    raw = path.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    mtime = path.stat().st_mtime
+
+    row = sqlite.find_file(conn, rel)
+    if row and row["sha"] == sha and not full:
+        counters["unchanged"] += 1
+        return rel
+
+    document = read_document(path)
+    pieces = core_chunk.split(document.text, cfg.chunk_size, cfg.chunk_overlap)
+    file_id, created = sqlite.save_file(conn, rel, mtime, sha, document.created)
+    sqlite.replace_tags(conn, file_id, document.tags)
+    sqlite.replace_properties(conn, rel, _property_rows(document.meta))
+    reanchor_annotations(conn, rel, document.text)
+    _record_entities(conn, cfg, rel, document)
+    _record_event(conn, "note.added" if created else "note.updated", rel)
+
+    parsed_links = core_links.parse(document.text)
+    sqlite.replace_links(
+        conn,
+        rel,
+        [
+            (core_links.normalise(link.target), link.anchor, link.alias)
+            for link in parsed_links
+        ],
+    )
+    sqlite.add_revision(
+        conn, rel, sha, raw.decode("utf-8", errors="replace"), _now()
+    )
+    sqlite.prune_revisions(conn, rel, cfg.revisions_keep)
+
+    if created:
+        created_by_sha[sha] = rel
+    else:
+        sqlite.drop_chunks(conn, file_id)
+
+    if not pieces:
+        counters["emptied"] += 1
+        return rel
+
+    counters["new" if created else "updated"] += 1
+
+    encoded = embeddings.embed([piece.text for piece in pieces], cfg)
+    cursor = 0
+    for order, (piece, vector) in enumerate(zip(pieces, encoded, strict=True)):
+        body = core_chunk.body_of(piece)
+        start = document.text.find(body, cursor)
+        if start < 0:
+            start = document.text.find(body)
+        if start < 0:
+            start_off: int | None = None
+            end_off: int | None = None
+        else:
+            start_off = start
+            end_off = start + len(body)
+            cursor = start + 1
+
+        chunk_id = sqlite.add_chunk(
+            conn,
+            file_id,
+            order,
+            piece.heading,
+            piece.text,
+            core_simhash.to_signed(core_simhash.simhash(core_chunk.body_of(piece))),
+            start_off,
+            end_off,
+        )
+        sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
+        counters["chunks"] += 1
+
+    for annotation_row in sqlite.annotations_for(conn, rel):
+        _index_annotation(
+            conn,
+            cfg,
+            rel,
+            int(annotation_row["id"]),
+            annotation_row["quote"],
+            annotation_row["comment"],
+        )
+    return rel
+
+
 def _ingest(
     conn, cfg: Settings, full: bool = False, reconcile: bool = True
 ) -> dict[str, int]:
@@ -195,100 +292,11 @@ def _ingest(
     created_by_sha: dict[str, str] = {}
 
     for path in sorted(vault.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in SUPPORTED:
-            continue
-
-        parts = path.relative_to(vault).parts
-        if any(part in EXCLUDED_PARTS for part in parts):
-            continue
-
-        rel = str(path.relative_to(vault)).replace("\\", "/")
-        seen.add(rel)
-
-        raw = path.read_bytes()
-        sha = hashlib.sha256(raw).hexdigest()
-        mtime = path.stat().st_mtime
-
-        row = sqlite.find_file(conn, rel)
-        if row and row["sha"] == sha and not full:
-            counters["unchanged"] += 1
-            continue
-
-        document = read_document(path)
-        pieces = core_chunk.split(document.text, cfg.chunk_size, cfg.chunk_overlap)
-        file_id, created = sqlite.save_file(
-            conn, rel, mtime, sha, document.created
+        rel = _index_path(
+            conn, cfg, path, vault, counters, created_by_sha, full=full
         )
-        sqlite.replace_tags(conn, file_id, document.tags)
-        sqlite.replace_properties(conn, rel, _property_rows(document.meta))
-        reanchor_annotations(conn, rel, document.text)
-        _record_entities(conn, cfg, rel, document)
-        _record_event(conn, "note.added" if created else "note.updated", rel)
-
-        parsed_links = core_links.parse(document.text)
-        sqlite.replace_links(
-            conn,
-            rel,
-            [
-                (core_links.normalise(link.target), link.anchor, link.alias)
-                for link in parsed_links
-            ],
-        )
-        sqlite.add_revision(
-            conn, rel, sha, raw.decode("utf-8", errors="replace"), _now()
-        )
-        sqlite.prune_revisions(conn, rel, cfg.revisions_keep)
-
-        if created:
-            created_by_sha[sha] = rel
-        else:
-            sqlite.drop_chunks(conn, file_id)
-
-        if not pieces:
-            counters["emptied"] += 1
-            continue
-
-        counters["new" if created else "updated"] += 1
-
-        encoded = embeddings.embed([piece.text for piece in pieces], cfg)
-        cursor = 0
-        for order, (piece, vector) in enumerate(zip(pieces, encoded, strict=True)):
-            body = core_chunk.body_of(piece)
-            start = document.text.find(body, cursor)
-            if start < 0:
-                start = document.text.find(body)
-            if start < 0:
-                start_off: int | None = None
-                end_off: int | None = None
-            else:
-                start_off = start
-                end_off = start + len(body)
-                cursor = start + 1
-
-            chunk_id = sqlite.add_chunk(
-                conn,
-                file_id,
-                order,
-                piece.heading,
-                piece.text,
-                core_simhash.to_signed(
-                    core_simhash.simhash(core_chunk.body_of(piece))
-                ),
-                start_off,
-                end_off,
-            )
-            sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
-            counters["chunks"] += 1
-
-        for annotation_row in sqlite.annotations_for(conn, rel):
-            _index_annotation(
-                conn,
-                cfg,
-                rel,
-                int(annotation_row["id"]),
-                annotation_row["quote"],
-                annotation_row["comment"],
-            )
+        if rel is not None:
+            seen.add(rel)
 
     if reconcile:
         for row in sqlite.all_files(conn):
@@ -933,9 +941,20 @@ def write_note(
     sha = hashlib.sha256(target.read_bytes()).hexdigest()
     conn = sqlite.connect(cfg.db_path)
     try:
-        _, body = frontmatter.split(content)
-        reanchor_annotations(conn, rel, body)
-        ingest(conn, cfg)
+        counters = {
+            "new": 0,
+            "updated": 0,
+            "unchanged": 0,
+            "emptied": 0,
+            "removed": 0,
+            "renamed": 0,
+            "chunks": 0,
+        }
+        with _INGEST_LOCK:
+            _index_path(
+                conn, cfg, target, cfg.vault, counters, {}, full=True
+            )
+            conn.commit()
     finally:
         conn.close()
     return {"path": rel, "sha": sha}
@@ -1878,17 +1897,31 @@ def reanchor_annotations(conn, rel: str, body: str) -> None:
     """Move highlight offsets after an edit; never delete an orphan."""
     for row in sqlite.annotations_for(conn, rel):
         quote = row["quote"]
-        old = row["start_off"] or 0
-        found = body.find(quote, max(0, old - 80))
-        if found < 0:
-            found = body.find(quote)
-        if found >= 0:
-            sqlite.update_annotation_anchor(
-                conn, int(row["id"]), found, found + len(quote), False
-            )
+        old = row["start_off"]
+        positions: list[int] = []
+        cursor = 0
+        while True:
+            found = body.find(quote, cursor)
+            if found < 0:
+                break
+            positions.append(found)
+            cursor = found + 1
+
+        chosen: int | None = None
+        if old is not None and old in positions:
+            chosen = old
+        elif len(positions) == 1:
+            chosen = positions[0]
+        elif old is not None:
+            near = [p for p in positions if abs(p - old) <= 80]
+            if len(near) == 1:
+                chosen = near[0]
+
+        if chosen is None:
+            sqlite.update_annotation_anchor(conn, int(row["id"]), None, None, True)
         else:
             sqlite.update_annotation_anchor(
-                conn, int(row["id"]), None, None, True
+                conn, int(row["id"]), chosen, chosen + len(quote), False
             )
 
 
@@ -2574,184 +2607,24 @@ def capture_url(cfg: Settings, url: str, tags: tuple[str, ...] = ()) -> dict:
 
 
 # ---------------------------------------------------------- settings
-def settings_described(cfg: Settings, reveal: bool = False) -> dict:
-    items = settings.describe(cfg.home, reveal=reveal)
-    return {
-        "settings": items,
-        "groups": list(settings.GROUPS),
-        "file": str(settings.settings_file(cfg.home)),
-        "version": settings.SETTINGS_VERSION,
-    }
 
 
-def _settings_event(cfg: Settings, key: str, change: dict, surface: str) -> None:
-    before = change.get("from")
-    after = change.get("to")
-    if isinstance(before, Path):
-        before = str(before)
-    if isinstance(after, Path):
-        after = str(after)
-    try:
-        conn = sqlite.connect(cfg.db_path)
-        try:
-            sqlite.add_event(
-                conn,
-                _now(),
-                "settings.changed",
-                key,
-                json.dumps(
-                    {"from": before, "to": after, "surface": surface},
-                    ensure_ascii=False,
-                ),
-            )
-            conn.commit()
-        finally:
-            conn.close()
-    except Exception as exc:  # noqa: BLE001 - auditing must not block a save
-        log.warning("could not write the settings event: %s", exc)
 
 
-def update_settings(
-    cfg: Settings, updates: dict[str, Any], surface: str = "web"
-) -> dict:
-    result = settings.write(cfg.home, updates, surface=surface)
-    for key, change in result["changes"].items():
-        _settings_event(cfg, key, change, surface)
-    return result
 
 
-def reset_setting(cfg: Settings, key: str, surface: str = "web") -> dict:
-    entry = settings.BY_KEY.get(key)
-    if entry is None:
-        raise EngramError(f"unknown setting: {key}")
-    current = config.load(home=cfg.home)
-    before = getattr(current, entry.field)
-    result = settings.remove(cfg.home, key)
-    _settings_event(cfg, key, {"from": before, "to": None}, surface)
-    return result
 
 
-def export_settings(cfg: Settings) -> dict:
-    """A portable file with effective values; secrets stay out of the export."""
-    current = config.load(home=cfg.home)
-    values: dict[str, Any] = {}
-    for entry in settings.SETTINGS:
-        if entry.secret:
-            continue
-        value = getattr(current, entry.field)
-        values[entry.key] = str(value) if isinstance(value, Path) else value
-    return {"text": settings.dump(cfg.home, values), "file": "engram-settings.toml"}
 
 
-def import_settings(cfg: Settings, text: str, surface: str = "web") -> dict:
-    document = settings.parse_document(text)
-    settings.backup(cfg.home)
-    result = settings.write(cfg.home, document, surface=surface)
-    for key, change in result["changes"].items():
-        _settings_event(cfg, key, change, surface)
-    return result
 
 
-def reset_all_settings(cfg: Settings, surface: str = "web") -> dict:
-    saved = settings.backup(cfg.home)
-    path = settings.settings_file(cfg.home)
-    if path.is_file():
-        path.unlink()
-    _settings_event(
-        cfg, "*", {"from": "settings.toml", "to": "defaults"}, surface
-    )
-    return {"reset": True, "backup": str(saved) if saved else None}
 
 
-def settings_impact(cfg: Settings, keys: list[str]) -> list[dict]:
-    try:
-        conn = sqlite.connect(cfg.db_path)
-        try:
-            counts = dict(sqlite.counts(conn))
-        finally:
-            conn.close()
-    except Exception:  # noqa: BLE001 - an estimate is optional
-        counts = {"files": 0, "chunks": 0}
-
-    out: list[dict] = []
-    for key in keys:
-        entry = settings.BY_KEY.get(key)
-        if entry is None or not entry.impact:
-            continue
-        message = entry.impact.format(
-            passages=counts.get("chunks", 0), notes=counts.get("files", 0)
-        )
-        if "{passages}" in entry.impact:
-            seconds = max(1, round(counts.get("chunks", 0) * 0.03))
-            unit = "second" if seconds == 1 else "seconds"
-            message = f"{message} About {seconds} {unit}."
-        out.append({"key": key, "label": entry.label, "message": message})
-    return out
 
 
-def test_connection(cfg: Settings, service: str) -> dict:
-    """A 3-second probe. Never returns or logs the key."""
-    if service == "answers":
-        base = cfg.llm_base_url
-        key = cfg.llm_api_key
-    elif service == "meaning":
-        base = cfg.embed_base_url
-        key = cfg.embed_api_key
-    else:
-        raise EngramError(f"unknown service: {service}")
-
-    request = urllib.request.Request(
-        base.rstrip("/") + "/models",
-        headers={"Authorization": f"Bearer {key}"} if key else {},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=3) as response:
-            if 200 <= response.status < 300:
-                return {"ok": True, "message": "The service answered."}
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            return {
-                "ok": False,
-                "message": "The service answered but refused the key.",
-            }
-        return {"ok": False, "message": f"The service answered with {exc.code}."}
-    except Exception:  # noqa: BLE001 - the message is the product
-        return {
-            "ok": False,
-            "message": f"Could not reach the service at {base}. Check the address.",
-        }
-    return {"ok": False, "message": "The service did not answer."}
 
 
-def health(conn, cfg: Settings) -> dict:
-    counts = dict(sqlite.counts(conn))
-    rows = conn.execute("SELECT MAX(mtime) AS latest FROM files").fetchone()
-    latest = rows["latest"] if rows else None
-    changed = (
-        datetime.fromtimestamp(latest, UTC).isoformat(timespec="seconds")
-        if latest
-        else ""
-    )
-    events = sqlite.recent_events(conn, 1)
-    last_event = dict(events[0]) if events else None
-    local = any(
-        host in cfg.llm_base_url
-        for host in ("localhost", "127.0.0.1", "0.0.0.0", "::1")
-    )
-    return {
-        "files": counts.get("files", 0),
-        "passages": counts.get("chunks", 0),
-        "last_changed": changed,
-        "answer_model": cfg.llm_model,
-        "answer_local": local,
-        "last_event": last_event,
-        "settings_file": str(settings.settings_file(cfg.home)),
-        "sentence": (
-            f"{counts.get('chunks', 0)} passages from "
-            f"{counts.get('files', 0)} notes. Last change {changed or 'never'}. "
-            f"Answers use a {'local' if local else 'remote'} model."
-        ),
-    }
 
 
 # --------------------------------------------------------------- ops
@@ -2791,507 +2664,84 @@ def readyz(conn, cfg: Settings) -> dict:
     }
 
 
-def model_usage(conn, days: int = 30) -> dict:
-    rows = sqlite.usage_by_day(conn, days)
-    totals = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
-    items: list[dict] = []
-    for row in rows:
-        item = dict(row)
-        items.append(item)
-        totals["calls"] += int(item["calls"] or 0)
-        totals["prompt_tokens"] += int(item["prompt_tokens"] or 0)
-        totals["completion_tokens"] += int(item["completion_tokens"] or 0)
-    return {"items": items, "totals": totals, "days": days}
 
 
 # ------------------------------------------------------- backup / export
 BACKUP_VERSION = 1
 
 
-def backup(cfg: Settings, target: Path, with_index: bool = False) -> dict:
-    """A zip of the vault plus a SHA-256 manifest. The index is optional."""
-    target = target.expanduser().resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    vault = cfg.vault.resolve()
-    files: dict[str, str] = {}
-
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(vault.rglob("*")):
-            if not path.is_file():
-                continue
-            parts = path.relative_to(vault).parts
-            if any(part in {".engram-trash", ".git"} for part in parts):
-                continue
-            rel = str(path.relative_to(vault)).replace("\\", "/")
-            data = path.read_bytes()
-            files[rel] = hashlib.sha256(data).hexdigest()
-            archive.writestr(f"vault/{rel}", data)
-
-        if with_index and cfg.db_path.is_file():
-            conn = sqlite.connect(cfg.db_path)
-            try:
-                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-                temp = cfg.db_path.with_suffix(".backup.db")
-                copy = sqlite3.connect(temp)
-                conn.backup(copy)
-                copy.close()
-                archive.write(temp, "index/index.db")
-                temp.unlink(missing_ok=True)
-            finally:
-                conn.close()
-
-        manifest = {
-            "version": BACKUP_VERSION,
-            "created": _now(),
-            "files": files,
-            "index": bool(with_index),
-        }
-        archive.writestr(
-            "manifest.json",
-            json.dumps(manifest, ensure_ascii=False, indent=2),
-        )
-
-    return {"archive": str(target), "files": len(files), "index": with_index}
 
 
-def restore(cfg: Settings, source: Path, force: bool = False) -> dict:
-    """Verify the manifest, then write the vault and rebuild the index."""
-    source = source.expanduser().resolve()
-    if not source.is_file():
-        raise EngramError(f"no backup at {source}")
-
-    with zipfile.ZipFile(source) as archive:
-        try:
-            manifest = json.loads(archive.read("manifest.json"))
-        except (KeyError, json.JSONDecodeError) as exc:
-            raise EngramError("this file has no readable manifest") from exc
-        if int(manifest.get("version", 0)) > BACKUP_VERSION:
-            raise EngramError("this backup was written by a newer engram")
-        files = manifest.get("files") or {}
-
-        for rel, expected in files.items():
-            try:
-                data = archive.read(f"vault/{rel}")
-            except KeyError as exc:
-                raise EngramError(f"the backup is missing {rel}") from exc
-            if hashlib.sha256(data).hexdigest() != expected:
-                raise EngramError(f"{rel} does not match its checksum")
-
-        existing = [
-            path
-            for path in cfg.vault.rglob("*")
-            if path.is_file()
-            and path.relative_to(cfg.vault).as_posix() != "README.md"
-        ]
-        if existing and not force:
-            raise EngramError(
-                "the vault is not empty; pass force to replace it"
-            )
-
-        for rel in files:
-            target = resolve_note(cfg, rel)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(archive.read(f"vault/{rel}"))
-
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        ingest(conn, cfg, full=True)
-        counts = dict(sqlite.counts(conn))
-    finally:
-        conn.close()
-    return {"restored": len(files), **counts}
 
 
-def export_note(cfg: Settings, rel: str, as_html: bool = False) -> dict:
-    target = resolve_note(cfg, rel)
-    if not target.is_file():
-        raise EngramError(f"not found: {rel}")
-    text = target.read_text(encoding="utf-8", errors="replace")
-    if not as_html:
-        return {"text": text, "filename": Path(rel).name, "media": "text/markdown"}
-    meta, body = frontmatter.split(text)
-    title = str(meta.get("title") or Path(rel).stem)
-    paragraphs = [
-        f"<p>{html_lib.escape(part.strip()).replace(chr(10), '<br>')}</p>"
-        for part in re.split(r"\n\s*\n", body)
-        if part.strip()
-    ]
-    html = (
-        "<!doctype html><html><head><meta charset='utf-8'>"
-        f"<title>{html_lib.escape(title)}</title></head><body>"
-        f"<h1>{html_lib.escape(title)}</h1>"
-        + "".join(paragraphs)
-        + "</body></html>"
-    )
-    return {
-        "text": html,
-        "filename": Path(rel).with_suffix(".html").name,
-        "media": "text/html",
-    }
 
 
-def export_digest(cfg: Settings) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        data = digest(conn, cfg)
-    finally:
-        conn.close()
-    text = render_digest(data)
-    return {
-        "text": text,
-        "filename": f"engram-digest-{data['date']}.md",
-        "media": "text/markdown",
-    }
 
 
-def export_vault_bytes(cfg: Settings) -> dict:
-    with tempfile.TemporaryDirectory() as tmp:
-        target = Path(tmp) / "vault.zip"
-        backup(cfg, target)
-        return {
-            "data": target.read_bytes(),
-            "filename": f"engram-vault-{datetime.now(UTC).date().isoformat()}.zip",
-            "media": "application/zip",
-        }
 
 
 # --------------------------------------------------------------- reading
 READING_DIR = "reading/"
 
 
-def save_reading(cfg: Settings, url: str, author: str = "") -> dict:
-    """Fetch a page once, keep the readable text in a saved item."""
-    title, text = url_reader.fetch(url)
-    stamp = datetime.now(UTC).astimezone()
-    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:8]
-    slug = _slug(title or "reading")[:60]
-    rel = f"{READING_DIR}{stamp.date().isoformat()}-{slug}-{digest}.md"
-    if (cfg.vault / rel).exists():
-        return {"path": rel, "duplicate": True}
-
-    front = {
-        "url": url,
-        "title": title or "Reading",
-        "author": author,
-        "saved": stamp.isoformat(timespec="seconds"),
-        "status": "unread",
-        "tags": ["reading"],
-    }
-    body = f"{text.strip()}\n"
-    content = "---\n" + yaml.safe_dump(
-        front, allow_unicode=True, sort_keys=False
-    ).rstrip() + "\n---\n" + body
-    return {**write_note(cfg, rel, content), "duplicate": False}
 
 
-def reading_items(conn, cfg: Settings) -> list[dict]:
-    folder = cfg.vault / READING_DIR.rstrip("/")
-    items: list[dict] = []
-    if not folder.is_dir():
-        return items
-    for path in sorted(folder.glob("*.md")):
-        rel = str(path.relative_to(cfg.vault)).replace("\\", "/")
-        meta, body = frontmatter.split(
-            path.read_text(encoding="utf-8", errors="replace")
-        )
-        items.append(
-            {
-                "path": rel,
-                "title": str(meta.get("title") or path.stem),
-                "url": str(meta.get("url") or ""),
-                "author": str(meta.get("author") or ""),
-                "saved": str(meta.get("saved") or ""),
-                "status": str(meta.get("status") or "unread"),
-                "highlights": sqlite.annotation_count(conn, rel),
-                "words": len(body.split()),
-            }
-        )
-    return items
 
 
-def set_reading_status(cfg: Settings, rel: str, status: str) -> dict:
-    if status not in {"unread", "reading", "done"}:
-        raise EngramError("status must be unread, reading or done")
-    return set_property(cfg, rel, "status", status)
 
 
-def pdf_pages(cfg: Settings, rel: str) -> dict:
-    target = resolve_note(cfg, rel)
-    if not target.is_file():
-        raise EngramError(f"not found: {rel}")
-    try:
-        import fitz
-    except ImportError:
-        raise EngramError(
-            "PDF reading needs pymupdf; install engram[parsers]"
-        ) from None
-
-    pages: list[dict] = []
-    with fitz.open(target) as document:
-        for index, page in enumerate(document, start=1):
-            pages.append({"page": index, "text": page.get_text()})
-    return {"path": rel, "pages": pages}
 
 
 # ------------------------------------------------------------- highlights
-def highlight_all(conn, query: str = "") -> list[dict]:
-    rows = sqlite.all_annotations(conn)
-    tags: dict[str, list[str]] = {}
-    for row in conn.execute(
-        "SELECT f.path, t.tag FROM tags t JOIN files f ON f.id = t.file_id"
-    ):
-        tags.setdefault(row["path"], []).append(row["tag"])
-
-    found: list[dict] = []
-    needle = query.strip().lower()
-    for row in rows:
-        haystack = f"{row['quote']} {row['comment']} {row['path']}".lower()
-        if needle and needle not in haystack:
-            continue
-        found.append(
-            {
-                "id": row["id"],
-                "path": row["path"],
-                "quote": row["quote"],
-                "comment": row["comment"],
-                "created": row["created"],
-                "color": row["color"],
-                "orphaned": bool(row["orphaned"]),
-                "page": row["page"],
-                "rects": json.loads(row["rects"]) if row["rects"] else [],
-                "tags": tags.get(row["path"], []),
-            }
-        )
-    return found
 
 
-def highlight_to_note(cfg: Settings, annotation_id: int) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        row = sqlite.annotation(conn, annotation_id)
-    finally:
-        conn.close()
-    if row is None:
-        raise EngramError(f"no highlight {annotation_id}")
-
-    source = row["path"]
-    title = Path(source).stem
-    slug = _slug(row["quote"][:50]) or "highlight"
-    rel = f"notes/highlight-{annotation_id}-{slug}.md"
-    if (cfg.vault / rel).is_file():
-        return {"path": rel, "duplicate": True}
-
-    comment = row["comment"].strip()
-    date = str(row["created"])[:10]
-    body = (
-        f"# Highlight from {title}\n\n"
-        f"> {row['quote']}\n\n"
-        + (f"{comment}\n\n" if comment else "")
-        + f"Source: [[{Path(source).with_suffix('').as_posix()}]] · {date}\n"
-    )
-    content = (
-        "---\n"
-        + yaml.safe_dump(
-            {"created": _now(), "source": source, "tags": ["highlight"]},
-            allow_unicode=True,
-            sort_keys=False,
-        ).rstrip()
-        + "\n---\n"
-        + body
-    )
-    return {**write_note(cfg, rel, content), "duplicate": False}
 
 
-def export_highlight(cfg: Settings, annotation_id: int) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        row = sqlite.annotation(conn, annotation_id)
-    finally:
-        conn.close()
-    if row is None:
-        raise EngramError(f"no highlight {annotation_id}")
-    text = (
-        f"> {row['quote']}\n\n"
-        f"— [[{Path(row['path']).with_suffix('').as_posix()}]]"
-        f", {str(row['created'])[:10]}\n"
-    )
-    if row["comment"]:
-        text += f"\n{row['comment']}\n"
-    return {"text": text, "filename": f"highlight-{annotation_id}.md"}
 
 
 # ------------------------------------------------------------- reviews
 REVIEW_INTERVALS = (1, 3, 7, 21, 60)
 
 
-def add_review(cfg: Settings, annotation_id: int) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        if sqlite.annotation(conn, annotation_id) is None:
-            raise EngramError(f"no highlight {annotation_id}")
-        due = (datetime.now(UTC) + timedelta(days=1)).isoformat(
-            timespec="seconds"
-        )
-        sqlite.add_review(conn, annotation_id, due, 1, _now())
-        conn.commit()
-    finally:
-        conn.close()
-    return {"annotation_id": annotation_id, "due": due, "interval": 1}
 
 
-def due_reviews(conn, now: str | None = None, limit: int = 20) -> list[dict]:
-    rows = sqlite.due_reviews(conn, now or _now(), min(max(limit, 1), 100))
-    return [
-        {
-            "id": row["id"],
-            "annotation_id": row["annotation_id"],
-            "path": row["path"],
-            "quote": row["quote"],
-            "comment": row["comment"],
-            "due": row["due"],
-            "interval": row["interval"],
-            "streak": row["streak"],
-            "orphaned": bool(row["orphaned"]),
-        }
-        for row in rows
-    ]
 
 
-def answer_review(cfg: Settings, review_id: int, result: str) -> dict:
-    if result not in {"remembered", "forgot", "later"}:
-        raise EngramError("result must be remembered, forgot or later")
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        row = sqlite.review_by_id(conn, review_id)
-        if row is None:
-            raise EngramError(f"no review {review_id}")
-
-        interval = int(row["interval"])
-        streak = int(row["streak"])
-        if result == "remembered":
-            later = [value for value in REVIEW_INTERVALS if value > interval]
-            interval = later[0] if later else REVIEW_INTERVALS[-1]
-            streak += 1
-        elif result == "forgot":
-            interval = 1
-            streak = 0
-        due = (datetime.now(UTC) + timedelta(days=interval)).isoformat(
-            timespec="seconds"
-        )
-        sqlite.update_review(conn, review_id, due, interval, streak, result)
-        conn.commit()
-    finally:
-        conn.close()
-    return {"id": review_id, "due": due, "interval": interval, "result": result}
 
 
 # -------------------------------------------------------- readwise import
-def _readwise_rows(path: Path) -> list[dict]:
-    if path.suffix.lower() == ".json":
-        data = json.loads(path.read_text(encoding="utf-8"))
-        rows = data.get("highlights", data) if isinstance(data, dict) else data
-        return [row for row in rows if isinstance(row, dict)]
-
-    import csv
-
-    with path.open(encoding="utf-8", newline="") as handle:
-        return [dict(row) for row in csv.DictReader(handle)]
 
 
-def import_readwise(cfg: Settings, source: Path) -> dict:
-    """Readwise CSV/JSON: source note when missing, dedupe by quote."""
-    rows = _readwise_rows(source)
-    conn = sqlite.connect(cfg.db_path)
-    imported = 0
-    skipped = 0
-    try:
-        existing = {
-            (row["path"], row["quote"])
-            for row in sqlite.all_annotations(conn)
-        }
-        notes: dict[str, str] = {}
-        for row in rows:
-            rel: str | None = None
-            quote = str(
-                row.get("Highlight") or row.get("quote") or row.get("text") or ""
-            ).strip()
-            if not quote:
-                skipped += 1
-                continue
-            title = str(
-                row.get("Title") or row.get("title") or "Readwise import"
-            ).strip()
-            url = str(row.get("URL") or row.get("url") or "").strip()
-            author = str(row.get("Author") or row.get("author") or "").strip()
-            comment = str(row.get("Note") or row.get("note") or "").strip()
-            created = str(row.get("Date") or row.get("date") or _now())[:19]
-
-            digest = hashlib.sha256(
-                f"{title}|{url}".encode()
-            ).hexdigest()[:8]
-            slug = _slug(title)[:60]
-            rel = notes.get(digest)
-            target = cfg.vault / rel if rel else None
-            if target is None or not target.is_file():
-                rel = f"{READING_DIR}{datetime.now(UTC).date().isoformat()}-{slug}-{digest}.md"
-                notes[digest] = rel
-                front = {
-                    "url": url,
-                    "title": title,
-                    "author": author,
-                    "saved": _now(),
-                    "status": "done",
-                    "tags": ["reading", "readwise"],
-                }
-                content = (
-                    "---\n"
-                    + yaml.safe_dump(
-                        front, allow_unicode=True, sort_keys=False
-                    ).rstrip()
-                    + "\n---\n"
-                )
-                write_note(cfg, rel, content)
-
-            assert rel is not None
-            path = cfg.vault / rel
-            body = frontmatter.split(
-                path.read_text(encoding="utf-8", errors="replace")
-            )[1]
-            if (rel, quote) in existing:
-                skipped += 1
-                continue
-
-            start = body.find(quote)
-            content = (
-                path.read_text(encoding="utf-8", errors="replace").rstrip()
-                + f"\n\n> {quote}\n"
-            )
-            write_note(cfg, rel, content)
-            body = frontmatter.split(
-                path.read_text(encoding="utf-8", errors="replace")
-            )[1]
-            start = body.find(quote)
-            annotation_id = sqlite.add_annotation(
-                conn,
-                rel,
-                quote,
-                start if start >= 0 else None,
-                start + len(quote) if start >= 0 else None,
-                comment,
-                created,
-                color="amber",
-            )
-            _index_annotation(conn, cfg, rel, annotation_id, quote, comment)
-            existing.add((rel, quote))
-            imported += 1
-        conn.commit()
-    finally:
-        conn.close()
-    return {"imported": imported, "skipped": skipped, "rows": len(rows)}
 
 
 # ------------------------------------------------------------ audio import
 AUDIO_SUFFIXES = {".m4a", ".mp3", ".wav", ".webm", ".ogg", ".flac"}
+
+
+def import_audio_data(
+    cfg: Settings,
+    filename: str,
+    data: bytes,
+    title: str | None = None,
+    tags: tuple[str, ...] = (),
+) -> dict:
+    from .providers import llm
+
+    suffix = Path(filename).suffix.lower()
+    if suffix not in AUDIO_SUFFIXES:
+        raise EngramError("audio must be m4a, mp3, wav, webm, ogg or flac")
+    if len(data) > ATTACHMENT_LIMIT:
+        raise EngramError("the recording is larger than 25 MB")
+    text = llm.transcribe(data, filename, cfg)
+    if not text:
+        raise EngramError("the recording had no speech")
+    return add_capture(
+        cfg,
+        text,
+        source=f"audio:{filename}",
+        tags=tags,
+        title=title or Path(filename).stem,
+    )
 
 
 def import_audio(
@@ -3301,24 +2751,10 @@ def import_audio(
     tags: tuple[str, ...] = (),
 ) -> dict:
     """Transcribe a recording and put the text in the inbox."""
-    from .providers import llm
-
     if source.suffix.lower() not in AUDIO_SUFFIXES:
-        raise EngramError(
-            "audio must be m4a, mp3, wav, webm, ogg or flac"
-        )
-    data = source.read_bytes()
-    if len(data) > ATTACHMENT_LIMIT:
-        raise EngramError("the recording is larger than 25 MB")
-    text = llm.transcribe(data, source.name, cfg)
-    if not text:
-        raise EngramError("the recording had no speech")
-    return add_capture(
-        cfg,
-        text,
-        source=f"audio:{source.name}",
-        tags=tags,
-        title=title or source.stem,
+        raise EngramError("audio must be m4a, mp3, wav, webm, ogg or flac")
+    return import_audio_data(
+        cfg, source.name, source.read_bytes(), title=title, tags=tags
     )
 
 
@@ -3411,3 +2847,40 @@ def run_research(
     finally:
         conn.close()
     return written
+
+# Facade: the old import location keeps working while the code moves to application/.
+
+# Facade: keep the old import location working while code lives in application/.
+from .application.backup import (  # noqa: E402, F401
+    backup,
+    export_digest,
+    export_note,
+    export_vault_bytes,
+    restore,
+)
+from .application.reading import (  # noqa: E402, F401
+    add_review,
+    answer_review,
+    due_reviews,
+    export_highlight,
+    highlight_all,
+    highlight_to_note,
+    import_readwise,
+    pdf_pages,
+    reading_items,
+    save_reading,
+    set_reading_status,
+)
+from .application.settings import (  # noqa: E402, F401
+    _settings_event,
+    export_settings,
+    health,
+    import_settings,
+    model_usage,
+    reset_all_settings,
+    reset_setting,
+    settings_described,
+    settings_impact,
+    test_connection,
+    update_settings,
+)
