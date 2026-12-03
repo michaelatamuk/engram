@@ -3,36 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
-from .. import __version__, api, config, log
+from .. import api, config, evaluation, log
 from ..core.errors import EngramError
 from ..store import sqlite
+from ..version import version_string
 
 ARROW = "\u203a"
 DASH = "\u2014"
-
-
-def _git_sha() -> str:
-    """Short commit when running from a checkout; unknown once installed."""
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=Path(__file__).resolve().parents[3],
-            capture_output=True,
-            text=True,
-            timeout=2,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return "unknown"
-    return result.stdout.strip() if result.returncode == 0 else "unknown"
-
-
-def _version() -> str:
-    return f"engram {__version__} ({_git_sha()})"
 
 
 def _reconfigure_streams() -> None:
@@ -131,11 +113,91 @@ def _cmd_doctor(_args) -> int:
     return 1 if any(check.status == FAIL for check in checks) else 0
 
 
+def _cmd_eval(args) -> int:
+    cfg = config.load()
+    questions_path = Path(args.questions)
+    if not questions_path.is_file():
+        raise EngramError(f"questions not found: {questions_path}")
+
+    questions = evaluation.load_questions(questions_path)
+    if args.tag:
+        questions = [item for item in questions if args.tag in item.tags]
+    if not questions:
+        raise EngramError(f"no questions tagged {args.tag!r}")
+
+    results = evaluation.run(_connect(cfg), cfg, questions, k=args.k)
+    summary = evaluation.summarize(results, args.k)
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "metrics": summary,
+                    "results": [
+                        {
+                            "q": result.question.text,
+                            "expect": result.question.expect,
+                            "rank": result.rank,
+                        }
+                        for result in results
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        for result in results:
+            hit = result.rank is not None and result.rank < args.k
+            rank = "-" if result.rank is None else str(result.rank + 1)
+            print(f"{'ok  ' if hit else 'miss'} {rank:>4}  {result.question.text}")
+            if not hit:
+                print(f"            expected {result.question.expect}, "
+                      f"got {', '.join(result.ranked[:3]) or 'nothing'}")
+        print()
+        for name, value in summary.items():
+            print(f"{name:<10} {value:.3f}")
+
+    if args.write_baseline:
+        meta = evaluation.baseline_meta(cfg, Path(args.corpus), args.pool, args.k)
+        evaluation.save_baseline(Path(args.write_baseline), meta, summary, results)
+        print(f"\nbaseline written to {args.write_baseline}")
+        return 0
+
+    if args.baseline:
+        path = Path(args.baseline)
+        if not path.is_file():
+            raise EngramError(
+                f"baseline not found: {path} (run with --write-baseline first)"
+            )
+        stored = evaluation.load_baseline(path)
+        current_meta = evaluation.baseline_meta(cfg, Path(args.corpus), args.pool, args.k)
+        changed = evaluation.differences(stored["meta"], current_meta)
+        if changed:
+            print("\ncannot compare: the conditions changed", file=sys.stderr)
+            for line in changed:
+                print(f"  {line}", file=sys.stderr)
+            return 2
+
+        key = f"recall@{args.k}"
+        before = float(stored["metrics"][key])
+        after = summary[key]
+        print(f"\nbaseline {before:.3f} -> {after:.3f} ({after - before:+.3f})")
+        if before - after > args.max_drop:
+            print(
+                f"regression of {before - after:.3f} exceeds {args.max_drop:.3f}",
+                file=sys.stderr,
+            )
+            return 1
+
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="engram", description="Personal second brain: markdown in, cited answers out."
     )
-    parser.add_argument("--version", action="version", version=_version())
+    parser.add_argument("--version", action="version", version=version_string())
     parser.add_argument(
         "-v", "--verbose", action="store_true", help="log what happens to stderr"
     )
@@ -164,6 +226,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("stats", help="show index stats").set_defaults(func=_cmd_stats)
     sub.add_parser("doctor", help="check the environment").set_defaults(func=_cmd_doctor)
     sub.add_parser("reset", help="wipe the index").set_defaults(func=_cmd_reset)
+
+    evaluate = sub.add_parser("eval", help="measure retrieval quality")
+    evaluate.add_argument("--questions", default="eval/questions.yaml")
+    evaluate.add_argument("--corpus", default="eval/corpus")
+    evaluate.add_argument("--baseline", default=None)
+    evaluate.add_argument("--write-baseline", default=None, dest="write_baseline")
+    evaluate.add_argument("-k", type=int, default=5)
+    evaluate.add_argument("--pool", type=int, default=40)
+    evaluate.add_argument("--tag", default=None)
+    evaluate.add_argument("--json", action="store_true")
+    evaluate.add_argument("--max-drop", type=float, default=0.02, dest="max_drop")
+    evaluate.set_defaults(func=_cmd_eval)
     sub.add_parser("mcp", help="serve over MCP").set_defaults(func=_cmd_mcp)
 
     serve = sub.add_parser("serve", help="local web UI")

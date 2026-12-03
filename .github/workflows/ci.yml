@@ -32,6 +32,24 @@ jobs:
       - run: pip install -e .
       - run: python -m unittest discover -s tests -t . -v
 
+  eval:
+    runs-on: ubuntu-latest
+    env:
+      ENGRAM_EMBED: hash
+      ENGRAM_EMBED_DIM: "256"
+      ENGRAM_CHUNK_SIZE: "200"
+      ENGRAM_CHUNK_OVERLAP: "40"
+      ENGRAM_VAULT: eval/corpus
+      ENGRAM_DB: ${{ runner.temp }}/eval.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: python -m engram ingest --reset
+      - run: python -m engram eval --baseline eval/baseline.json
+
   web:
     runs-on: ubuntu-latest
     steps:

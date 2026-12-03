@@ -128,10 +128,19 @@ Tools: `search_notes`, `ask_notes`, `read_note`, `write_note`.
 
 ```bash
 python -m unittest discover -s tests -t . -v    # behaviour
-python eval/run.py                              # top-5 hit rate
+engram eval --baseline eval/baseline.json       # retrieval quality
 ```
 
-Tests answer "did we break it"; `eval/` answers "did it get better".
+`engram eval` reports recall@5, MRR and nDCG@5 over `eval/questions.yaml`,
+and fails when recall drops more than two points. The baseline records the
+conditions it was measured under — model, dimension, chunk size, corpus
+hash — and comparison is refused when any of them differ. CI runs the same
+thing against `eval/corpus`.
+
+The committed baseline is measured with the `hash` embedder on purpose: it is
+deterministic, needs no network, and leaves room above it (recall 0.86).
+Numbers from a real model are recorded separately with
+`eval/questions.real.yaml`.
 
 ## Roadmap
 

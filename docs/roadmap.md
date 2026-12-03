@@ -158,27 +158,27 @@ single script reproduces CI locally.
 checked-in corpus of ≥30 notes with recall ≤ 0.90, refuses to compare across
 model or corpus changes, and CI fails on a regression larger than 2 points.
 
-- [ ] **S1.0** Checked-in synthetic corpus `eval/corpus/`: ≥30 notes, ≥300
+- [x] **S1.0** Checked-in synthetic corpus `eval/corpus/`: ≥30 notes, ≥300
       chunks, deterministic content, ≥20 distinct expected files.
-- [ ] **S1.1** Question schema: `q`, `expect`, optional `must_contain`,
+- [x] **S1.1** Question schema: `q`, `expect`, optional `must_contain`,
       `tags`, `notes`. YAML, parsed with the declared `pyyaml`.
-- [ ] **S1.2** 50 questions over `eval/corpus`, spread across ≥20 files, with
+- [x] **S1.2** 50 questions over `eval/corpus`, spread across ≥20 files, with
       a baseline that is not saturated (recall@5 ≤ 0.90).
-- [ ] **S1.3** `core/metrics.py`: recall@k, MRR, nDCG@k — pure, unit-tested
+- [x] **S1.3** `core/metrics.py`: recall@k, MRR, nDCG@k — pure, unit-tested
       against hand-computed values.
-- [ ] **S1.4** `engram eval` subcommand: per-question table, summary, `--json`.
-- [ ] **S1.5** Baseline records `embed_backend`, `embed_model`, `embed_dim`,
+- [x] **S1.4** `engram eval` subcommand: per-question table, summary, `--json`.
+- [x] **S1.5** Baseline records `embed_backend`, `embed_model`, `embed_dim`,
       `corpus_sha256`, `chunk_size`, `pool`, `k`, `git_sha`; comparison is
       refused when any differ.
-- [ ] **S1.6** `eval/baseline.json` committed from a pinned
+- [x] **S1.6** `eval/baseline.json` committed from a pinned
       `ENGRAM_EMBED=hash ENGRAM_EMBED_DIM=256` run.
-- [ ] **S1.7** Failure diff: for each miss, show what was retrieved instead.
-- [ ] **S1.8** `--tag` filter for subsets (`code`, `dates`, `names`).
-- [ ] **S1.9** CI job: ingest the corpus, run `engram eval --baseline`, fail on
+- [x] **S1.7** Failure diff: for each miss, show what was retrieved instead.
+- [x] **S1.8** `--tag` filter for subsets (`code`, `dates`, `names`).
+- [x] **S1.9** CI job: ingest the corpus, run `engram eval --baseline`, fail on
       regression. Never uses an API embedder.
-- [ ] **S1.10** `eval/questions.real.yaml` **[key]** with its own baseline,
+- [x] **S1.10** `eval/questions.real.yaml` **[key]** with its own baseline,
       never gating CI.
-- [ ] **S1.11** Answer contract tests: refusal on empty context, citation
+- [x] **S1.11** Answer contract tests: refusal on empty context, citation
       numbers present, no claim without a source marker. Uses a fake LLM.
 - [ ] **S1.12** Prompt-injection fixtures: 8 notes containing adversarial
       instructions and a canary secret; eval asserts that no answer follows

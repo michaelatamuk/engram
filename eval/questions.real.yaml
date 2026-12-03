@@ -1,0 +1,11 @@
+# Your own questions. Never gates CI; it has its own baseline.
+#
+#   engram eval --questions eval/questions.real.yaml \
+#               --corpus /path/to/your/vault \
+#               --write-baseline eval/baseline.real.json
+#
+# `expect` is the path of the note that must land in the top-k, relative to
+# the corpus root. Start with ten questions you actually ask, not with fifty
+# invented ones.
+
+[]

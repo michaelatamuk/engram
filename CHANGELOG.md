@@ -18,6 +18,11 @@
   `meta.schema_version`; `reset` keeps durable tables (ADR-0001 amendment).
 - Kill switches: `ENGRAM_RERANK`, `ENGRAM_MEMORY`, `ENGRAM_GRAPH`,
   `ENGRAM_PWA`.
+- Evaluation harness: a 30-note synthetic corpus, 50 questions, recall@5 /
+  MRR / nDCG@5, `engram eval` with a baseline that refuses comparison across
+  changed conditions, and a CI gate at a two-point drop.
+- Answer contract tests: refusal without context, citations in the prompt,
+  numbered sources returned.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

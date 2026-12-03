@@ -1,8 +1,205 @@
-# Real questions about your own vault. `expect` is the file that must land
-# in the top-k. Replace these two with questions you actually ask.
+# Fifty questions over the synthetic corpus in eval/corpus.
+# `expect` is the note that must land in the top-k.
+# Tags: lexical (shares words with the note), semantic (paraphrase with no
+# shared keywords — the hash stub is expected to miss these, which is why the
+# baseline is not saturated).
 
-- q: "how does search work"
-  expect: "inbox/2026-12-03-welcome.md"
+- q: "Why SQLite with write-ahead logging?"
+  expect: "storage-engine.md"
+  tags: [lexical]
 
-- q: "why is markdown the source of truth"
-  expect: "inbox/2026-12-03-welcome.md"
+- q: "Which store did we settle on for the index, and what does it cost us?"
+  expect: "storage-engine.md"
+  tags: [semantic]
+
+- q: "How are vector and keyword results combined?"
+  expect: "search-fusion.md"
+  tags: [lexical]
+
+- q: "What is reciprocal rank fusion used for?"
+  expect: "search-fusion.md"
+  tags: [lexical]
+
+- q: "Where do passages end when splitting notes?"
+  expect: "chunk-boundaries.md"
+  tags: [lexical]
+
+- q: "Why not split on fixed windows?"
+  expect: "chunk-boundaries.md"
+  tags: [lexical]
+
+- q: "Which embedding model handles Russian and English together?"
+  expect: "embedding-choice.md"
+  tags: [lexical]
+
+- q: "What dimension does bge-m3 produce?"
+  expect: "embedding-choice.md"
+  tags: [lexical]
+
+- q: "How many candidates do we rerank?"
+  expect: "rerank-budget.md"
+  tags: [lexical]
+
+- q: "Why is reranking skipped when the pool is small?"
+  expect: "rerank-budget.md"
+  tags: [lexical]
+
+- q: "Why does ingest reconcile the index against the vault?"
+  expect: "index-reconcile.md"
+  tags: [lexical]
+
+- q: "What happens if the vault is mounted at the wrong path?"
+  expect: "index-reconcile.md"
+  tags: [lexical]
+
+- q: "How do agents authenticate to the gateway?"
+  expect: "gateway-auth.md"
+  tags: [lexical]
+
+- q: "How long do gateway tokens live?"
+  expect: "gateway-auth.md"
+  tags: [lexical]
+
+- q: "What happened when the health check reported success while requests failed?"
+  expect: "incident-outage.md"
+  tags: [lexical]
+
+- q: "Why check a real query path instead of a static endpoint?"
+  expect: "incident-outage.md"
+  tags: [lexical]
+
+- q: "What do we do when the backlog age passes ten minutes?"
+  expect: "incident-queue.md"
+  tags: [lexical]
+
+- q: "Why does restarting the consumer hide the bug?"
+  expect: "incident-queue.md"
+  tags: [lexical]
+
+- q: "What is backed up and what is rebuilt on restore?"
+  expect: "backup-policy.md"
+  tags: [lexical]
+
+- q: "Why do restores take several minutes?"
+  expect: "backup-policy.md"
+  tags: [semantic]
+
+- q: "How long is an on-call rotation?"
+  expect: "oncall-rotation.md"
+  tags: [lexical]
+
+- q: "Who is the named secondary during a rotation?"
+  expect: "oncall-rotation.md"
+  tags: [lexical]
+
+- q: "What are customers charged for?"
+  expect: "pricing-model.md"
+  tags: [lexical]
+
+- q: "Why not charge per seat?"
+  expect: "pricing-model.md"
+  tags: [lexical]
+
+- q: "What are the first three actions for a new user?"
+  expect: "onboarding-flow.md"
+  tags: [lexical]
+
+- q: "Why did new users leave at the first screen?"
+  expect: "onboarding-flow.md"
+  tags: [semantic]
+
+- q: "Is telemetry enabled by default?"
+  expect: "telemetry-policy.md"
+  tags: [lexical]
+
+- q: "What is the cost of having no usage data at all?"
+  expect: "telemetry-policy.md"
+  tags: [semantic]
+
+- q: "How are Notion pages imported?"
+  expect: "migration-notion.md"
+  tags: [lexical]
+
+- q: "What is lost when nested databases become flat notes?"
+  expect: "migration-notion.md"
+  tags: [lexical]
+
+- q: "How do users narrow results without filling in a form?"
+  expect: "search-filters.md"
+  tags: [semantic]
+
+- q: "What breaks when a query contains a colon?"
+  expect: "search-filters.md"
+  tags: [lexical]
+
+- q: "Why must every answer cite a source?"
+  expect: "answer-citations.md"
+  tags: [lexical]
+
+- q: "When is refusing to answer the right behaviour?"
+  expect: "answer-citations.md"
+  tags: [semantic]
+
+- q: "What happens when the chat model is unavailable?"
+  expect: "model-fallback.md"
+  tags: [lexical]
+
+- q: "What is the risk of degrading to search results?"
+  expect: "model-fallback.md"
+  tags: [lexical]
+
+- q: "Do we ship a full force graph?"
+  expect: "graph-scope.md"
+  tags: [lexical]
+
+- q: "Why is the graph view capped?"
+  expect: "graph-scope.md"
+  tags: [lexical]
+
+- q: "How are two machines kept in sync?"
+  expect: "sync-strategy.md"
+  tags: [lexical]
+
+- q: "How are conflicting edits detected?"
+  expect: "sync-strategy.md"
+  tags: [semantic]
+
+- q: "What must be deleted when a note is deleted?"
+  expect: "retention-rules.md"
+  tags: [lexical]
+
+- q: "How is model spend capped?"
+  expect: "cost-guard.md"
+  tags: [lexical]
+
+- q: "What is the accessibility baseline?"
+  expect: "accessibility.md"
+  tags: [lexical]
+
+- q: "What language is the interface in?"
+  expect: "localization.md"
+  tags: [lexical]
+
+- q: "How are PDFs handled?"
+  expect: "pdf-pipeline.md"
+  tags: [lexical]
+
+- q: "How are project name variants handled?"
+  expect: "entity-linking.md"
+  tags: [lexical]
+
+- q: "How many items are in the daily digest?"
+  expect: "digest-design.md"
+  tags: [lexical]
+
+- q: "What kinds of tests do we run?"
+  expect: "test-strategy.md"
+  tags: [lexical]
+
+- q: "How is a release cut?"
+  expect: "release-process.md"
+  tags: [lexical]
+
+- q: "What must every design doc answer?"
+  expect: "doc-style.md"
+  tags: [lexical]
