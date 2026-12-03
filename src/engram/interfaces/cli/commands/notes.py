@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .... import api, config
-from .. import app
+from .. import runtime
 
 
 def _cmd_add(args) -> int:
@@ -56,7 +56,7 @@ def _cmd_triage(_args) -> int:
 
 def _cmd_memory(args) -> int:
     cfg = config.load()
-    record = api.memory(app._connect(cfg), cfg, args.entity)
+    record = api.memory(runtime._connect(cfg), cfg, args.entity)
     if record is None:
         print(f"nothing remembered about {args.entity!r}")
         return 1
@@ -72,7 +72,7 @@ def _cmd_memory(args) -> int:
 
 def _cmd_entities(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
 
     if args.eval:
         result = api.evaluate_entities(cfg, Path(args.eval))
@@ -99,7 +99,7 @@ def _cmd_entities(args) -> int:
 
 def _cmd_links(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
 
     if args.broken:
         rows = api.broken_links(conn, cfg)
@@ -171,7 +171,7 @@ def _cmd_trash(_args) -> int:
 
 def _cmd_propose(_args) -> int:
     cfg = config.load()
-    result = api.propose(app._connect(cfg), cfg)
+    result = api.propose(runtime._connect(cfg), cfg)
     print(f"{result['merges']} merge and {result['links']} link proposals")
     return 0
 
@@ -188,7 +188,7 @@ def _cmd_proposals(args) -> int:
         print(f"rejected {args.reject}")
         return 0
 
-    rows = api.proposals(app._connect(cfg))
+    rows = api.proposals(runtime._connect(cfg))
     if not rows:
         print("no pending proposals (run: engram propose)")
         return 0
@@ -217,7 +217,7 @@ def _cmd_properties(args) -> int:
 
 def _cmd_notes(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
     try:
         result = api.note_list(
             conn, cfg, api.parse_property_filters(args.where or ""), args.sort

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .... import api, config
 from ....core.errors import EngramError
-from .. import app
+from .. import runtime
 
 
 def _cmd_watch(args) -> int:
@@ -59,7 +59,7 @@ def _cmd_contradictions(args) -> int:
         )
         return 0 if result["precision"] >= 0.8 else 1
 
-    found = api.contradictions(app._connect(cfg), cfg)
+    found = api.contradictions(runtime._connect(cfg), cfg)
     if not found:
         print("no contradictions found (this needs a model endpoint)")
         return 0
@@ -75,7 +75,7 @@ def _cmd_feedback(args) -> int:
     import yaml
 
     cfg = config.load()
-    rows = api.feedback_questions(app._connect(cfg))
+    rows = api.feedback_questions(runtime._connect(cfg))
     if args.export:
         payload = [{"q": row["q"], "expect": row["expect"]} for row in rows]
         Path(args.export).write_text(
@@ -92,7 +92,7 @@ def _cmd_feedback(args) -> int:
 
 def _cmd_table(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
 
     hits = api.search(conn, cfg, args.query, k=args.k)
     if not hits:

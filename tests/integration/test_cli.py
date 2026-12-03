@@ -40,14 +40,14 @@ class CliTest(unittest.TestCase):
         self.env.start()
 
         self._connections: list = []
-        self._connect = cli.app._connect
+        self._connect = cli.runtime._connect
 
         def connect(cfg):
             conn = self._connect(cfg)
             self._connections.append(conn)
             return conn
 
-        self.connect_patch = patch.object(cli.app, "_connect", connect)
+        self.connect_patch = patch.object(cli.runtime, "_connect", connect)
         self.connect_patch.start()
 
         self.run_cli(["ingest"], expect=0)

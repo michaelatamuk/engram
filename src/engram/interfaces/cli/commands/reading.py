@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .... import api, config
 from ....core.errors import EngramError
-from .. import app
+from .. import runtime
 
 
 def _cmd_import(args) -> int:
@@ -36,7 +36,7 @@ def _cmd_import(args) -> int:
 
 def _cmd_digest(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
     data = api.digest(conn, cfg)
 
     if args.send:
@@ -65,7 +65,7 @@ def _cmd_digest(args) -> int:
 
 def _cmd_related(args) -> int:
     cfg = config.load()
-    rows = api.related(app._connect(cfg), cfg, args.path, k=args.k)
+    rows = api.related(runtime._connect(cfg), cfg, args.path, k=args.k)
     if not rows:
         print("nothing related yet")
         return 0

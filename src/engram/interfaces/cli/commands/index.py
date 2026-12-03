@@ -9,7 +9,7 @@ from pathlib import Path
 from .... import api, config, evaluation
 from ....core.errors import EngramError
 from ....store import sqlite
-from .. import app
+from .. import runtime
 
 ARROW = "\u203a"
 DASH = "\u2014"
@@ -17,7 +17,7 @@ DASH = "\u2014"
 
 def _cmd_ingest(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
     if args.reset:
         sqlite.reset(conn)
         print("index reset")
@@ -34,7 +34,7 @@ def _cmd_ingest(args) -> int:
 
 def _cmd_find(args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
 
     if args.all:
         found = api.matches(conn, cfg, args.query)
@@ -61,7 +61,7 @@ def _cmd_find(args) -> int:
 
 def _cmd_ask(args) -> int:
     cfg = config.load()
-    result = api.answer(app._connect(cfg), cfg, args.question, k=args.k)
+    result = api.answer(runtime._connect(cfg), cfg, args.question, k=args.k)
     print(result["answer"])
     if result["sources"]:
         print("\nsources:")
@@ -73,7 +73,7 @@ def _cmd_ask(args) -> int:
 
 def _cmd_stats(_args) -> int:
     cfg = config.load()
-    conn = app._connect(cfg)
+    conn = runtime._connect(cfg)
     data = api.stats(conn, cfg)
     print(f"vault     {data['vault']}")
     print(f"index     {data['index']}")
@@ -85,7 +85,7 @@ def _cmd_stats(_args) -> int:
 
 
 def _cmd_reset(_args) -> int:
-    sqlite.reset(app._connect(config.load()))
+    sqlite.reset(runtime._connect(config.load()))
     print("index reset; vault untouched")
     return 0
 
@@ -102,7 +102,7 @@ def _cmd_eval(args) -> int:
     if not questions:
         raise EngramError(f"no questions tagged {args.tag!r}")
 
-    results = evaluation.run(app._connect(cfg), cfg, questions, k=args.k)
+    results = evaluation.run(runtime._connect(cfg), cfg, questions, k=args.k)
     summary = evaluation.summarize(results, args.k)
 
     if args.json:

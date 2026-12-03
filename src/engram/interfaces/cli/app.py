@@ -1,4 +1,4 @@
-"""Process-level glue: streams, connections and the ``main`` entry point."""
+"""Process-level glue: the ``main`` entry point."""
 
 from __future__ import annotations
 
@@ -6,23 +6,11 @@ import sys
 
 from ... import log
 from ...core.errors import EngramError
-from ...store import sqlite
-from . import parser
-
-
-def _reconfigure_streams() -> None:
-    """Windows consoles default to a legacy code page; never crash on output."""
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
-
-
-def _connect(cfg):
-    return sqlite.connect(cfg.db_path)
+from . import parser, runtime
 
 
 def main(argv: list[str] | None = None) -> int:
-    _reconfigure_streams()
+    runtime._reconfigure_streams()
     args = parser.build_parser().parse_args(argv)
     log.configure(verbose=getattr(args, "verbose", False))
     try:

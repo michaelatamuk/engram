@@ -60,11 +60,9 @@ interfaces/
 - Commands are grouped by the domain they touch, not one module per command.
   Add a command to the matching `cli/commands/` module and register it in
   `cli/parser.py`; `cli/app.py` stays the only entry point.
-- `cli/app.py` owns `_connect`; command modules call `app._connect(cfg)` rather
-  than importing the function by value, so tests can patch one connection
-  factory and every command is covered. This is the only package-internal
-  import cycle (`app` -> `parser` -> `commands` -> `app`); it resolves at import
-  time and needs no lazy imports.
+- `cli/runtime.py` owns `_connect` and stream reconfiguration; command modules
+  call `runtime._connect(cfg)`, so tests patch one connection factory and every
+  command is covered. There is no `app` <-> `commands` cycle.
 - Telegram, watcher and doctor keep the transport/loop apart from the glue that
   the CLI calls. Their package `__init__` re-exports `run` (and the rest), so
   `patch("engram.interfaces.watcher.run")` and
