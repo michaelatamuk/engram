@@ -240,10 +240,10 @@ their remaining exit checks are tracked in
 [`docs/competitive-gaps.md`](docs/competitive-gaps.md). The last tagged release
 is `v0.1.3`.
 
-The current line is **0.3 — capture and first run**. C2b (Apple Notes,
-attachments and link rewrite), C3 (OCR), C4 (iOS capture) and C5
-(email/meeting) are open. Versions are milestone cuts, not a promise that every
-item in the plan ships before the next tag.
+The current line is **0.3 — capture and first run**. C2b (Apple Notes and
+attachments), C3 (OCR), C4 (iOS capture) and C5 (email/meeting) are open.
+Versions are milestone cuts, not a promise that every item in the plan ships
+before the next tag.
 
 ## Develop
 
