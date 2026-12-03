@@ -1,0 +1,62 @@
+name: eval-real
+
+# Manual only: the committed CI gate stays deterministic on the hash embedder.
+# This workflow measures a real embedding endpoint against the same corpus, so
+# the numbers are comparable across runs but never replace eval/baseline.json.
+on:
+  workflow_dispatch:
+    inputs:
+      questions:
+        description: Question file (relative to the repository)
+        required: true
+        default: eval/questions.yaml
+      corpus:
+        description: Corpus or vault directory (relative to the repository)
+        required: true
+        default: eval/corpus
+      k:
+        description: Retrieval depth
+        required: true
+        default: "5"
+      model:
+        description: Embedding model name (overrides ENGRAM_EMBED_MODEL)
+        required: false
+        default: ""
+      dim:
+        description: Embedding dimension; must match the model
+        required: true
+        default: "1024"
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    env:
+      ENGRAM_EMBED: api
+      ENGRAM_EMBED_BASE_URL: ${{ secrets.ENGRAM_EMBED_BASE_URL }}
+      ENGRAM_EMBED_API_KEY: ${{ secrets.ENGRAM_EMBED_API_KEY }}
+      ENGRAM_EMBED_MODEL: ${{ inputs.model || secrets.ENGRAM_EMBED_MODEL }}
+      ENGRAM_EMBED_DIM: ${{ inputs.dim }}
+      ENGRAM_VAULT: ${{ inputs.corpus }}
+      ENGRAM_DB: ${{ github.workspace }}/eval-real.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: ingest with the real embedder
+        run: python -m engram ingest --reset
+      - name: measure
+        run: |
+          python -m engram eval \
+            --questions "${{ inputs.questions }}" \
+            --corpus "${{ inputs.corpus }}" \
+            -k "${{ inputs.k }}" \
+            --json | tee eval-real.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-real
+          path: eval-real.json
