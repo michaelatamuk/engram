@@ -18,6 +18,10 @@ const NOTE: NoteResponse = {
   sha: "abc",
   modified: "2026-12-03T00:00:00Z",
   tags: [],
+  title: "",
+  url: "",
+  author: "",
+  status: "",
 };
 
 describe("offline queue", () => {

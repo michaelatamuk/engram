@@ -1,3 +1,5 @@
+import type { components } from "./generated";
+
 export type Hit = {
   path: string;
   heading: string;
@@ -16,17 +18,7 @@ export type Source = {
   end: number | null;
 };
 
-export type Stats = {
-  files: number;
-  chunks: number;
-  vectors: number;
-  embedder: string;
-  vault: string;
-  vault_name: string;
-  obsidian: boolean;
-  graph: boolean;
-  welcome_only: boolean;
-};
+export type Stats = components["schemas"]["Stats"];
 
 export type TagCount = { tag: string; count: number };
 export type TimelineMonth = {
@@ -83,18 +75,7 @@ export type SearchResponse = {
   error?: string;
 };
 
-export type NoteResponse = {
-  path: string;
-  text: string;
-  raw: string;
-  sha: string;
-  modified: string;
-  tags: string[];
-  title?: string;
-  url?: string;
-  author?: string;
-  status?: string;
-};
+export type NoteResponse = components["schemas"]["NoteResponse"];
 
 export type Link = { src: string; alias: string | null };
 export type Outgoing = { dst: string; anchor: string | null; alias: string | null };
@@ -212,28 +193,9 @@ export type Health = {
   sentence: string;
 };
 
-export type ReadingItem = {
-  path: string;
-  title: string;
-  url: string;
-  author: string;
-  saved: string;
-  status: "unread" | "reading" | "done";
-  highlights: number;
-  words: number;
-};
+export type ReadingItem = components["schemas"]["ReadingItem"];
 
-export type ReviewCard = {
-  id: number;
-  annotation_id: number;
-  path: string;
-  quote: string;
-  comment: string;
-  due: string;
-  interval: number;
-  streak: number;
-  orphaned: boolean;
-};
+export type ReviewCard = components["schemas"]["ReviewCard"];
 
 export type PdfPage = { page: number; text: string };
 export type PdfResponse = { path: string; pages: PdfPage[] };
