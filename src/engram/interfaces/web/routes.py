@@ -13,6 +13,7 @@ from ...parse import frontmatter
 from ...providers import llm
 from ...settings_registry import SECRET_KEYS
 from ...store import sqlite
+from . import openapi
 
 
 def _conn(cfg: Settings):
@@ -160,6 +161,9 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         days = int((parse_qs(query).get("days") or ["30"])[0] or 30)
         with closing(_conn(cfg)) as conn:
             return 200, api.model_usage(conn, min(max(days, 1), 365))
+
+    if path == "/api/openapi.json":
+        return 200, openapi.document()
 
     if path == "/api/export/note":
         params = parse_qs(query)

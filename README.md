@@ -270,6 +270,10 @@ npm --prefix web run build                     # emits src/engram/interfaces/web
 engram eval --baseline eval/baseline.json      # recall@5 / MRR / nDCG@5 gate
 ```
 
+The API publishes an OpenAPI 3.1 document at `GET /api/openapi.json`, generated
+from the Pydantic models in `interfaces/web/schemas.py`; the same models validate
+the real responses in tests.
+
 CI runs ruff, mypy, the Python suite, Playwright e2e, both web checks, the wheel
 build and the size budget. The committed retrieval baseline uses the deterministic `hash`
 embedder (recall@5 **0.860**); real-model numbers live separately in

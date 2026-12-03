@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engram import api, config
+from engram.interfaces.web.schemas import Highlight, ReadingItem
 from engram.store import sqlite
 
 
@@ -55,6 +56,11 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(
             api.reading_items(self.conn, self.cfg)[0]["status"], "done"
         )
+
+    def test_api_shapes_validate_against_pydantic(self):
+        ReadingItem.model_validate(api.reading_items(self.conn, self.cfg)[0])
+        api.annotate(self.cfg, self.note, "the key idea", "typed", 0, 12)
+        Highlight.model_validate(api.highlight_all(self.conn)[0])
 
     def test_save_reading_stores_the_text_offline(self):
         with patch(
@@ -267,3 +273,13 @@ class ReadingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SchemaValidationTest(unittest.TestCase):
+    def test_openapi_document_has_components(self):
+        from engram.interfaces.web import openapi
+
+        document = openapi.document()
+        self.assertEqual(document["openapi"], "3.1.0")
+        self.assertIn("ReadingItem", document["components"]["schemas"])
+        self.assertIn("/api/reading", document["paths"])
