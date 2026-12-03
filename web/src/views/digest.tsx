@@ -187,6 +187,19 @@ export function DigestView() {
             {digest.saved.map((item) => (
               <li key={item.name}>
                 {item.name} <span class="muted">· {item.count} results</span>
+                {item.stale ? <span class="muted"> · stale</span> : null}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      {digest.reviews?.length > 0 ? (
+        <Section title="Reviews due">
+          <ul>
+            {digest.reviews.map((item) => (
+              <li key={item.id}>
+                “{item.quote}” <span class="muted">({link(item.path)})</span>
               </li>
             ))}
           </ul>
@@ -196,7 +209,8 @@ export function DigestView() {
       {digest.tasks.length === 0 &&
       digest.projects.length === 0 &&
       digest.on_this_day.length === 0 &&
-      digest.zero_results.length === 0 ? (
+      digest.zero_results.length === 0 &&
+      (digest.reviews?.length ?? 0) === 0 ? (
         <div class="empty">Nothing to resurface yet. Capture or write a note.</div>
       ) : null}
     </div>

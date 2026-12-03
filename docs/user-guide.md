@@ -32,6 +32,18 @@ Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 - `tag:`, `path:`, `after:` and `before:` narrow the query; typed properties
   narrow the **Notes** page (`status=active`).
 
+## Reading and review
+
+Open **Reading** to save a URL. The text is extracted once into `reading/`
+with its source, author and status; the reader keeps progress, supports `j`/`k`
+and a 65-character measure, and works offline for saved items. Select text and
+press `h` (or use the keyboard) to highlight with an optional comment. A
+highlight survives edits by re-anchoring, becomes searchable, exports as a
+quote and can become a linked note. PDFs use their text layer and page numbers.
+Due highlights appear in **Review** (`1` remembered, `2` forgot, `3` later) and
+in the digest, capped at 20 a day. `engram readwise export.csv` imports an
+existing library.
+
 ## Edit and organise
 
 The note view renders markdown, offers a table of contents, backlinks, tags,

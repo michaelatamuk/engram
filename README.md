@@ -74,6 +74,19 @@ and flush on reconnect; a conflicting edit shows **pending**, **conflict** or
 Search, answers and indexing still require the server. Turn the whole feature
 off with `privacy.offline_app = false` (or `ENGRAM_PWA=off`).
 
+## Reading and review
+
+Save a URL from **Reading**; the page text is extracted once and kept in
+`reading/` with its source, author and status, so the original can disappear.
+The reader uses a 65-character measure, keeps progress, and supports `j`/`k`.
+Select text and press `h` (or use the keyboard selection) to make a highlight
+with an optional comment. Highlights keep their offsets and quote, survive
+edits by re-anchoring, become ordinary searchable passages, and can turn into
+a linked note in one click. PDFs use their text layer with page numbers and
+normalised rectangles. Due highlights return on a 1, 3, 7, 21, 60-day schedule
+in **Review** (`1`, `2`, `3`) and in the digest, capped at 20 a day.
+`engram readwise export.csv|json` imports an existing Readwise library.
+
 ## Notes
 
 ```bash
@@ -222,7 +235,7 @@ Numbers from a real model are recorded separately with
 
 ## Roadmap
 
-`docs/roadmap.md` — 15 slices, 203 checkboxes: from index correctness and a
+`docs/roadmap.md` - 15 slices, 204 checkboxes: from index correctness and a
 real evaluation gate, through capture, memory and the GUI, to offline use and
 release.
 

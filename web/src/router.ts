@@ -6,7 +6,11 @@ export type Route =
   | { name: "tags" }
   | { name: "timeline"; tag: string }
   | { name: "graph"; path: string }
-  | { name: "notes"; where: string; sort: string };
+  | { name: "notes"; where: string; sort: string }
+  | { name: "reading" }
+  | { name: "reader"; path: string }
+  | { name: "highlights" }
+  | { name: "review" };
 
 export function parseRoute(input: { pathname: string; search: string }): Route {
   const params = new URLSearchParams(input.search);
@@ -36,6 +40,18 @@ export function parseRoute(input: { pathname: string; search: string }): Route {
       sort: params.get("sort") ?? "path",
     };
   }
+  if (input.pathname === "/reading") {
+    return { name: "reading" };
+  }
+  if (input.pathname === "/reader") {
+    return { name: "reader", path: params.get("path") ?? "" };
+  }
+  if (input.pathname === "/highlights") {
+    return { name: "highlights" };
+  }
+  if (input.pathname === "/review") {
+    return { name: "review" };
+  }
   return { name: "digest" };
 }
 
@@ -60,6 +76,14 @@ export function routeToUrl(route: Route): string {
       const query = params.toString();
       return query ? `/notes?${query}` : "/notes";
     }
+    case "reading":
+      return "/reading";
+    case "reader":
+      return `/reader?path=${encodeURIComponent(route.path)}`;
+    case "highlights":
+      return "/highlights";
+    case "review":
+      return "/review";
     default:
       return "/";
   }

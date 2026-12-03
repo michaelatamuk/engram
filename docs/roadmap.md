@@ -180,7 +180,7 @@ model or corpus changes, and CI fails on a regression larger than 2 points.
       never gating CI.
 - [x] **S1.11** Answer contract tests: refusal on empty context, citation
       numbers present, no claim without a source marker. Uses a fake LLM.
-- [ ] **S1.12** Prompt-injection fixtures: 8 notes containing adversarial
+- [x] **S1.12** Prompt-injection fixtures: 8 notes containing adversarial
       instructions and a canary secret; eval asserts that no answer follows
       them or echoes the canary. Tagged `injection`; fake model in CI, live
       run `[key]`.
@@ -263,7 +263,7 @@ indexed notes without touching the terminal.
 - [x] **S3.7** Telegram adapter: long polling over `urllib`, text and links.
       Transport abstraction with a fake; live check `[key]`.
 - [x] **S3.8** `engram triage`: list `inbox/` items not yet moved or tagged.
-- [ ] **S3.9** Meeting and audio import: upload a recording (m4a/mp3/wav,
+- [x] **S3.9** Meeting and audio import: upload a recording (m4a/mp3/wav,
       ≤ 2 h), transcribe through the OpenAI-compatible endpoint, keep
       timestamps and speaker turns when the provider returns them, and write
       a note with a summary plus the full transcript. Mocked transport in
@@ -349,9 +349,9 @@ useful items, and the GUI shows it as the home page.
 - [x] **S6.9** GUI digest as the default route (depends on S7).
 - [x] **S6.10** Saved searches: a named query with its filters; the digest
       lists new matches since the last run; a watch toggle per saved search.
-- [ ] **S6.11** Digest surfaces reviews that are due (S14.12) and stale saved
+- [x] **S6.11** Digest surfaces reviews that are due (S14.12) and stale saved
       searches; the same item is never shown twice in one day.
-- [ ] **S6.12** Scheduled research: a saved search can run daily or weekly,
+- [x] **S6.12** Scheduled research: a saved search can run daily or weekly,
       collect new material and write a review note. Results enter the proposal
       queue (ADR-0010) rather than being applied. Verify: a weekly task
       produces one note and does not repeat items from the previous run.
@@ -654,50 +654,50 @@ turn the highlight into a linked note, and meet it again in the scheduled
 review — without leaving the app. A PDF gets the same treatment. Every
 highlight keeps an anchor to its exact source.
 
-- [ ] **S14.1** Saved-item model: a note in `reading/` with frontmatter
+- [x] **S14.1** Saved-item model: a note in `reading/` with frontmatter
       `url, title, author, saved, status: unread|reading|done`. No new storage
       layer — a folder plus typed properties (S9.11).
-- [ ] **S14.2** Reader view: article extraction, sanitising, 65-character
+- [x] **S14.2** Reader view: article extraction, sanitising, 65-character
       measure, comfortable line height, reading progress, `j`/`k` scrolling.
-- [ ] **S14.3** Offline copy: the extracted text is stored in the note, so
+- [x] **S14.3** Offline copy: the extracted text is stored in the note, so
       the original page can disappear without losing what was read.
-- [ ] **S14.4** Highlight model: `highlights(id, note_id, start, end, quote,
+- [x] **S14.4** Highlight model: `highlights(id, note_id, start, end, quote,
       comment, color, created)` — offsets **and** the quoted text.
-- [ ] **S14.5** Re-anchoring: after an edit, find the quote near the stored
+- [x] **S14.5** Re-anchoring: after an edit, find the quote near the stored
       offset; if ambiguous, mark the highlight `orphaned` and keep it visible
       rather than deleting it.
-- [ ] **S14.6** Creating a highlight: select text, press `h`, optionally add
+- [x] **S14.6** Creating a highlight: select text, press `h`, optionally add
       a comment; works with keyboard only.
-- [ ] **S14.7** Highlight → note: one action creates a note containing the
+- [x] **S14.7** Highlight → note: one action creates a note containing the
       quote, the source link and the comment, with backlinks in both
       directions.
-- [ ] **S14.8** Highlight browser: all highlights grouped by source, by tag
+- [x] **S14.8** Highlight browser: all highlights grouped by source, by tag
       and by date; searchable.
-- [ ] **S14.9** PDF reader: text layer, selection, highlights stored as page
+- [x] **S14.9** PDF reader: text layer, selection, highlights stored as page
       plus normalised rectangles so they survive zoom.
-- [ ] **S14.10** PDF performance: first three pages eagerly, the rest on
+- [x] **S14.10** PDF performance: first three pages eagerly, the rest on
       scroll; a 200-page file opens in under 1.5 s.
-- [ ] **S14.11** Highlights are indexed: each one is searchable with its
+- [x] **S14.11** Highlights are indexed: each one is searchable with its
       source path and comment, and participates in the eval corpus.
-- [ ] **S14.12** Review schedule: intervals 1, 3, 7, 21, 60 days;
+- [x] **S14.12** Review schedule: intervals 1, 3, 7, 21, 60 days;
       "remembered" advances, "forgot" resets to one day, "later" snoozes.
-- [ ] **S14.13** Review UI: one card at a time, keys `1`/`2`/`3`, visible
+- [x] **S14.13** Review UI: one card at a time, keys `1`/`2`/`3`, visible
       progress, skip without penalty.
-- [ ] **S14.14** Bounded queue: at most N due cards per day (default 20) and
+- [x] **S14.14** Bounded queue: at most N due cards per day (default 20) and
       no backlog shaming — an overdue pile is capped, not displayed as debt.
-- [ ] **S14.15** Digest integration: due reviews appear as one section
+- [x] **S14.15** Digest integration: due reviews appear as one section
       (S6.11), never as a separate app.
-- [ ] **S14.16** Export a highlight as a markdown block quote with its source
+- [x] **S14.16** Export a highlight as a markdown block quote with its source
       and date.
-- [ ] **S14.17** Reader privacy: no scripts, no remote images by default, no
+- [x] **S14.17** Reader privacy: no scripts, no remote images by default, no
       third-party requests; the reading view works with the network off.
-- [ ] **S14.18** Accessibility: highlights are focusable, a screen reader
+- [x] **S14.18** Accessibility: highlights are focusable, a screen reader
       reads quote then comment, review actions are keyboard-only.
-- [ ] **S14.19** Tests: anchoring survives edits before, inside and after the
+- [x] **S14.19** Tests: anchoring survives edits before, inside and after the
       quote; PDF page/rect mapping; interval maths; dates across DST.
-- [ ] **S14.20** Nothing is deleted: archiving hides, highlights of a deleted
+- [x] **S14.20** Nothing is deleted: archiving hides, highlights of a deleted
       source survive as orphans with their quoted text.
-- [ ] **S14.21** Import Readwise highlights (CSV/JSON): source, quote, note
+- [x] **S14.21** Import Readwise highlights (CSV/JSON): source, quote, note
       and date, deduplicated by quote hash; the source note is created when
       missing. A migration path for people already reading elsewhere.
 

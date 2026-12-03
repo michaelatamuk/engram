@@ -198,6 +198,26 @@
 - Model audit: migration 0014 adds `model_calls` (model, purpose, prompt hash,
   token counts, latency) with no prompt or note text, and Settings shows usage
   per day and purpose.
+- Reading and review: save a URL into `reading/` with url/title/author/saved/
+  status; the extracted text is stored in the note. A reader view with a
+  65-character measure, progress, `j`/`k`, a clean text layer for PDFs, and
+  highlights saved with offsets, quote, comment, page and normalised rects.
+  Re-anchoring moves a highlight after edits and marks it orphaned rather than
+  deleting it. One click turns a highlight into a linked note. Search indexes
+  every highlight with its source and comment. Highlights group by source,
+  date or tag; export as a quote. Reviews use 1/3/7/21/60-day intervals,
+  remembered/forgot/later, a capped daily queue and one digest section.
+  `engram readwise` imports CSV/JSON with dedupe. Migration 0015 adds the
+  review and digest-memory tables.
+- Prompt-injection fixtures: eight adversarial notes under `eval/injection/`
+  with tests that every retrieved passage stays inside `<untrusted>` and the
+  data rule is stated by the system prompt.
+- Audio import: `engram audio file.m4a` transcribes through the configured STT
+  endpoint and writes the transcript to the inbox, with tags and a title.
+- Scheduled research: saved searches can be `daily`, `weekly` or `off`; the
+  server and `engram research` run due ones, write one review note of new
+  results, remember what was already shown, and put the batch in the proposal
+  queue. Migration 0016 adds the frequency and seen tables.
 
 ## 0.1.0 — 2026-12-03
 

@@ -32,8 +32,12 @@ import {
 } from "./store";
 import { DigestView } from "./views/digest";
 import { GraphLazy } from "./views/graph-lazy";
+import { HighlightsView } from "./views/highlights";
 import { NoteView } from "./views/note";
 import { NotesView } from "./views/notes";
+import { ReaderView } from "./views/reader";
+import { ReadingView } from "./views/reading";
+import { ReviewView } from "./views/review";
 import { SearchView } from "./views/search";
 import { SettingsView } from "./views/settings";
 import { TagsView } from "./views/tags";
@@ -42,7 +46,10 @@ import { TimelineView } from "./views/timeline";
 const LINKS: { label: string; target: Route }[] = [
   { label: "Search", target: { name: "search", q: "" } },
   { label: "Notes", target: { name: "notes", where: "", sort: "path" } },
+  { label: "Reading", target: { name: "reading" } },
   { label: "Digest", target: { name: "digest" } },
+  { label: "Review", target: { name: "review" } },
+  { label: "Highlights", target: { name: "highlights" } },
   { label: "Tags", target: { name: "tags" } },
   { label: "Timeline", target: { name: "timeline", tag: "" } },
   { label: "Graph", target: { name: "graph", path: "" } },
@@ -243,7 +250,11 @@ export function App() {
       <main
         id="main"
         class={
-          current.name === "search" || current.name === "note" ? undefined : "single"
+          current.name === "search" ||
+          current.name === "note" ||
+          current.name === "reader"
+            ? undefined
+            : "single"
         }
       >
         {current.name === "search" ? <SearchView query={current.q} /> : null}
@@ -256,6 +267,10 @@ export function App() {
         {current.name === "notes" ? (
           <NotesView where={current.where} sort={current.sort} />
         ) : null}
+        {current.name === "reading" ? <ReadingView /> : null}
+        {current.name === "reader" ? <ReaderView path={current.path} /> : null}
+        {current.name === "highlights" ? <HighlightsView /> : null}
+        {current.name === "review" ? <ReviewView /> : null}
       </main>
 
       <nav class="bottom-nav" aria-label="Mobile">

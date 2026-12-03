@@ -21,7 +21,8 @@ With `ENGRAM_EMBED=hash`, nothing leaves and no model is called.
 
 The browser never sends notes anywhere except the engram server it came from.
 The service worker precaches the shell, not note bodies; offline note copies
-stay in the browser's IndexedDB.
+stay in the browser's IndexedDB. The reading view has no scripts, no remote
+images and no third-party requests: saved pages are stored as text.
 
 ## What is logged
 

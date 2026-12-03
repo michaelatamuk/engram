@@ -10,12 +10,12 @@ web/src/
 ├── store.ts            signals: route, theme, toasts, palette, selection
 ├── api/                client + types mirrored by a Python contract test
 ├── views/              digest, search, note, notes, tags, timeline, graph,
-│                       settings
+│                       settings, reading, reader, highlights, review
 ├── components/         highlight, palette, help, toasts, markdown
 └── styles/             tokens, base, app
 ```
 
-One shell, eight routes. `pip install` ships the built `dist`; the server
+One shell, twelve routes. `pip install` ships the built `dist`; the server
 falls back to `index.html` for extension-less paths, so client routes survive
 a reload. The graph view is a separate chunk, fetched on first visit.
 
@@ -102,8 +102,8 @@ spinners. Search announces the result count with `aria-live="polite"`.
 
 | Asset | Budget | Current |
 |---|---|---|
-| JS | 150 kB gzip | 56.9 kB (+1.1 graph, +2.8 PWA client) |
-| CSS | 20 kB gzip | 4.5 kB |
+| JS | 150 kB gzip | 60.5 kB (+1.1 graph, +2.8 PWA client) |
+| CSS | 20 kB gzip | 4.8 kB |
 
 `npm run size` fails the build above budget and runs in CI after
 `npm run build`.

@@ -73,6 +73,10 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
                 target.stat().st_mtime, UTC
             ).isoformat(timespec="seconds"),
             "tags": list(frontmatter.tags_of(meta)),
+            "title": str(meta.get("title") or ""),
+            "url": str(meta.get("url") or ""),
+            "author": str(meta.get("author") or ""),
+            "status": str(meta.get("status") or ""),
         }
 
     if path == "/api/links":
@@ -170,6 +174,36 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
 
     if path == "/api/export/digest":
         return 200, api.export_digest(cfg)
+
+    if path == "/api/reading":
+        with closing(_conn(cfg)) as conn:
+            return 200, {"items": api.reading_items(conn, cfg)}
+
+    if path == "/api/highlights":
+        q = (parse_qs(query).get("q") or [""])[0]
+        with closing(_conn(cfg)) as conn:
+            return 200, {"items": api.highlight_all(conn, q)}
+
+    if path == "/api/highlights/export":
+        raw = (parse_qs(query).get("id") or [""])[0]
+        try:
+            return 200, api.export_highlight(cfg, int(raw))
+        except (RuntimeError, ValueError) as exc:
+            return 404, {"error": str(exc)}
+
+    if path == "/api/pdf":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        try:
+            return 200, api.pdf_pages(cfg, rel)
+        except RuntimeError as exc:
+            return 400, {"error": str(exc)}
+
+    if path == "/api/reviews/due":
+        raw = (parse_qs(query).get("limit") or ["20"])[0]
+        with closing(_conn(cfg)) as conn:
+            return 200, {"items": api.due_reviews(conn, limit=int(raw or 20))}
 
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
@@ -305,6 +339,9 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
                 str(body.get("comment") or ""),
                 int(start) if isinstance(start, int) else None,
                 int(end) if isinstance(end, int) else None,
+                color=str(body.get("color") or "amber"),
+                page=int(body["page"]) if isinstance(body.get("page"), int) else None,
+                rects=body.get("rects") if isinstance(body.get("rects"), list) else None,
             )
         except RuntimeError as exc:
             return 409, {"error": str(exc)}
@@ -424,6 +461,47 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
 
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)
+
+    if path == "/api/reading":
+        url = str(body.get("url") or "").strip()
+        if not url:
+            return 400, {"error": "missing url"}
+        try:
+            return 200, api.save_reading(cfg, url, str(body.get("author") or ""))
+        except RuntimeError as exc:
+            return 200, {"error": str(exc)}
+
+    if path == "/api/reading/status":
+        target = str(body.get("path") or "").strip()
+        status = str(body.get("status") or "").strip()
+        if not target:
+            return 400, {"error": "missing path"}
+        try:
+            return 200, api.set_reading_status(cfg, target, status)
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/highlights/note":
+        try:
+            return 200, api.highlight_to_note(cfg, int(body.get("id") or 0))
+        except (RuntimeError, ValueError) as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/reviews":
+        try:
+            return 200, api.add_review(cfg, int(body.get("annotation_id") or 0))
+        except (RuntimeError, ValueError) as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/reviews/answer":
+        try:
+            return 200, api.answer_review(
+                cfg,
+                int(body.get("id") or 0),
+                str(body.get("result") or ""),
+            )
+        except (RuntimeError, ValueError) as exc:
+            return 409, {"error": str(exc)}
 
     return 404, {"error": "not found"}
 

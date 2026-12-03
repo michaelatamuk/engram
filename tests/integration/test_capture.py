@@ -74,6 +74,22 @@ class CaptureTest(unittest.TestCase):
         self.assertIn("untagged", pending[0]["title"])
         self.assertTrue(pending[0]["path"].startswith("inbox/"))
 
+    def test_audio_import_transcribes_into_inbox(self):
+        audio = self.cfg.vault / "meeting.m4a"
+        audio.write_bytes(b"fake audio")
+        with patch(
+            "engram.providers.llm.transcribe",
+            return_value="The meeting decided to ship on Friday.",
+        ):
+            result = api.import_audio(
+                self.cfg, audio, title="Weekly meeting", tags=("meeting",)
+            )
+
+        self.assertFalse(result["duplicate"])
+        text = (self.cfg.vault / result["path"]).read_text(encoding="utf-8")
+        self.assertIn("ship on Friday", text)
+        self.assertIn("audio:meeting.m4a", text)
+
     def test_url_capture_uses_the_page_title(self):
         with patch(
             "engram.api.url_reader.fetch",

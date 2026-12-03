@@ -221,6 +221,7 @@ def _ingest(
         )
         sqlite.replace_tags(conn, file_id, document.tags)
         sqlite.replace_properties(conn, rel, _property_rows(document.meta))
+        reanchor_annotations(conn, rel, document.text)
         _record_entities(conn, cfg, rel, document)
         _record_event(conn, "note.added" if created else "note.updated", rel)
 
@@ -279,11 +280,22 @@ def _ingest(
             sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
             counters["chunks"] += 1
 
+        for annotation_row in sqlite.annotations_for(conn, rel):
+            _index_annotation(
+                conn,
+                cfg,
+                rel,
+                int(annotation_row["id"]),
+                annotation_row["quote"],
+                annotation_row["comment"],
+            )
+
     if reconcile:
         for row in sqlite.all_files(conn):
             if row["path"] in seen:
                 continue
             sqlite.delete_file(conn, int(row["id"]))
+            sqlite.orphan_annotations(conn, row["path"])
             sqlite.replace_mentions(conn, row["path"], [])
             _record_event(conn, "note.removed", row["path"])
             # Same bytes under a new name is a rename, not a deletion.
@@ -921,6 +933,8 @@ def write_note(
     sha = hashlib.sha256(target.read_bytes()).hexdigest()
     conn = sqlite.connect(cfg.db_path)
     try:
+        _, body = frontmatter.split(content)
+        reanchor_annotations(conn, rel, body)
         ingest(conn, cfg)
     finally:
         conn.close()
@@ -1133,6 +1147,9 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
         drop = str(payload["drop"])
         delete_note(cfg, drop)
         return {"trashed": drop, "kept": str(payload["keep"])}
+
+    if kind == "research":
+        return {"note": str(payload.get("note", "")), "kept": "review only"}
 
     return {"skipped": f"unknown kind {kind}"}
 
@@ -1396,14 +1413,23 @@ def _serendipity(conn, now: datetime) -> str | None:
 
 def _saved_matches(conn, cfg: Settings) -> list[dict]:
     found: list[dict] = []
+    now = datetime.now(UTC)
     for row in sqlite.saved_searches(conn):
         hits = _search(conn, cfg, row["query"], k=3)
+        last_run = row["last_run"]
+        stale = True
+        if last_run:
+            try:
+                stale = (now - datetime.fromisoformat(last_run)).days >= 7
+            except ValueError:
+                stale = True
         found.append(
             {
                 "name": row["name"],
                 "query": row["query"],
                 "count": len(hits),
                 "top": hits[0]["path"] if hits else None,
+                "stale": stale,
             }
         )
         sqlite.touch_saved_search(conn, row["id"], _now())
@@ -1417,6 +1443,22 @@ def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
     month = (now - timedelta(days=30)).isoformat(timespec="seconds")
 
     recent = [dict(row) for row in sqlite.events_since(conn, week)][:20]
+    review_items: list[dict] = []
+    for item in due_reviews(conn, now.isoformat(timespec="seconds"), 20):
+        key = f"review:{item['id']}"
+        if sqlite.digest_seen(conn, now.date().isoformat(), key):
+            continue
+        sqlite.mark_digest_seen(conn, now.date().isoformat(), key)
+        review_items.append(item)
+
+    saved_items: list[dict] = []
+    for item in _saved_matches(conn, cfg):
+        key = f"search:{item['name']}"
+        if sqlite.digest_seen(conn, now.date().isoformat(), key):
+            continue
+        sqlite.mark_digest_seen(conn, now.date().isoformat(), key)
+        saved_items.append(item)
+    conn.commit()
 
     return {
         "date": now.date().isoformat(),
@@ -1428,7 +1470,8 @@ def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
             dict(row) for row in sqlite.zero_result_queries(conn, month)
         ],
         "serendipity": _serendipity(conn, now),
-        "saved": _saved_matches(conn, cfg),
+        "saved": saved_items,
+        "reviews": review_items,
     }
 
 
@@ -1469,7 +1512,15 @@ def render_digest(data: dict) -> str:
         [
             f"- {item['name']}: {item['count']} results"
             + (f", top {item['top']}" if item["top"] else "")
+            + (" · stale" if item.get("stale") else "")
             for item in data["saved"]
+        ],
+    )
+    section(
+        "Reviews due",
+        [
+            f"- “{item['quote']}” ({item['path']})"
+            for item in data.get("reviews", [])
         ],
     )
 
@@ -1480,14 +1531,19 @@ def write_digest(cfg: Settings, data: dict) -> dict:
     return write_note(cfg, f"{DIGEST_DIR}{data['date']}.md", render_digest(data))
 
 
-def add_saved_search(cfg: Settings, name: str, query: str) -> dict:
+def add_saved_search(
+    cfg: Settings, name: str, query: str, frequency: str = "off"
+) -> dict:
+    if frequency not in {"off", "daily", "weekly"}:
+        raise EngramError("frequency must be off, daily or weekly")
     conn = sqlite.connect(cfg.db_path)
     try:
         sqlite.add_saved_search(conn, name, query, _now())
+        sqlite.set_saved_frequency(conn, name, frequency)
         conn.commit()
     finally:
         conn.close()
-    return {"name": name, "query": query}
+    return {"name": name, "query": query, "frequency": frequency}
 
 
 def saved_searches(cfg: Settings) -> list[dict]:
@@ -1498,6 +1554,8 @@ def saved_searches(cfg: Settings) -> list[dict]:
                 "name": row["name"],
                 "query": row["query"],
                 "last_run": row["last_run"],
+                "frequency": row["frequency"],
+                "last_research": row["last_research"],
             }
             for row in sqlite.saved_searches(conn)
         ]
@@ -1816,6 +1874,57 @@ def graph(conn, cfg: Settings, limit: int = 1500) -> dict:
 
 
 # ---------------------------------------------------------- annotations
+def reanchor_annotations(conn, rel: str, body: str) -> None:
+    """Move highlight offsets after an edit; never delete an orphan."""
+    for row in sqlite.annotations_for(conn, rel):
+        quote = row["quote"]
+        old = row["start_off"] or 0
+        found = body.find(quote, max(0, old - 80))
+        if found < 0:
+            found = body.find(quote)
+        if found >= 0:
+            sqlite.update_annotation_anchor(
+                conn, int(row["id"]), found, found + len(quote), False
+            )
+        else:
+            sqlite.update_annotation_anchor(
+                conn, int(row["id"]), None, None, True
+            )
+
+
+def _index_annotation(
+    conn,
+    cfg: Settings,
+    rel: str,
+    annotation_id: int,
+    quote: str,
+    comment: str = "",
+) -> None:
+    """Highlights are ordinary chunks, so search and citations see them."""
+    row = sqlite.find_file(conn, rel)
+    if row is None:
+        return
+    existing = sqlite.chunk_for_annotation(conn, annotation_id)
+    if existing is not None:
+        sqlite.delete_chunk(conn, int(existing["id"]))
+    text = f"Highlight from {rel}: {quote.strip()}"
+    if comment.strip():
+        text += f"\n{comment.strip()}"
+    vector = embeddings.embed([text], cfg)[0]
+    chunk_id = sqlite.add_chunk(
+        conn,
+        int(row["id"]),
+        100_000 + annotation_id,
+        "Highlight",
+        text,
+        core_simhash.to_signed(core_simhash.simhash(text)),
+        None,
+        None,
+        annotation_id=annotation_id,
+    )
+    sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
+
+
 def annotate(
     cfg: Settings,
     rel: str,
@@ -1823,8 +1932,11 @@ def annotate(
     comment: str = "",
     start_off: int | None = None,
     end_off: int | None = None,
+    color: str = "amber",
+    page: int | None = None,
+    rects: list[dict] | None = None,
 ) -> dict:
-    """Record a highlight or comment on a passage. The note is not rewritten."""
+    """Record a highlight. The note is not rewritten."""
     text = quote.strip()
     if not text:
         raise EngramError("select a passage first")
@@ -1843,7 +1955,11 @@ def annotate(
             end_off,
             comment.strip()[:2000],
             _now(),
+            color=color or "amber",
+            page=page,
+            rects=json.dumps(rects) if rects else None,
         )
+        _index_annotation(conn, cfg, rel, annotation_id, text, comment)
         conn.commit()
     finally:
         conn.close()
@@ -1860,6 +1976,10 @@ def list_annotations(conn, rel: str) -> list[dict]:
             "start_off": row["start_off"],
             "end_off": row["end_off"],
             "created": row["created"],
+            "color": row["color"],
+            "orphaned": bool(row["orphaned"]),
+            "page": row["page"],
+            "rects": json.loads(row["rects"]) if row["rects"] else [],
         }
         for row in sqlite.annotations_for(conn, rel)
     ]
@@ -1868,6 +1988,9 @@ def list_annotations(conn, rel: str) -> list[dict]:
 def remove_annotation(cfg: Settings, annotation_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
+        chunk = sqlite.chunk_for_annotation(conn, annotation_id)
+        if chunk is not None:
+            sqlite.delete_chunk(conn, int(chunk["id"]))
         removed = sqlite.delete_annotation(conn, annotation_id)
         conn.commit()
     finally:
@@ -2125,7 +2248,7 @@ def coerce_property(value: Any, kind: str, options: list[str]) -> Any:
     if kind == "checkbox":
         if isinstance(value, bool):
             return value
-        return str(value).strip().lower() in {"1", "true", "yes", "on", "?"}
+        return str(value).strip().lower() in {"1", "true", "yes", "on", "✓"}
 
     if kind == "number":
         try:
@@ -2830,3 +2953,461 @@ def export_vault_bytes(cfg: Settings) -> dict:
             "filename": f"engram-vault-{datetime.now(UTC).date().isoformat()}.zip",
             "media": "application/zip",
         }
+
+
+# --------------------------------------------------------------- reading
+READING_DIR = "reading/"
+
+
+def save_reading(cfg: Settings, url: str, author: str = "") -> dict:
+    """Fetch a page once, keep the readable text in a saved item."""
+    title, text = url_reader.fetch(url)
+    stamp = datetime.now(UTC).astimezone()
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:8]
+    slug = _slug(title or "reading")[:60]
+    rel = f"{READING_DIR}{stamp.date().isoformat()}-{slug}-{digest}.md"
+    if (cfg.vault / rel).exists():
+        return {"path": rel, "duplicate": True}
+
+    front = {
+        "url": url,
+        "title": title or "Reading",
+        "author": author,
+        "saved": stamp.isoformat(timespec="seconds"),
+        "status": "unread",
+        "tags": ["reading"],
+    }
+    body = f"{text.strip()}\n"
+    content = "---\n" + yaml.safe_dump(
+        front, allow_unicode=True, sort_keys=False
+    ).rstrip() + "\n---\n" + body
+    return {**write_note(cfg, rel, content), "duplicate": False}
+
+
+def reading_items(conn, cfg: Settings) -> list[dict]:
+    folder = cfg.vault / READING_DIR.rstrip("/")
+    items: list[dict] = []
+    if not folder.is_dir():
+        return items
+    for path in sorted(folder.glob("*.md")):
+        rel = str(path.relative_to(cfg.vault)).replace("\\", "/")
+        meta, body = frontmatter.split(
+            path.read_text(encoding="utf-8", errors="replace")
+        )
+        items.append(
+            {
+                "path": rel,
+                "title": str(meta.get("title") or path.stem),
+                "url": str(meta.get("url") or ""),
+                "author": str(meta.get("author") or ""),
+                "saved": str(meta.get("saved") or ""),
+                "status": str(meta.get("status") or "unread"),
+                "highlights": sqlite.annotation_count(conn, rel),
+                "words": len(body.split()),
+            }
+        )
+    return items
+
+
+def set_reading_status(cfg: Settings, rel: str, status: str) -> dict:
+    if status not in {"unread", "reading", "done"}:
+        raise EngramError("status must be unread, reading or done")
+    return set_property(cfg, rel, "status", status)
+
+
+def pdf_pages(cfg: Settings, rel: str) -> dict:
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+    try:
+        import fitz
+    except ImportError:
+        raise EngramError(
+            "PDF reading needs pymupdf; install engram[parsers]"
+        ) from None
+
+    pages: list[dict] = []
+    with fitz.open(target) as document:
+        for index, page in enumerate(document, start=1):
+            pages.append({"page": index, "text": page.get_text()})
+    return {"path": rel, "pages": pages}
+
+
+# ------------------------------------------------------------- highlights
+def highlight_all(conn, query: str = "") -> list[dict]:
+    rows = sqlite.all_annotations(conn)
+    tags: dict[str, list[str]] = {}
+    for row in conn.execute(
+        "SELECT f.path, t.tag FROM tags t JOIN files f ON f.id = t.file_id"
+    ):
+        tags.setdefault(row["path"], []).append(row["tag"])
+
+    found: list[dict] = []
+    needle = query.strip().lower()
+    for row in rows:
+        haystack = f"{row['quote']} {row['comment']} {row['path']}".lower()
+        if needle and needle not in haystack:
+            continue
+        found.append(
+            {
+                "id": row["id"],
+                "path": row["path"],
+                "quote": row["quote"],
+                "comment": row["comment"],
+                "created": row["created"],
+                "color": row["color"],
+                "orphaned": bool(row["orphaned"]),
+                "page": row["page"],
+                "rects": json.loads(row["rects"]) if row["rects"] else [],
+                "tags": tags.get(row["path"], []),
+            }
+        )
+    return found
+
+
+def highlight_to_note(cfg: Settings, annotation_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        row = sqlite.annotation(conn, annotation_id)
+    finally:
+        conn.close()
+    if row is None:
+        raise EngramError(f"no highlight {annotation_id}")
+
+    source = row["path"]
+    title = Path(source).stem
+    slug = _slug(row["quote"][:50]) or "highlight"
+    rel = f"notes/highlight-{annotation_id}-{slug}.md"
+    if (cfg.vault / rel).is_file():
+        return {"path": rel, "duplicate": True}
+
+    comment = row["comment"].strip()
+    date = str(row["created"])[:10]
+    body = (
+        f"# Highlight from {title}\n\n"
+        f"> {row['quote']}\n\n"
+        + (f"{comment}\n\n" if comment else "")
+        + f"Source: [[{Path(source).with_suffix('').as_posix()}]] · {date}\n"
+    )
+    content = (
+        "---\n"
+        + yaml.safe_dump(
+            {"created": _now(), "source": source, "tags": ["highlight"]},
+            allow_unicode=True,
+            sort_keys=False,
+        ).rstrip()
+        + "\n---\n"
+        + body
+    )
+    return {**write_note(cfg, rel, content), "duplicate": False}
+
+
+def export_highlight(cfg: Settings, annotation_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        row = sqlite.annotation(conn, annotation_id)
+    finally:
+        conn.close()
+    if row is None:
+        raise EngramError(f"no highlight {annotation_id}")
+    text = (
+        f"> {row['quote']}\n\n"
+        f"— [[{Path(row['path']).with_suffix('').as_posix()}]]"
+        f", {str(row['created'])[:10]}\n"
+    )
+    if row["comment"]:
+        text += f"\n{row['comment']}\n"
+    return {"text": text, "filename": f"highlight-{annotation_id}.md"}
+
+
+# ------------------------------------------------------------- reviews
+REVIEW_INTERVALS = (1, 3, 7, 21, 60)
+
+
+def add_review(cfg: Settings, annotation_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        if sqlite.annotation(conn, annotation_id) is None:
+            raise EngramError(f"no highlight {annotation_id}")
+        due = (datetime.now(UTC) + timedelta(days=1)).isoformat(
+            timespec="seconds"
+        )
+        sqlite.add_review(conn, annotation_id, due, 1, _now())
+        conn.commit()
+    finally:
+        conn.close()
+    return {"annotation_id": annotation_id, "due": due, "interval": 1}
+
+
+def due_reviews(conn, now: str | None = None, limit: int = 20) -> list[dict]:
+    rows = sqlite.due_reviews(conn, now or _now(), min(max(limit, 1), 100))
+    return [
+        {
+            "id": row["id"],
+            "annotation_id": row["annotation_id"],
+            "path": row["path"],
+            "quote": row["quote"],
+            "comment": row["comment"],
+            "due": row["due"],
+            "interval": row["interval"],
+            "streak": row["streak"],
+            "orphaned": bool(row["orphaned"]),
+        }
+        for row in rows
+    ]
+
+
+def answer_review(cfg: Settings, review_id: int, result: str) -> dict:
+    if result not in {"remembered", "forgot", "later"}:
+        raise EngramError("result must be remembered, forgot or later")
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        row = sqlite.review_by_id(conn, review_id)
+        if row is None:
+            raise EngramError(f"no review {review_id}")
+
+        interval = int(row["interval"])
+        streak = int(row["streak"])
+        if result == "remembered":
+            later = [value for value in REVIEW_INTERVALS if value > interval]
+            interval = later[0] if later else REVIEW_INTERVALS[-1]
+            streak += 1
+        elif result == "forgot":
+            interval = 1
+            streak = 0
+        due = (datetime.now(UTC) + timedelta(days=interval)).isoformat(
+            timespec="seconds"
+        )
+        sqlite.update_review(conn, review_id, due, interval, streak, result)
+        conn.commit()
+    finally:
+        conn.close()
+    return {"id": review_id, "due": due, "interval": interval, "result": result}
+
+
+# -------------------------------------------------------- readwise import
+def _readwise_rows(path: Path) -> list[dict]:
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rows = data.get("highlights", data) if isinstance(data, dict) else data
+        return [row for row in rows if isinstance(row, dict)]
+
+    import csv
+
+    with path.open(encoding="utf-8", newline="") as handle:
+        return [dict(row) for row in csv.DictReader(handle)]
+
+
+def import_readwise(cfg: Settings, source: Path) -> dict:
+    """Readwise CSV/JSON: source note when missing, dedupe by quote."""
+    rows = _readwise_rows(source)
+    conn = sqlite.connect(cfg.db_path)
+    imported = 0
+    skipped = 0
+    try:
+        existing = {
+            (row["path"], row["quote"])
+            for row in sqlite.all_annotations(conn)
+        }
+        notes: dict[str, str] = {}
+        for row in rows:
+            rel: str | None = None
+            quote = str(
+                row.get("Highlight") or row.get("quote") or row.get("text") or ""
+            ).strip()
+            if not quote:
+                skipped += 1
+                continue
+            title = str(
+                row.get("Title") or row.get("title") or "Readwise import"
+            ).strip()
+            url = str(row.get("URL") or row.get("url") or "").strip()
+            author = str(row.get("Author") or row.get("author") or "").strip()
+            comment = str(row.get("Note") or row.get("note") or "").strip()
+            created = str(row.get("Date") or row.get("date") or _now())[:19]
+
+            digest = hashlib.sha256(
+                f"{title}|{url}".encode()
+            ).hexdigest()[:8]
+            slug = _slug(title)[:60]
+            rel = notes.get(digest)
+            target = cfg.vault / rel if rel else None
+            if target is None or not target.is_file():
+                rel = f"{READING_DIR}{datetime.now(UTC).date().isoformat()}-{slug}-{digest}.md"
+                notes[digest] = rel
+                front = {
+                    "url": url,
+                    "title": title,
+                    "author": author,
+                    "saved": _now(),
+                    "status": "done",
+                    "tags": ["reading", "readwise"],
+                }
+                content = (
+                    "---\n"
+                    + yaml.safe_dump(
+                        front, allow_unicode=True, sort_keys=False
+                    ).rstrip()
+                    + "\n---\n"
+                )
+                write_note(cfg, rel, content)
+
+            assert rel is not None
+            path = cfg.vault / rel
+            body = frontmatter.split(
+                path.read_text(encoding="utf-8", errors="replace")
+            )[1]
+            if (rel, quote) in existing:
+                skipped += 1
+                continue
+
+            start = body.find(quote)
+            content = (
+                path.read_text(encoding="utf-8", errors="replace").rstrip()
+                + f"\n\n> {quote}\n"
+            )
+            write_note(cfg, rel, content)
+            body = frontmatter.split(
+                path.read_text(encoding="utf-8", errors="replace")
+            )[1]
+            start = body.find(quote)
+            annotation_id = sqlite.add_annotation(
+                conn,
+                rel,
+                quote,
+                start if start >= 0 else None,
+                start + len(quote) if start >= 0 else None,
+                comment,
+                created,
+                color="amber",
+            )
+            _index_annotation(conn, cfg, rel, annotation_id, quote, comment)
+            existing.add((rel, quote))
+            imported += 1
+        conn.commit()
+    finally:
+        conn.close()
+    return {"imported": imported, "skipped": skipped, "rows": len(rows)}
+
+
+# ------------------------------------------------------------ audio import
+AUDIO_SUFFIXES = {".m4a", ".mp3", ".wav", ".webm", ".ogg", ".flac"}
+
+
+def import_audio(
+    cfg: Settings,
+    source: Path,
+    title: str | None = None,
+    tags: tuple[str, ...] = (),
+) -> dict:
+    """Transcribe a recording and put the text in the inbox."""
+    from .providers import llm
+
+    if source.suffix.lower() not in AUDIO_SUFFIXES:
+        raise EngramError(
+            "audio must be m4a, mp3, wav, webm, ogg or flac"
+        )
+    data = source.read_bytes()
+    if len(data) > ATTACHMENT_LIMIT:
+        raise EngramError("the recording is larger than 25 MB")
+    text = llm.transcribe(data, source.name, cfg)
+    if not text:
+        raise EngramError("the recording had no speech")
+    return add_capture(
+        cfg,
+        text,
+        source=f"audio:{source.name}",
+        tags=tags,
+        title=title or source.stem,
+    )
+
+
+RESEARCH_DIR = "notes/research/"
+
+
+def run_research(
+    cfg: Settings, name: str | None = None, force: bool = False
+) -> list[dict]:
+    """Run due saved searches and write one review note of genuinely new hits."""
+    conn = sqlite.connect(cfg.db_path)
+    written: list[dict] = []
+    try:
+        now = datetime.now(UTC)
+        for row in sqlite.saved_searches(conn):
+            if name and row["name"] != name:
+                continue
+            frequency = row["frequency"] or "off"
+            if frequency == "off":
+                continue
+            if not force and row["last_research"]:
+                try:
+                    elapsed = now - datetime.fromisoformat(row["last_research"])
+                except ValueError:
+                    elapsed = timedelta(days=99)
+                if elapsed.days < (1 if frequency == "daily" else 7):
+                    continue
+
+            hits = _search(conn, cfg, row["query"], k=12)
+            seen = sqlite.research_seen(conn, row["query"])
+            fresh = [
+                hit
+                for hit in hits
+                if hit["path"] not in seen
+                and not hit["path"].startswith((RESEARCH_DIR, "notes/digest/"))
+            ]
+            if not fresh:
+                sqlite.touch_research(conn, int(row["id"]), _now())
+                conn.commit()
+                continue
+
+            day = now.date().isoformat()
+            slug = _slug(row["name"])[:40]
+            rel = f"{RESEARCH_DIR}{day}-{slug}.md"
+            lines = [
+                f"# Research: {row['name']}",
+                "",
+                f"Query: `{row['query']}`",
+                "",
+                f"New on {day}:",
+                "",
+            ]
+            for hit in fresh:
+                stem = Path(hit["path"]).with_suffix("").as_posix()
+                snippet = hit["text"].replace("\n", " ")[:160]
+                lines.append(f"- [[{stem}]] — {snippet}")
+                sqlite.mark_research_seen(conn, row["query"], hit["path"], _now())
+            content = (
+                "---\n"
+                + yaml.safe_dump(
+                    {
+                        "created": _now(),
+                        "query": row["query"],
+                        "frequency": frequency,
+                        "tags": ["research"],
+                    },
+                    allow_unicode=True,
+                    sort_keys=False,
+                ).rstrip()
+                + "\n---\n"
+                + "\n".join(lines)
+                + "\n"
+            )
+            conn.commit()
+            write_note(cfg, rel, content)
+            sqlite.touch_research(conn, int(row["id"]), _now())
+            _add(
+                conn,
+                "research",
+                {
+                    "name": row["name"],
+                    "query": row["query"],
+                    "note": rel,
+                    "items": [hit["path"] for hit in fresh],
+                },
+                [hit["path"] for hit in fresh],
+            )
+            conn.commit()
+            written.append({"name": row["name"], "path": rel, "items": len(fresh)})
+    finally:
+        conn.close()
+    return written

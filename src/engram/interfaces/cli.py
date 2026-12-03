@@ -585,6 +585,16 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("--out", default=None)
     export.set_defaults(func=_cmd_export)
 
+    readwise = sub.add_parser("readwise", help="import Readwise CSV or JSON")
+    readwise.add_argument("file")
+    readwise.set_defaults(func=_cmd_readwise)
+
+    audio = sub.add_parser("audio", help="transcribe a recording into the inbox")
+    audio.add_argument("file")
+    audio.add_argument("--title", default=None)
+    audio.add_argument("--tag", action="append", default=[])
+    audio.set_defaults(func=_cmd_audio)
+
     dig = sub.add_parser("digest", help="what to look at today")
     dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
     dig.add_argument("--json", action="store_true")
@@ -602,7 +612,15 @@ def build_parser() -> argparse.ArgumentParser:
     saved.add_argument("--add", default=None)
     saved.add_argument("--query", default=None)
     saved.add_argument("--remove", default=None)
+    saved.add_argument(
+        "--frequency", choices=["off", "daily", "weekly"], default="off"
+    )
     saved.set_defaults(func=_cmd_saved)
+
+    research = sub.add_parser("research", help="run scheduled saved searches")
+    research.add_argument("--name", default=None)
+    research.add_argument("--force", action="store_true")
+    research.set_defaults(func=_cmd_research)
 
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")
@@ -782,7 +800,7 @@ def _cmd_saved(args) -> int:
     if args.add:
         if not args.query:
             raise EngramError("--add needs --query")
-        api.add_saved_search(cfg, args.add, args.query)
+        api.add_saved_search(cfg, args.add, args.query, args.frequency)
         print(f"saved search {args.add!r}")
         return 0
 
@@ -796,7 +814,21 @@ def _cmd_saved(args) -> int:
         print("no saved searches")
         return 0
     for row in rows:
-        print(f"{row['name']}: {row['query']}")
+        print(
+            f"{row['name']}: {row['query']}"
+            f"  [{row.get('frequency', 'off')}]"
+        )
+    return 0
+
+
+def _cmd_research(args) -> int:
+    cfg = config.load()
+    written = api.run_research(cfg, args.name, force=args.force)
+    if not written:
+        print("no research due")
+        return 0
+    for item in written:
+        print(f"{item['name']}: {item['path']} ({item['items']} new)")
     return 0
 
 
@@ -875,6 +907,24 @@ def _cmd_export(args) -> int:
         print(f"written to {args.out}")
     else:
         print(result["text"], end="")
+    return 0
+
+
+def _cmd_audio(args) -> int:
+    cfg = config.load()
+    tags = tuple(tag.strip().lower() for tag in args.tag if tag.strip())
+    result = api.import_audio(cfg, Path(args.file), args.title, tags)
+    print(("already captured: " if result["duplicate"] else "captured: ") + result["path"])
+    return 0
+
+
+def _cmd_readwise(args) -> int:
+    cfg = config.load()
+    result = api.import_readwise(cfg, Path(args.file))
+    print(
+        f"{result['imported']} highlights imported, "
+        f"{result['skipped']} skipped from {result['rows']} rows"
+    )
     return 0
 
 

@@ -56,7 +56,18 @@ export type Digest = {
   projects: { project: string; notes: number }[];
   zero_results: { text: string; attempts: number }[];
   serendipity: string | null;
-  saved: { name: string; count: number; top: string | null }[];
+  saved: { name: string; count: number; top: string | null; stale?: boolean }[];
+  reviews: {
+    id: number;
+    annotation_id: number;
+    path: string;
+    quote: string;
+    comment: string;
+    due: string;
+    interval: number;
+    streak: number;
+    orphaned: boolean;
+  }[];
 };
 
 export type Job = {
@@ -79,6 +90,10 @@ export type NoteResponse = {
   sha: string;
   modified: string;
   tags: string[];
+  title?: string;
+  url?: string;
+  author?: string;
+  status?: string;
 };
 
 export type Link = { src: string; alias: string | null };
@@ -97,6 +112,11 @@ export type Annotation = {
   start_off: number | null;
   end_off: number | null;
   created: string;
+  color: string;
+  orphaned: boolean;
+  page: number | null;
+  rects: { x: number; y: number; width: number; height: number }[];
+  tags?: string[];
 };
 
 export type NeighbourhoodNode = { path: string; depth: number };
@@ -191,3 +211,29 @@ export type Health = {
   settings_file: string;
   sentence: string;
 };
+
+export type ReadingItem = {
+  path: string;
+  title: string;
+  url: string;
+  author: string;
+  saved: string;
+  status: "unread" | "reading" | "done";
+  highlights: number;
+  words: number;
+};
+
+export type ReviewCard = {
+  id: number;
+  annotation_id: number;
+  path: string;
+  quote: string;
+  comment: string;
+  due: string;
+  interval: number;
+  streak: number;
+  orphaned: boolean;
+};
+
+export type PdfPage = { page: number; text: string };
+export type PdfResponse = { path: string; pages: PdfPage[] };

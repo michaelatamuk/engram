@@ -1276,3 +1276,125 @@ summary {
     padding: 8px 12px;
   }
 }
+
+/* ---------------------------------------------------------- reading */
+.reader-page {
+  position: relative;
+}
+
+.reader-progress {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 3px;
+  background: var(--line);
+}
+
+.reader-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent-text);
+  transition: width 80ms linear;
+}
+
+.reader-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.reader-article {
+  max-width: 65ch;
+  margin: 0 auto 24px;
+  line-height: 1.75;
+  font-size: 17px;
+}
+
+.reader-article h1 {
+  font-size: 28px;
+  line-height: 1.25;
+  margin: 0 0 16px;
+}
+
+.reader-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hl {
+  background: color-mix(in srgb, var(--amber) 45%, transparent);
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+.hl.blue {
+  background: rgba(90, 140, 200, 0.35);
+}
+
+.hl.green {
+  background: rgba(80, 160, 100, 0.35);
+}
+
+.highlight-bar blockquote,
+.highlight-item blockquote,
+.review-card blockquote {
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--amber);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.reader-highlights {
+  max-width: 65ch;
+  margin: 0 auto;
+}
+
+.highlight-item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.highlight-item:last-child {
+  border-bottom: 0;
+}
+
+.pdf-page {
+  max-width: 65ch;
+  margin: 0 auto 24px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  line-height: 1.7;
+  position: relative;
+}
+
+.page-label {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font: 10px var(--mono);
+  color: var(--muted);
+}
+
+.review-card {
+  max-width: 65ch;
+  margin: 12px auto;
+  min-height: 160px;
+  display: grid;
+  align-content: center;
+}
+
+.review-card blockquote {
+  font-size: 19px;
+}
+
+.reading-page h1,
+.review-page h1 {
+  margin-bottom: 8px;
+}

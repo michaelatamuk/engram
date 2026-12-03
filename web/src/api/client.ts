@@ -9,8 +9,11 @@ import type {
   NoteProperties,
   NoteResponse,
   NotesListResponse,
+  PdfResponse,
   PropertyDef,
+  ReadingItem,
   RelatedResponse,
+  ReviewCard,
   SearchResponse,
   SettingsResponse,
   Stats,
@@ -114,6 +117,24 @@ export const api = {
       path,
       quote,
       comment,
+    }),
+  annotateWithMeta: (
+    path: string,
+    quote: string,
+    comment: string,
+    start: number | null,
+    end: number | null,
+    page: number | null,
+    rects?: { x: number; y: number; width: number; height: number }[],
+  ) =>
+    postJson<{ id: number; path: string }>("/api/annotations", {
+      path,
+      quote,
+      comment,
+      start,
+      end,
+      page,
+      rects,
     }),
   deleteAnnotation: (id: number) =>
     postJson<{ deleted: number }>("/api/annotations/delete", { id }),
@@ -243,5 +264,41 @@ export const api = {
   exportDigest: () =>
     getJson<{ text: string; filename: string; media: string }>(
       "/api/export/digest",
+    ),
+  reading: () => getJson<{ items: ReadingItem[] }>("/api/reading"),
+  saveReading: (url: string, author = "") =>
+    postJson<{ path: string; duplicate?: boolean; error?: string }>(
+      "/api/reading",
+      { url, author },
+    ),
+  setReadingStatus: (path: string, status: string) =>
+    postJson<{ path: string; value: unknown }>("/api/reading/status", {
+      path,
+      status,
+    }),
+  highlights: (q = "") =>
+    getJson<{ items: Annotation[] }>(
+      `/api/highlights?q=${encodeURIComponent(q)}`,
+    ),
+  highlightToNote: (id: number) =>
+    postJson<{ path: string; duplicate: boolean }>("/api/highlights/note", {
+      id,
+    }),
+  exportHighlight: (id: number) =>
+    getJson<{ text: string; filename: string }>(
+      `/api/highlights/export?id=${id}`,
+    ),
+  pdf: (path: string) =>
+    getJson<PdfResponse>(`/api/pdf?path=${encodeURIComponent(path)}`),
+  reviewsDue: (limit = 20) =>
+    getJson<{ items: ReviewCard[] }>(`/api/reviews/due?limit=${limit}`),
+  addReview: (annotationId: number) =>
+    postJson<{ annotation_id: number; due: string }>("/api/reviews", {
+      annotation_id: annotationId,
+    }),
+  answerReview: (id: number, result: "remembered" | "forgot" | "later") =>
+    postJson<{ id: number; due: string; interval: number }>(
+      "/api/reviews/answer",
+      { id, result },
     ),
 };

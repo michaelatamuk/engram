@@ -180,11 +180,21 @@ def add_chunk(
     fingerprint: int = 0,
     start_off: int | None = None,
     end_off: int | None = None,
+    annotation_id: int | None = None,
 ) -> int:
     cursor = conn.execute(
-        "INSERT INTO chunks(file_id, ord, heading, text, simhash, start_off, end_off) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (file_id, order, heading, text, fingerprint, start_off, end_off),
+        "INSERT INTO chunks(file_id, ord, heading, text, simhash, start_off, "
+        "end_off, annotation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            file_id,
+            order,
+            heading,
+            text,
+            fingerprint,
+            start_off,
+            end_off,
+            annotation_id,
+        ),
     )
     if cursor.lastrowid is None:
         raise RuntimeError("sqlite did not return a row id for the new chunk")
@@ -609,7 +619,8 @@ def add_saved_search(
 
 def saved_searches(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT id, name, query, created, last_run FROM saved_searches ORDER BY name"
+        "SELECT id, name, query, created, last_run, frequency, last_research "
+        "FROM saved_searches ORDER BY name"
     ).fetchall()
 
 
@@ -654,21 +665,54 @@ def add_annotation(
     end_off: int | None,
     comment: str,
     created: str,
+    color: str = "amber",
+    page: int | None = None,
+    rects: str | None = None,
 ) -> int:
     cursor = conn.execute(
-        "INSERT INTO annotations(path, quote, start_off, end_off, comment, created) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (path, quote, start_off, end_off, comment, created),
+        "INSERT INTO annotations(path, quote, start_off, end_off, comment, "
+        "created, color, page, rects) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (path, quote, start_off, end_off, comment, created, color, page, rects),
     )
     return int(cursor.lastrowid or 0)
 
 
 def annotations_for(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT id, path, quote, start_off, end_off, comment, created "
+        "SELECT id, path, quote, start_off, end_off, comment, created, "
+        "color, orphaned, page, rects "
         "FROM annotations WHERE path = ? ORDER BY id DESC",
         (path,),
     ).fetchall()
+
+
+def annotation(conn: sqlite3.Connection, annotation_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT id, path, quote, start_off, end_off, comment, created, "
+        "color, orphaned, page, rects FROM annotations WHERE id = ?",
+        (annotation_id,),
+    ).fetchone()
+
+
+def all_annotations(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT id, path, quote, start_off, end_off, comment, created, "
+        "color, orphaned, page, rects FROM annotations ORDER BY id DESC"
+    ).fetchall()
+
+
+def update_annotation_anchor(
+    conn: sqlite3.Connection,
+    annotation_id: int,
+    start_off: int | None,
+    end_off: int | None,
+    orphaned: bool,
+) -> None:
+    conn.execute(
+        "UPDATE annotations SET start_off = ?, end_off = ?, orphaned = ? "
+        "WHERE id = ?",
+        (start_off, end_off, 1 if orphaned else 0, annotation_id),
+    )
 
 
 def delete_annotation(conn: sqlite3.Connection, annotation_id: int) -> int:
@@ -794,3 +838,132 @@ def usage_by_day(conn: sqlite3.Connection, days: int = 30) -> list[sqlite3.Row]:
         "GROUP BY day, purpose, model ORDER BY day DESC",
         (f"-{max(days, 1)} days",),
     ).fetchall()
+
+
+# ------------------------------------------------------------- reviews
+def add_review(
+    conn: sqlite3.Connection,
+    annotation_id: int,
+    due: str,
+    interval: int,
+    created: str,
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO reviews(annotation_id, due, interval, created) "
+        "VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(annotation_id) DO UPDATE SET due = excluded.due, "
+        "interval = excluded.interval",
+        (annotation_id, due, interval, created),
+    )
+    return int(cursor.lastrowid or 0)
+
+
+def review_for(conn: sqlite3.Connection, annotation_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT r.*, a.path, a.quote, a.comment, a.orphaned "
+        "FROM reviews r JOIN annotations a ON a.id = r.annotation_id "
+        "WHERE r.annotation_id = ?",
+        (annotation_id,),
+    ).fetchone()
+
+
+def due_reviews(
+    conn: sqlite3.Connection, now: str, limit: int = 20
+) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT r.id, r.annotation_id, r.due, r.interval, r.streak, "
+        "a.path, a.quote, a.comment, a.orphaned "
+        "FROM reviews r JOIN annotations a ON a.id = r.annotation_id "
+        "WHERE r.due <= ? ORDER BY r.due ASC LIMIT ?",
+        (now, limit),
+    ).fetchall()
+
+
+def update_review(
+    conn: sqlite3.Connection,
+    review_id: int,
+    due: str,
+    interval: int,
+    streak: int,
+    last_result: str,
+) -> None:
+    conn.execute(
+        "UPDATE reviews SET due = ?, interval = ?, streak = ?, "
+        "last_result = ? WHERE id = ?",
+        (due, interval, streak, last_result, review_id),
+    )
+
+
+def review_by_id(conn: sqlite3.Connection, review_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT r.*, a.path, a.quote, a.comment "
+        "FROM reviews r JOIN annotations a ON a.id = r.annotation_id "
+        "WHERE r.id = ?",
+        (review_id,),
+    ).fetchone()
+
+
+def digest_seen(conn: sqlite3.Connection, day: str, item: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM digest_seen WHERE day = ? AND item = ?", (day, item)
+    ).fetchone()
+    return row is not None
+
+
+def mark_digest_seen(conn: sqlite3.Connection, day: str, item: str) -> None:
+    conn.execute(
+        "INSERT OR IGNORE INTO digest_seen(day, item) VALUES (?, ?)", (day, item)
+    )
+
+
+def chunk_for_annotation(
+    conn: sqlite3.Connection, annotation_id: int
+) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT id FROM chunks WHERE annotation_id = ?", (annotation_id,)
+    ).fetchone()
+
+
+def delete_chunk(conn: sqlite3.Connection, chunk_id: int) -> None:
+    conn.execute("DELETE FROM chunks_fts WHERE rowid = ?", (chunk_id,))
+    conn.execute("DELETE FROM vectors WHERE chunk_id = ?", (chunk_id,))
+    conn.execute("DELETE FROM chunks WHERE id = ?", (chunk_id,))
+
+def orphan_annotations(conn: sqlite3.Connection, path: str) -> None:
+    conn.execute(
+        "UPDATE annotations SET orphaned = 1 WHERE path = ?", (path,)
+    )
+
+
+def set_saved_frequency(
+    conn: sqlite3.Connection, name: str, frequency: str
+) -> int:
+    return conn.execute(
+        "UPDATE saved_searches SET frequency = ? WHERE name = ?",
+        (frequency, name),
+    ).rowcount
+
+
+def touch_research(conn: sqlite3.Connection, search_id: int, ts: str) -> None:
+    conn.execute(
+        "UPDATE saved_searches SET last_research = ? WHERE id = ?",
+        (ts, search_id),
+    )
+
+
+def research_seen(conn: sqlite3.Connection, query: str) -> set[str]:
+    return {
+        row["path"]
+        for row in conn.execute(
+            "SELECT path FROM research_seen WHERE query = ?", (query,)
+        )
+    }
+
+
+def mark_research_seen(
+    conn: sqlite3.Connection, query: str, path: str, ts: str
+) -> None:
+    conn.execute(
+        "INSERT OR IGNORE INTO research_seen(query, path, seen) VALUES (?, ?, ?)",
+        (query, path, ts),
+    )

@@ -520,6 +520,16 @@ def _daily_digest(cfg: Settings) -> None:
         time.sleep(60)
 
 
+def _research_loop(cfg: Settings) -> None:
+    while True:
+        try:
+            current = load_config(home=cfg.home)
+            api.run_research(current)
+        except Exception:  # noqa: BLE001 - research must not stop the app
+            pass
+        time.sleep(1800)
+
+
 def _bind(host: str, port: int, cfg: Settings) -> EngramServer:
     try:
         return EngramServer((host, port), Handler, cfg)
@@ -556,6 +566,8 @@ def serve(
     if cfg.daily_digest:
         threading.Thread(target=_daily_digest, args=(cfg,), daemon=True).start()
         print("digest     one note a day")
+
+    threading.Thread(target=_research_loop, args=(cfg,), daemon=True).start()
 
     print("ctrl+c to stop")
 
