@@ -79,6 +79,8 @@ A first, single-user slice is on `main`:
   `memory/`; an empty query lists all facts;
 - `POST /api/memory/remember`, `GET /api/memory/recall`,
   `GET /api/memory/why` and `POST /api/memory/forget` expose the same;
+- MCP exposes `recall_memory` read-only; `remember_memory` is local over stdio
+  and a pending `memory` proposal over HTTP;
 - **Settings → Memory → Personal facts** has Remember, Recall, Why and Forget
   controls.
 

@@ -64,7 +64,8 @@ settings keys and canonical routes are unchanged; see
   searches it, `engram why` shows the path and revisions, and `engram forget`
   moves it to the trash. `--on MM-DD` adds an annual reminder, shown in the
   digest within seven days. The same controls are in Settings → Memory, with
-  HTTP routes and a markdown frontmatter record.
+  HTTP routes and a markdown frontmatter record. MCP `recall_memory` reads
+  facts; `remember_memory` queues a memory proposal over HTTP.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal

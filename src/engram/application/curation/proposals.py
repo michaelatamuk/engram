@@ -21,6 +21,7 @@ from ..clock import now
 from ..content.notes.lifecycle import delete_note
 from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
+from ..knowledge.personal import remember_fact, validate_fact
 from ..retrieval.related import related
 
 LINK_SCORE = 0.40
@@ -179,6 +180,37 @@ def propose_write(
     }
 
 
+def propose_memory(
+    cfg: Settings,
+    text: str,
+    key: str = "",
+    subject: str = "me",
+    remind: str = "",
+) -> dict[str, object]:
+    """Queue a personal fact for human approval; never writes it."""
+    fact, reminder = validate_fact(text, remind)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        created = _add(
+            conn,
+            "memory",
+            {
+                "text": fact,
+                "key": key.strip(),
+                "subject": subject.strip() or "me",
+                "remind": reminder,
+            },
+            [subject.strip() or "me", reminder, fact[:120]],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "created": created,
+        "status": "pending" if created else "already proposed",
+    }
+
+
 def proposals(conn) -> list[dict]:
     return [
         {
@@ -211,6 +243,16 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
     if kind == "write":
         result = write_note(cfg, str(payload["path"]), str(payload["content"]))
         return {"written": result["path"], "sha": result["sha"][:12]}
+
+    if kind == "memory":
+        result = remember_fact(
+            cfg,
+            str(payload["text"]),
+            key=str(payload.get("key") or "") or None,
+            subject=str(payload.get("subject") or "me"),
+            remind=str(payload.get("remind") or "") or None,
+        )
+        return {"memory": result["path"], "key": result["key"]}
 
     if kind == "research":
         return {"note": str(payload.get("note", "")), "kept": "review only"}

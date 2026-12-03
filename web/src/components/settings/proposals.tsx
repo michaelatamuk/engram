@@ -18,6 +18,9 @@ function summaryOf(item: Proposal): string {
   if (item.kind === "write") {
     return `write ${String(item.payload.path ?? "")}`;
   }
+  if (item.kind === "memory") {
+    return `remember ${String(item.payload.text ?? "").slice(0, 100)}`;
+  }
   return JSON.stringify(item.payload);
 }
 
@@ -70,6 +73,12 @@ export function ProposalsPanel() {
           item.payload.path ?? "the note",
         )}.`,
       )
+    ) {
+      return;
+    }
+    if (
+      item.kind === "memory" &&
+      !window.confirm("Accept this memory? It writes a note under memory/.")
     ) {
       return;
     }

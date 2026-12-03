@@ -98,6 +98,26 @@ class ProposalTest(unittest.TestCase):
 
         self.assertTrue((self.cfg.vault / "inbox/from-agent.md").is_file())
 
+    def test_agent_memory_waits_for_approval(self):
+        queued = api.propose_memory(
+            self.cfg,
+            "My birthday is July 30.",
+            key="birthday",
+            remind="07-30",
+        )
+
+        self.assertTrue(queued["created"])
+        memory = next(
+            row
+            for row in api.proposals(self.conn)
+            if row["kind"] == "memory"
+        )
+        self.assertFalse((self.cfg.vault / "memory" / "birthday.md").exists())
+
+        api.accept_proposal(self.cfg, memory["id"])
+
+        self.assertTrue((self.cfg.vault / "memory" / "birthday.md").is_file())
+
     def test_agent_write_rejects_escape_and_large_payloads(self):
         with self.assertRaises(EngramError):
             api.propose_write(self.cfg, "../outside.md", "body")

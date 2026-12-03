@@ -93,9 +93,12 @@ def build_server(
     @audit
     def platform_contract() -> dict:
         """Return the versioned MCP contract and this server's mode."""
-        tools = ["search_notes", "ask_notes", "read_note", "platform_contract"]
+        tools = ["search_notes", "ask_notes", "read_note", "recall_memory"]
         if "propose" in scopes:
-            tools.insert(3, "propose_note")
+            tools.append("propose_note")
+        if "propose" in scopes or allow_write:
+            tools.append("remember_memory")
+        tools.append("platform_contract")
         if allow_write and "write" in scopes:
             tools.append("write_note")
         return {
@@ -133,6 +136,12 @@ def build_server(
         """Read one note by its vault-relative path."""
         return _resolve(path).read_text(encoding="utf-8")
 
+    @mcp.tool()
+    @audit
+    def recall_memory(query: str = "", limit: int = 10) -> list[dict]:
+        """Recall personal facts by text; an empty query lists them all."""
+        return api.recall_facts(connection(), cfg, query, limit)
+
     if "propose" in scopes:
 
         @mcp.tool()
@@ -140,6 +149,26 @@ def build_server(
         def propose_note(path: str, content: str, reason: str = "") -> dict:
             """Queue a note write for a human to approve in the web UI."""
             return api.propose_write(cfg, path, content, reason)
+
+    if "propose" in scopes or allow_write:
+
+        @mcp.tool()
+        @audit
+        def remember_memory(
+            text: str, key: str = "", subject: str = "me", remind: str = ""
+        ) -> dict:
+            """Remember a fact locally or queue it for approval over HTTP."""
+            if allow_write:
+                return api.remember_fact(
+                    cfg,
+                    text,
+                    key=key or None,
+                    subject=subject,
+                    remind=remind or None,
+                )
+            return api.propose_memory(
+                cfg, text, key=key, subject=subject, remind=remind
+            )
 
     if allow_write and "write" in scopes:
 

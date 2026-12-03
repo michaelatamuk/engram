@@ -61,20 +61,24 @@ The HTTP server exposes:
 - `ask_notes(question)` — cited answer;
 - `read_note(path)` — one note;
 - `propose_note(path, content, reason)` — queue a write for approval;
+- `recall_memory(query, limit)` — read personal facts;
+- `remember_memory(text, key, subject, remind)` — local write, or a memory
+  proposal over HTTP;
 - `platform_contract()` — versioned contract and current mode.
 
 It does **not** expose `write_note`. A remote agent cannot modify the vault
 directly.
 
-Default scopes are `read,propose`. Set `ENGRAM_MCP_SCOPES=read` to remove even
-the proposal tool; a read-only agent then has search, ask and read only. The
-`platform_contract()` response lists the active scopes.
+Default scopes are `read,propose`. Set `ENGRAM_MCP_SCOPES=read` to remove the
+proposal tools; a read-only agent then has search, ask, read and recall only.
+The `platform_contract()` response lists the active scopes.
 
 ## Write approval
 
-`propose_note` writes a pending `write` proposal, never a file. A human accepts
-or rejects it in **Settings → Proposals**. Accepting writes through the same
-atomic path as the editor; rejecting remembers the proposal signature.
+`propose_note` writes a pending `write` proposal, never a file. Over HTTP,
+`remember_memory` writes a pending `memory` proposal. A human accepts or rejects
+them in **Settings → Proposals**. Accepting writes through the same atomic path
+as the editor; rejecting remembers the proposal signature.
 
 This is the approval boundary for the agent platform. Read access is immediate;
 write access is a human decision.
@@ -99,7 +103,7 @@ limited.
   "version": "1",
   "transport": "http",
   "mode": "read-only",
-  "tools": ["search_notes", "ask_notes", "read_note", "propose_note", "platform_contract"],
+  "tools": ["search_notes", "ask_notes", "read_note", "recall_memory", "propose_note", "remember_memory", "platform_contract"],
   "approval": "Settings → Proposals"
 }
 ```

@@ -23,14 +23,8 @@ MAX_FACT = 4000
 _REMIND = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
 
 
-def remember_fact(
-    cfg: Settings,
-    text: str,
-    key: str | None = None,
-    subject: str = "me",
-    remind: str | None = None,
-) -> dict:
-    """Write one personal fact as a markdown memory note."""
+def validate_fact(text: str, remind: str | None = None) -> tuple[str, str]:
+    """Clean and validate a fact and its optional annual reminder."""
     fact = text.strip()
     if not fact:
         raise EngramError("memory text is empty")
@@ -45,7 +39,18 @@ def remember_fact(
             datetime(2024, int(match.group(1)), int(match.group(2)))
         except ValueError as exc:
             raise EngramError("remind is not a real date") from exc
+    return fact, reminder
 
+
+def remember_fact(
+    cfg: Settings,
+    text: str,
+    key: str | None = None,
+    subject: str = "me",
+    remind: str | None = None,
+) -> dict:
+    """Write one personal fact as a markdown memory note."""
+    fact, reminder = validate_fact(text, remind)
     slug = slugify(key or fact, limit=60)
     rel = f"{MEMORY_DIR}/{slug}.md"
     existing = resolve_note(cfg, rel)
