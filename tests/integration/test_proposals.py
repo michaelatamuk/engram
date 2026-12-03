@@ -1,0 +1,94 @@
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from engram import api, config
+from engram.store import sqlite
+
+
+class ProposalTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        vault = root / "vault"
+        vault.mkdir()
+
+        body = "The Atlas Search index is rebuilt nightly."
+        (vault / "dup-one.md").write_text(f"# One\n\n{body}", encoding="utf-8")
+        (vault / "dup-two.md").write_text(f"# Two\n\n{body}", encoding="utf-8")
+        (vault / "alpha.md").write_text(
+            "# Alpha\n\nAtlas Search replaced the old index.", encoding="utf-8"
+        )
+        (vault / "beta.md").write_text(
+            "# Beta\n\nWe benchmarked Atlas Search last week.", encoding="utf-8"
+        )
+
+        self.cfg = replace(
+            config.load(home=root),
+            vault=vault,
+            db_path=root / "data" / "index.db",
+            embed_backend="hash",
+            embed_dim=64,
+            rewrite="off",
+            aliases=root / "missing.toml",
+            memory=True,
+        )
+        self.conn = sqlite.connect(self.cfg.db_path)
+        api.ingest(self.conn, self.cfg)
+
+    def tearDown(self):
+        self.conn.close()
+        self._tmp.cleanup()
+
+    def test_propose_finds_duplicates_and_missing_links(self):
+        result = api.propose(self.conn, self.cfg)
+
+        self.assertGreaterEqual(result["merges"], 1)
+        self.assertGreaterEqual(result["links"], 1)
+
+        kinds = {row["kind"] for row in api.proposals(self.conn)}
+        self.assertEqual(kinds, {"merge", "link"})
+
+    def test_proposing_twice_adds_nothing(self):
+        api.propose(self.conn, self.cfg)
+        first = len(api.proposals(self.conn))
+        api.propose(self.conn, self.cfg)
+
+        self.assertEqual(len(api.proposals(self.conn)), first)
+
+    def test_rejecting_remembers_the_decision(self):
+        api.propose(self.conn, self.cfg)
+        proposal = api.proposals(self.conn)[0]
+
+        api.reject_proposal(self.cfg, proposal["id"])
+        api.propose(self.conn, self.cfg)
+
+        self.assertNotIn(proposal["id"], [row["id"] for row in api.proposals(self.conn)])
+
+    def test_accepting_a_link_appends_a_wikilink(self):
+        api.propose(self.conn, self.cfg)
+        link = next(row for row in api.proposals(self.conn) if row["kind"] == "link")
+
+        api.accept_proposal(self.cfg, link["id"])
+
+        source = self.cfg.vault / link["payload"]["src"]
+        self.assertIn("[[", source.read_text(encoding="utf-8"))
+
+    def test_accepting_a_merge_trashes_the_duplicate(self):
+        api.propose(self.conn, self.cfg)
+        merge = next(row for row in api.proposals(self.conn) if row["kind"] == "merge")
+
+        api.accept_proposal(self.cfg, merge["id"])
+
+        drop = self.cfg.vault / merge["payload"]["drop"]
+        self.assertFalse(drop.exists())
+        self.assertTrue(any(merge["payload"]["drop"] in name for name in api.trashed(self.cfg)))
+
+    def test_unknown_proposal_is_an_error(self):
+        with self.assertRaises(RuntimeError):
+            api.accept_proposal(self.cfg, 9999)
+
+
+if __name__ == "__main__":
+    unittest.main()

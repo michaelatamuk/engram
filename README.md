@@ -64,6 +64,9 @@ engram history notes/kafka.md       # revision snapshots
 engram restore notes/kafka.md --revision <sha>
 engram rm notes/kafka.md            # move to .engram-trash
 engram trash                        # what is in there
+engram propose                      # merge and link suggestions
+engram proposals --accept 3         # apply one, reversibly
+engram contradictions               # conflicting notes, needs a model
 ```
 
 `[[wikilinks]]` are parsed on ingest; renaming a note rewrites inbound links.

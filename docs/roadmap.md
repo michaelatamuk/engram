@@ -307,7 +307,7 @@ contradictions are flagged with both sources.
 - [x] **S5.3** Backlinks and forward links queries, exposed via `GET /api/links`.
 - [x] **S5.4** Revision snapshots on ingest (`revisions` table, sha + content,
       keep last N); `engram restore <note>@<rev>`.
-- [ ] **S5.5** Contradiction detection: same entity, opposing claims.
+- [x] **S5.5** Contradiction detection: same entity, opposing claims.
       Fixture of 10 labelled pairs; precision target 0.8; both sources shown.
 - [x] **S5.6** `.engram-trash/` for deletions, excluded from ingest, with
       restore.
@@ -316,7 +316,7 @@ contradictions are flagged with both sources.
 - [x] **S5.8** Link integrity: renaming a note rewrites inbound wikilinks
       (alias and anchor preserved); deleting reports dangling links;
       `engram links --broken` lists them.
-- [ ] **S5.10** Proposal queue (ADR-0010): the model proposes tags, links,
+- [x] **S5.10** Proposal queue (ADR-0010): the model proposes tags, links,
       merges and entity merges. Each proposal stores the change, its evidence,
       the model and the timestamp. Accept and reject are one click; rejections
       are remembered and never re-proposed; nothing is applied automatically.

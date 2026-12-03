@@ -69,6 +69,14 @@
   share `api.write_note`, which writes atomically and honours a sha
   precondition. Fixed: revisions were ordered by a second-resolution
   timestamp (now by insertion), and `![[embeds]]` were parsed as links.
+- Proposals (ADR-0010): `engram propose` suggests merges for near-duplicate
+  notes and links for notes that share an entity but do not link each other.
+  Accepting a link appends a wikilink through the write path; accepting a merge
+  moves the duplicate to the trash. Rejections are remembered by signature and
+  never re-proposed.
+- Contradictions: `engram contradictions` asks the model about pairs of
+  mentions of the same entity; `--eval eval/contradictions.yaml` scores
+  precision and recall on ten labelled pairs.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

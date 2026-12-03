@@ -1,0 +1,41 @@
+# Labelled contradiction pairs (S5.5). Needs a model: `engram contradictions --eval`.
+
+- a: "The index is rebuilt every night."
+  b: "The index is never rebuilt."
+  contradiction: true
+
+- a: "Backups run hourly."
+  b: "Backups run daily."
+  contradiction: true
+
+- a: "The gateway requires a token."
+  b: "The gateway is open to anyone."
+  contradiction: true
+
+- a: "Pricing is per seat."
+  b: "Pricing is per passage."
+  contradiction: true
+
+- a: "Telemetry is opt-in."
+  b: "Telemetry is on by default."
+  contradiction: true
+
+- a: "The index uses SQLite."
+  b: "The index is a single file."
+  contradiction: false
+
+- a: "Backups include a manifest of hashes."
+  b: "Restores rebuild the index."
+  contradiction: false
+
+- a: "Tokens expire after an hour."
+  b: "Sessions are short-lived."
+  contradiction: false
+
+- a: "Reranking is off by default."
+  b: "Reranking can be enabled with an environment variable."
+  contradiction: false
+
+- a: "The evaluation corpus has thirty notes."
+  b: "The question set has fifty questions."
+  contradiction: false

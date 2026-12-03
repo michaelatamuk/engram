@@ -503,6 +503,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("trash", help="list trashed notes").set_defaults(func=_cmd_trash)
 
+    sub.add_parser("propose", help="generate merge and link proposals").set_defaults(
+        func=_cmd_propose
+    )
+
+    props = sub.add_parser("proposals", help="list, accept or reject proposals")
+    props.add_argument("--accept", type=int, default=None)
+    props.add_argument("--reject", type=int, default=None)
+    props.set_defaults(func=_cmd_proposals)
+
+    contra = sub.add_parser(
+        "contradictions", help="find conflicting notes about one entity"
+    )
+    contra.add_argument("--eval", default=None, help="score against a labelled file")
+    contra.set_defaults(func=_cmd_contradictions)
+
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")
     evaluate.add_argument("--corpus", default="eval/corpus")
@@ -529,6 +544,61 @@ def build_parser() -> argparse.ArgumentParser:
     serve.set_defaults(func=_cmd_serve)
 
     return parser
+
+
+def _cmd_propose(_args) -> int:
+    cfg = config.load()
+    result = api.propose(_connect(cfg), cfg)
+    print(f"{result['merges']} merge and {result['links']} link proposals")
+    return 0
+
+
+def _cmd_proposals(args) -> int:
+    cfg = config.load()
+
+    if args.accept is not None:
+        result = api.accept_proposal(cfg, args.accept)
+        print(f"accepted {result['kind']}: {result['result']}")
+        return 0
+    if args.reject is not None:
+        api.reject_proposal(cfg, args.reject)
+        print(f"rejected {args.reject}")
+        return 0
+
+    rows = api.proposals(_connect(cfg))
+    if not rows:
+        print("no pending proposals (run: engram propose)")
+        return 0
+
+    for row in rows:
+        payload = json.dumps(row["payload"], ensure_ascii=False)
+        print(f"#{row['id']}  {row['kind']}  {payload}")
+        for item in row["evidence"]:
+            print(f"      {item}")
+    return 0
+
+
+def _cmd_contradictions(args) -> int:
+    cfg = config.load()
+
+    if args.eval:
+        result = api.evaluate_contradictions(cfg, Path(args.eval))
+        print(
+            f"precision {result['precision']:.2f}  recall {result['recall']:.2f}  "
+            f"over {result['cases']} cases"
+        )
+        return 0 if result["precision"] >= 0.8 else 1
+
+    found = api.contradictions(_connect(cfg), cfg)
+    if not found:
+        print("no contradictions found (this needs a model endpoint)")
+        return 0
+
+    for item in found:
+        print(item["entity"])
+        print(f"  A: {item['a']['path']}  {item['a']['snippet'][:100]}")
+        print(f"  B: {item['b']['path']}  {item['b']['snippet'][:100]}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

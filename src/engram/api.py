@@ -923,3 +923,232 @@ def broken_links(conn, cfg: Settings) -> list[dict]:
         for row in sqlite.all_links(conn)
         if row["dst"] not in keys
     ]
+
+
+# ------------------------------------------------------------ proposals
+def _signature(kind: str, payload: dict) -> str:
+    body = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(f"{kind}:{body}".encode()).hexdigest()
+
+
+def _add(
+    conn, kind: str, payload: dict, evidence: list[str], model: str = ""
+) -> bool:
+    return sqlite.add_proposal(
+        conn,
+        _signature(kind, payload),
+        kind,
+        json.dumps(payload, ensure_ascii=False, sort_keys=True),
+        json.dumps(evidence, ensure_ascii=False),
+        model,
+        _now(),
+    )
+
+
+def _already_linked(conn, left: str, right: str) -> bool:
+    left_keys = {core_links.normalise(left), Path(left).stem.lower()}
+    right_keys = {core_links.normalise(right), Path(right).stem.lower()}
+
+    outgoing = {
+        row["dst"] for row in sqlite.links_from(conn, left)
+    } | {row["dst"] for row in sqlite.links_from(conn, right)}
+    return bool(outgoing & (left_keys | right_keys))
+
+
+def propose(conn, cfg: Settings) -> dict[str, int]:
+    """Generate deterministic proposals: near-duplicate notes and missing links."""
+    merges = 0
+    links = 0
+
+    files: list[tuple[str, int]] = []
+    for row in sqlite.all_files(conn):
+        try:
+            document = read_document(cfg.vault / row["path"])
+        except OSError:
+            continue
+        pieces = core_chunk.split(document.text, cfg.chunk_size, cfg.chunk_overlap)
+        body = " ".join(core_chunk.body_of(piece) for piece in pieces)
+        files.append((row["path"], core_simhash.simhash(body)))
+
+    for index, (path_a, hash_a) in enumerate(files):
+        for path_b, hash_b in files[index + 1 :]:
+            if core_simhash.hamming(hash_a, hash_b) <= 3 and _add(
+                conn, "merge", {"keep": path_a, "drop": path_b}, [path_a, path_b]
+            ):
+                merges += 1
+
+    rows = conn.execute(
+        """
+        SELECT e.name AS entity, m1.path AS a, m2.path AS b
+        FROM mentions m1
+        JOIN mentions m2 ON m1.entity_id = m2.entity_id AND m1.path < m2.path
+        JOIN entities e ON e.id = m1.entity_id
+        LIMIT 200
+        """
+    ).fetchall()
+
+    for row in rows:
+        source, target = row["a"], row["b"]
+        if _already_linked(conn, source, target):
+            continue
+        if _add(
+            conn,
+            "link",
+            {"src": source, "dst": target, "entity": row["entity"]},
+            [source, target],
+        ):
+            links += 1
+
+    conn.commit()
+    return {"merges": merges, "links": links}
+
+
+def proposals(conn) -> list[dict]:
+    return [
+        {
+            "id": row["id"],
+            "kind": row["kind"],
+            "payload": json.loads(row["payload"]),
+            "evidence": json.loads(row["evidence"]),
+            "created": row["created"],
+        }
+        for row in sqlite.pending_proposals(conn)
+    ]
+
+
+def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
+    if kind == "link":
+        source = str(payload["src"])
+        stem = Path(str(payload["dst"])).with_suffix("").as_posix()
+        target = resolve_note(cfg, source)
+        text = target.read_text(encoding="utf-8")
+        if f"[[{stem}]]" in text:
+            return {"skipped": "already linked"}
+        write_note(cfg, source, text.rstrip() + f"\n\nSee [[{stem}]].\n")
+        return {"linked": f"{source} -> {stem}"}
+
+    if kind == "merge":
+        drop = str(payload["drop"])
+        delete_note(cfg, drop)
+        return {"trashed": drop, "kept": str(payload["keep"])}
+
+    return {"skipped": f"unknown kind {kind}"}
+
+
+def accept_proposal(cfg: Settings, proposal_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        row = sqlite.proposal(conn, proposal_id)
+    finally:
+        conn.close()
+
+    if row is None:
+        raise EngramError(f"no proposal {proposal_id}")
+    if row["status"] != "pending":
+        raise EngramError(f"proposal {proposal_id} is already {row['status']}")
+
+    payload = json.loads(row["payload"])
+    result = _apply(cfg, row["kind"], payload)
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        sqlite.set_proposal_status(conn, proposal_id, "accepted")
+        conn.commit()
+    finally:
+        conn.close()
+
+    return {"kind": row["kind"], "result": result}
+
+
+def reject_proposal(cfg: Settings, proposal_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        sqlite.set_proposal_status(conn, proposal_id, "rejected")
+        conn.commit()
+    finally:
+        conn.close()
+    return {"rejected": proposal_id}
+
+
+# -------------------------------------------------------- contradictions
+CONTRADICTION_PROMPT = """Do these two statements contradict each other?
+
+Reply with one word: YES if they cannot both be true, NO otherwise.
+Two statements about different things, or one vague and one precise, are NO."""
+
+
+def judge_contradiction(cfg: Settings, left: str, right: str) -> bool:
+    answer = llm.chat(
+        CONTRADICTION_PROMPT,
+        f"A: {left}\n\nB: {right}",
+        cfg,
+    )
+    return answer.strip().lower().startswith("yes")
+
+
+def contradictions(conn, cfg: Settings, limit: int = 20) -> list[dict]:
+    """Ask the model about pairs of mentions of the same entity.
+
+    Snippets are opening lines, not full notes: this finds contradictions that
+    are stated near the top of a note. Deeper comparison belongs to the
+    reading view.
+    """
+    rows = conn.execute(
+        """
+        SELECT e.name AS name, COUNT(m.id) AS total
+        FROM entities e
+        JOIN mentions m ON m.entity_id = e.id
+        GROUP BY e.id
+        HAVING total >= 2
+        ORDER BY total DESC
+        LIMIT 10
+        """
+    ).fetchall()
+
+    found: list[dict] = []
+    for row in rows:
+        mentions = sqlite.entity_mentions(conn, row["name"])
+        for index, first in enumerate(mentions):
+            for second in mentions[index + 1 :]:
+                if len(found) >= limit:
+                    return found
+                try:
+                    if judge_contradiction(cfg, first["snippet"], second["snippet"]):
+                        found.append(
+                            {
+                                "entity": row["name"],
+                                "a": {"path": first["path"], "snippet": first["snippet"]},
+                                "b": {"path": second["path"], "snippet": second["snippet"]},
+                            }
+                        )
+                except Exception as exc:  # noqa: BLE001 - a model failure must not crash
+                    log.warning("contradiction check failed: %s", exc)
+                    return found
+    return found
+
+
+def evaluate_contradictions(cfg: Settings, path: Path) -> dict:
+    cases = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    true_positive = false_positive = false_negative = 0
+
+    for case in cases:
+        predicted = judge_contradiction(cfg, str(case["a"]), str(case["b"]))
+        expected = bool(case["contradiction"])
+        if predicted and expected:
+            true_positive += 1
+        elif predicted and not expected:
+            false_positive += 1
+        elif not predicted and expected:
+            false_negative += 1
+
+    precision = (
+        true_positive / (true_positive + false_positive)
+        if true_positive + false_positive
+        else 1.0
+    )
+    recall = (
+        true_positive / (true_positive + false_negative)
+        if true_positive + false_negative
+        else 1.0
+    )
+    return {"precision": precision, "recall": recall, "cases": len(cases)}
