@@ -23,7 +23,11 @@ store/
     reviews.py        # reviews and digest memory
     captures.py       # capture dedupe
     proposals.py      # merge/link proposals
-    insights.py       # queries, views, saved searches, feedback, model calls
+    insights/
+      queries.py      # logged queries, events, note views
+      saved.py        # saved searches and research schedule
+      feedback.py     # answer feedback
+      usage.py        # model-call audit and usage totals
     jobs.py           # reindex jobs and bulk-undo batches
 ```
 

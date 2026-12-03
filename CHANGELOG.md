@@ -53,6 +53,11 @@ settings keys and canonical routes are unchanged; see
   (`catalog`, `notes`, `memory`, `highlights`, `reviews`, `captures`,
   `proposals`, `insights`, `jobs`, `meta` or `migrations`). Import paths and
   behavior are unchanged.
+- The insights store is split by domain. `store/sqlite/insights.py` became
+  `store/sqlite/insights/`: `queries.py` owns logged queries, events and note
+  views, `saved.py` saves and research state, `feedback.py` answer feedback,
+  and `usage.py` model-call audit and usage totals. Callers import the concrete
+  submodule; SQL, signatures and behavior are unchanged.
 - The settings controller is a feature package. `web/src/hooks/use-settings.ts`
   became `web/src/hooks/settings/`: `types.ts` holds `SettingsMode`,
   `SettingsController` and the shared signal shapes, `data.ts` the signals,

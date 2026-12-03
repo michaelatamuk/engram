@@ -6,7 +6,7 @@ from ...config import Settings
 from ...core import prompt as core_prompt
 from ...log import get
 from ...providers import llm
-from ...store.sqlite import insights as insight_store
+from ...store.sqlite.insights import queries as query_store
 from ..clock import now
 from ..retrieval.search.budget import take_model_call
 from ..retrieval.search.hybrid import _search
@@ -34,7 +34,7 @@ def answer(
 ) -> dict:
     hits = _search(conn, cfg, question, k=k)
     try:
-        insight_store.log_query(conn, now(), question, "answer", len(hits))
+        query_store.log_query(conn, now(), question, "answer", len(hits))
         conn.commit()
     except Exception as exc:  # noqa: BLE001
         log.warning("could not log the question: %s", exc)
@@ -82,7 +82,7 @@ def answer_stream(
     hits = _search(conn, cfg, question, k=k)
 
     try:
-        insight_store.log_query(conn, now(), question, "answer", len(hits))
+        query_store.log_query(conn, now(), question, "answer", len(hits))
         conn.commit()
     except Exception as exc:  # noqa: BLE001
         log.warning("could not log the question: %s", exc)

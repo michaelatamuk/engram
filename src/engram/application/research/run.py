@@ -10,7 +10,7 @@ import yaml
 from ...config import Settings
 from ...core.text.slug import slugify
 from ...store import sqlite
-from ...store.sqlite import insights as insight_store
+from ...store.sqlite.insights import saved as saved_store
 from ..clock import now
 from ..content.notes.write import write_note
 from ..curation.proposals import _add
@@ -27,7 +27,7 @@ def run_research(
     written: list[dict] = []
     try:
         current = datetime.now(UTC)
-        for row in insight_store.saved_searches(conn):
+        for row in saved_store.saved_searches(conn):
             if name and row["name"] != name:
                 continue
             frequency = row["frequency"] or "off"
@@ -42,7 +42,7 @@ def run_research(
                     continue
 
             hits = _search(conn, cfg, row["query"], k=12)
-            seen = insight_store.research_seen(conn, row["query"])
+            seen = saved_store.research_seen(conn, row["query"])
             fresh = [
                 hit
                 for hit in hits
@@ -50,7 +50,7 @@ def run_research(
                 and not hit["path"].startswith((RESEARCH_DIR, "notes/digest/"))
             ]
             if not fresh:
-                insight_store.touch_research(conn, int(row["id"]), now())
+                saved_store.touch_research(conn, int(row["id"]), now())
                 conn.commit()
                 continue
 
@@ -69,7 +69,7 @@ def run_research(
                 stem = Path(hit["path"]).with_suffix("").as_posix()
                 snippet = hit["text"].replace("\n", " ")[:160]
                 lines.append(f"- [[{stem}]] — {snippet}")
-                insight_store.mark_research_seen(conn, row["query"], hit["path"], now())
+                saved_store.mark_research_seen(conn, row["query"], hit["path"], now())
             content = (
                 "---\n"
                 + yaml.safe_dump(
@@ -88,7 +88,7 @@ def run_research(
             )
             conn.commit()
             write_note(cfg, rel, content)
-            insight_store.touch_research(conn, int(row["id"]), now())
+            saved_store.touch_research(conn, int(row["id"]), now())
             _add(
                 conn,
                 "research",

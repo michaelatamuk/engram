@@ -21,11 +21,11 @@ def _record(
     """Write an audit row. Never stores the prompt or note text."""
     try:
         from ..store import sqlite
-        from ..store.sqlite import insights as insight_store
+        from ..store.sqlite.insights import usage as usage_store
 
         conn = sqlite.connect(cfg.db_path)
         try:
-            insight_store.add_model_call(
+            usage_store.add_model_call(
                 conn,
                 datetime.now(UTC).isoformat(timespec="seconds"),
                 model,

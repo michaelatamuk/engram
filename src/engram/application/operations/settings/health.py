@@ -6,9 +6,9 @@ from datetime import UTC, datetime
 
 from ....config import Settings
 from ....config import registry as settings
-from ....store.sqlite import insights as insight_store
 from ....store.sqlite import memory as memory_store
 from ....store.sqlite import meta as meta_store
+from ....store.sqlite.insights import usage as usage_store
 
 
 def health(conn, cfg: Settings) -> dict:
@@ -43,7 +43,7 @@ def health(conn, cfg: Settings) -> dict:
 
 
 def model_usage(conn, days: int = 30) -> dict:
-    rows = insight_store.usage_by_day(conn, days)
+    rows = usage_store.usage_by_day(conn, days)
     totals = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
     items: list[dict] = []
     for row in rows:

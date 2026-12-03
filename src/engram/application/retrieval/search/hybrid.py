@@ -8,8 +8,8 @@ from ....core import simhash as core_simhash
 from ....log import get
 from ....providers import rerank as reranker
 from ....store.sqlite import catalog as catalog_store
-from ....store.sqlite import insights as insight_store
 from ....store.sqlite import memory as memory_store
+from ....store.sqlite.insights import queries as query_store
 from ...clock import now
 from ...content.indexing.models import ensure_model, floor_score
 from .budget import start_model_query, take_model_call
@@ -29,7 +29,7 @@ def search(
 ) -> list[dict]:
     results = _search(conn, cfg, query, k, pool, explain)
     try:
-        insight_store.log_query(conn, now(), query, "search", len(results))
+        query_store.log_query(conn, now(), query, "search", len(results))
         conn.commit()
     except Exception as exc:  # noqa: BLE001 - logging must not break search
         log.warning("could not log the query: %s", exc)
