@@ -107,7 +107,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [x] **U3 - History and trash UI.** Revision list, preview, restore a
   revision, list trash and restore from trash. Vault-zip restore stays in U5.
   Exit: a note deleted or edited by mistake is recoverable from the web UI.
-- [ ] **U4 - Property schema UI.** Add, edit and remove property definitions,
+- [x] **U4 - Property schema UI.** Add, edit and remove property definitions,
   including type, options and scope. Exit: schema changes do not require
   editing `.engram/properties.json`.
 - [ ] **U5 - Import and restore UI.** Evernote/folder/Readwise import plus vault

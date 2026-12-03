@@ -17,6 +17,8 @@ settings keys and canonical routes are unchanged; see
 - Saved searches are manageable in the GUI: create/update, remove, frequency,
   Run now, and a research result count. New routes: `GET/POST /api/saved`,
   `POST /api/saved/remove` and `POST /api/research`.
+- Typed properties are editable in Settings: add/remove definitions, choose the
+  type, optional scope and options, then save with a migration summary.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.
