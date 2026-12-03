@@ -2,6 +2,13 @@
 
 ## 0.1.3 - 2026-12-03
 
+- `pdf-reader.tsx` is a thin composition over `use-pdf-document`, `pdf-page` and
+  `pdf-overlay`. The hook owns the lazy PDF.js runtime, worker URL, document
+  loading, progress/status and failures; the page owns DPR-scaled canvas
+  drawing, lazy pages, the text layer and selection; the overlay owns normalized
+  highlight rects. The public `PdfReader`, `PdfRect` and `PdfSelection` exports,
+  markup, CSS classes, `[pdf]` diagnostics, fallback behavior and e2e selectors
+  are unchanged.
 - `settings_registry.py` is now the `settings_registry/` package. `types.py`
   owns `Setting`/`SettingError`; `registry.py` aggregates the group tuples and
   keeps every lookup and file/environment helper (`SETTINGS`, `BY_KEY`,
@@ -18,8 +25,8 @@
   settings sections/save bar/maintenance, capture modal/drop zone, reader
   toolbar/body/highlights, search controls/results/sidebar and the shell nav
   render them. Markup, CSS classes, ARIA roles, labels and e2e selectors are
-  unchanged. `pdf-reader.tsx`, `api/client.ts`, `api/generated.ts` and
-  `lib/offline.ts` were deliberately left whole.
+  unchanged. `api/client.ts`, `api/generated.ts` and `lib/offline.ts` were
+  deliberately left whole.
 - `engram.api` is now a thin facade. The last use cases moved out of `api.py`
   into focused `application/` modules: `answers`, `status`, `entities`,
   `captures`, `links`, `proposals`, `contradictions`, `related`, `research`,

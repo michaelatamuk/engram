@@ -9,19 +9,22 @@ web/src/
 ├── router.ts           history router, shareable URLs
 ├── store.ts            signals: route, theme, toasts, palette, selection
 ├── hooks/              stateful view controllers (note, settings, search,
-│                       reader, capture, drop zone, app shell)
+│                       reader, pdf document, capture, drop zone, app shell)
 ├── api/                client + types mirrored by a Python contract test
 ├── views/              digest, search, note, notes, tags, timeline, graph,
 │                       settings, reading, reader, highlights, review
 ├── components/         shell/nav, capture, settings, reader and search pieces,
-│                       plus highlight, palette, help, toasts, markdown
+│                       PDF page/overlay, plus highlight, palette, help, toasts,
+│                       markdown
 └── styles/             tokens, base, app
 ```
 
 Views stay thin: hooks own signals, effects and actions, while components
 render the sections. `note.tsx`, `settings.tsx`, `search.tsx`, `reader.tsx`
-and `app.tsx` follow that split, and `pdf-reader.tsx` remains the visual PDF
-surface.
+and `app.tsx` follow that split. `pdf-reader.tsx` is a thin composition:
+`use-pdf-document` owns the lazy PDF.js runtime, loading and failures,
+`pdf-page` owns one canvas and its text layer, and `pdf-overlay` draws the
+normalized highlight rects.
 
 One shell, twelve routes. `pip install` ships the built `dist`; the server
 falls back to `index.html` for extension-less paths, so client routes survive
