@@ -283,11 +283,11 @@ embedder (recall@5 **0.860**); real-model numbers live separately in
 
 ## Status
 
-**204 / 204 roadmap checkboxes closed.** `v0.1.1` is the current main branch:
+**204 / 204 roadmap checkboxes closed.** `v0.1.1` is the current release:
 FastAPI transport, a validated Pydantic/OpenAPI contract, generated client
 types, axe checks, durable SQLite jobs/undo and a visual PDF.js reader.
-Remaining work is deliberate polish, not missing plumbing: higher coverage and
-the next tagged release.
+Coverage is **81%**; remaining work is deliberate polish (a real-model eval,
+Biome/SBOM), not missing plumbing.
 
 Built with Python 3.11+, FastAPI, Uvicorn, SQLite (FTS5 + float32 vectors),
 FastMCP, PDF.js, TypeScript, Vite, Preact and a lot of markdown.
