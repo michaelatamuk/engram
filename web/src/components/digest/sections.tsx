@@ -1,28 +1,5 @@
 import type { Digest } from "../../api/types";
-import { navigate } from "../../store";
-
-export function Section({ title, children }: { title: string; children: unknown }) {
-  return (
-    <section class="section">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function link(path: string) {
-  return (
-    <a
-      href={`/note?path=${encodeURIComponent(path)}`}
-      onClick={(event) => {
-        event.preventDefault();
-        navigate({ name: "note", path });
-      }}
-    >
-      {path}
-    </a>
-  );
-}
+import { link, Section } from "./primitives";
 
 export function OpenTasks({ tasks }: { tasks: Digest["tasks"] }) {
   return (
