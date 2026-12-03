@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .connection import test_connection
 from .health import health, model_usage
 from .update import (
     _settings_event,
@@ -11,7 +12,6 @@ from .update import (
     reset_setting,
     settings_described,
     settings_impact,
-    test_connection,
     update_settings,
 )
 

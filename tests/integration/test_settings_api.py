@@ -9,7 +9,7 @@ from engram import api, config
 from engram.config import registry
 from engram.store import sqlite
 
-UPDATE_URLOPEN = "engram.application.operations.settings.update.urllib.request.urlopen"
+UPDATE_URLOPEN = "engram.application.operations.settings.connection.urllib.request.urlopen"
 
 
 class SettingsApiTest(unittest.TestCase):

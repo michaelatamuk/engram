@@ -16,6 +16,12 @@ settings keys and canonical routes are unchanged; see
   `types.ts`, `use-reader-data.ts`, `use-reader-selection.ts` and
   `use-reader-actions.ts`. Signals, effect order, aborting, debounce,
   navigation, toasts, API calls and behavior are unchanged.
+- The settings router and settings operations are split. `interfaces/web/routers/settings.py`
+  became `interfaces/web/routers/settings/`: `crud.py` owns the read/write
+  routes and `probe.py` owns `POST /api/settings/test`. In
+  `application/operations/settings/`, `update.py` keeps persistence and
+  `connection.py` owns `test_connection`. Route order, operation IDs, responses,
+  the generated OpenAPI contract and the public imports are unchanged.
 - `engram.store.sqlite` is connection-only. The package `__init__` exports just
   `connect` and `writing`; every table function now comes from its own module
   (`catalog`, `notes`, `memory`, `highlights`, `reviews`, `captures`,

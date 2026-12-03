@@ -366,7 +366,7 @@ class WebRoutesTest(unittest.TestCase):
         self.assertTrue(reset["removed"])
 
         with patch(
-            "engram.interfaces.web.routers.settings.api.test_connection",
+            "engram.interfaces.web.routers.settings.probe.api.test_connection",
             return_value={"ok": True, "message": "reachable"},
         ):
             status, tested = self._post(

@@ -1,4 +1,4 @@
-"""Settings: describe, update, reset, export, import, impact and probes."""
+"""Read, change, reset, export and import settings."""
 
 from __future__ import annotations
 
@@ -6,10 +6,9 @@ from typing import Any
 
 from fastapi import APIRouter, Query, Request
 
-from .... import api
-from ....config.registry import SECRET_KEYS
-from ..contracts.settings import (
-    ConnectionResponse,
+from ..... import api
+from .....config.registry import SECRET_KEYS
+from ...contracts.settings import (
     SettingsExportResponse,
     SettingsImpactResponse,
     SettingsImportRequest,
@@ -18,11 +17,10 @@ from ..contracts.settings import (
     SettingsResetRequest,
     SettingsResetResponse,
     SettingsResponse,
-    SettingsTestRequest,
     SettingsUpdateRequest,
     SettingsUpdateResponse,
 )
-from ..security import cfg_of, fail
+from ...security import cfg_of, fail
 
 router = APIRouter()
 
@@ -156,21 +154,3 @@ def settings_import(
             "settings": api.settings_described(cfg)["settings"],
         }
     )
-
-
-@router.post(
-    "/api/settings/test",
-    response_model=ConnectionResponse,
-    openapi_extra={"summary": "Test a service"},
-)
-def settings_test(
-    request: Request, payload: SettingsTestRequest | None = None
-) -> ConnectionResponse:
-    body = payload or SettingsTestRequest()
-    cfg = cfg_of(request)
-    try:
-        return ConnectionResponse.model_validate(
-            api.test_connection(cfg, str(body.service or "answers"))
-        )
-    except RuntimeError as exc:
-        fail(400, str(exc))
