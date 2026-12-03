@@ -71,7 +71,7 @@ class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _plain_text(raw: str) -> str:
+def plain_text(raw: str) -> str:
     cleaned = _SCRIPT.sub(" ", raw)
     text = _TAG.sub(" ", cleaned)
     return " ".join(html.unescape(text).split())
@@ -103,7 +103,7 @@ def fetch(url: str, max_bytes: int = MAX_BYTES, timeout: float = TIMEOUT) -> tup
     except ImportError:
         extracted = ""
 
-    text = extracted or _plain_text(raw)
+    text = extracted or plain_text(raw)
     if not text.strip():
         raise EngramError(f"no readable text at {url}")
 

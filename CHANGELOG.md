@@ -45,6 +45,12 @@
 - URL capture refuses non-http schemes and private, loopback, link-local or
   metadata addresses, on every redirect hop.
 - `engram triage` lists inbox notes that have no tags yet.
+- `engram watch` re-indexes on change; the signature lives in `meta`, so a
+  restart does not trigger a pointless full ingest. Ingest is serialised with
+  a lock and the watcher also runs inside `engram serve`.
+- `engram import` copies a markdown tree or an Evernote `.enex` export into
+  the vault. Captures commit before an optional index run, so a deferred
+  index no longer loses the dedupe record.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

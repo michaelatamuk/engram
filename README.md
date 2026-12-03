@@ -34,6 +34,24 @@ to see the expected shape.
 `engram ingest` mirrors the index to the vault: notes you deleted, emptied or
 renamed leave the index on the next run. `--no-reconcile` keeps them.
 
+## Capture
+
+```bash
+engram add "a thought" --tag ops        # text
+pbpaste | engram add                    # stdin
+engram add --file notes.md              # a file
+engram add --url https://example.com/a  # a web page
+engram triage                           # inbox notes without tags
+engram watch                            # re-index when the vault changes
+engram import ~/export                  # a folder of markdown
+engram import ~/Evernote.enex           # an Evernote export
+```
+
+Captures land in `inbox/` with front matter and are deduplicated by content
+hash. URL capture refuses private, loopback and metadata addresses on every
+redirect hop. The watcher also runs inside `engram serve`; set
+`ENGRAM_WATCH=off` to disable it.
+
 ## Layout
 
 ```

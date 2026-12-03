@@ -34,7 +34,7 @@ class UrlGuardTest(unittest.TestCase):
             "<html><head><title>T</title><script>alert(1)</script></head>"
             "<body><p>Hello <b>world</b></p></body></html>"
         )
-        self.assertEqual(url._plain_text(raw), "T Hello world")
+        self.assertEqual(url.plain_text(raw), "T Hello world")
 
 
 if __name__ == "__main__":

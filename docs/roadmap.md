@@ -254,11 +254,11 @@ indexed notes without touching the terminal.
 - [x] **S3.2** URL fetch with SSRF guards: http/https only, block private,
       loopback and link-local hosts, 2 MB and 10 s caps, redirect limit.
 - [x] **S3.3** Content-hash dedupe: identical content is never written twice.
-- [ ] **S3.4** Folder importer: Obsidian/Notion/Evernote exports, preserving
+- [x] **S3.4** Folder importer: Obsidian/Notion/Evernote exports, preserving
       relative paths, tags and wikilinks.
-- [ ] **S3.5** `engram watch` for headless use, debounce, incremental ingest,
+- [x] **S3.5** `engram watch` for headless use, debounce, incremental ingest,
       `--once` for tests.
-- [ ] **S3.6** Watcher also runs inside `engram serve` (single process), with
+- [x] **S3.6** Watcher also runs inside `engram serve` (single process), with
       one ingest lock shared with manual reindex.
 - [ ] **S3.7** Telegram adapter: long polling over `urllib`, text and links.
       Transport abstraction with a fake; live check `[key]`.

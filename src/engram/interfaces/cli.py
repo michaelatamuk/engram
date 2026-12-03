@@ -128,6 +128,35 @@ def _cmd_triage(_args) -> int:
     return 0
 
 
+def _cmd_watch(args) -> int:
+    from .watcher import run as watch
+
+    return watch(config.load(), interval=args.interval, once=args.once)
+
+
+def _cmd_import(args) -> int:
+    cfg = config.load()
+    source = Path(args.path)
+    if not source.exists():
+        raise EngramError(f"path not found: {source}")
+
+    if source.is_file() and source.suffix.lower() == ".enex":
+        result = api.import_evernote(cfg, source)
+        print(
+            f"{result['imported']} imported, {result['duplicates']} duplicates, "
+            f"{result['notes']} notes in the export"
+        )
+        return 0
+
+    if not source.is_dir():
+        raise EngramError(f"expected a folder or an .enex file: {source}")
+
+    target = args.to or f"imported/{source.name}"
+    result = api.import_folder(cfg, source, target)
+    print(f"{result['imported']} imported, {result['skipped']} unchanged into {target}")
+    return 0
+
+
 def _cmd_stats(_args) -> int:
     cfg = config.load()
     conn = _connect(cfg)
@@ -308,6 +337,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("triage", help="list untagged inbox notes").set_defaults(
         func=_cmd_triage
     )
+
+    watch = sub.add_parser("watch", help="re-index when the vault changes")
+    watch.add_argument("--interval", type=float, default=2.0)
+    watch.add_argument("--once", action="store_true", help="poll once and exit")
+    watch.set_defaults(func=_cmd_watch)
+
+    importer = sub.add_parser(
+        "import", help="import a markdown folder or an .enex export"
+    )
+    importer.add_argument("path")
+    importer.add_argument("--to", default=None, help="target folder inside the vault")
+    importer.set_defaults(func=_cmd_import)
 
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")

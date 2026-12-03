@@ -31,6 +31,9 @@ class Settings:
 
     token: str
 
+    watch: bool
+    watch_interval: float
+
     # Kill switches (ADR-0008 territory): a feature can always be turned off.
     rerank: bool
     rerank_backend: str
@@ -102,6 +105,8 @@ def load(home: Path | None = None) -> Settings:
         aliases=_path("ENGRAM_ALIASES", base / "config" / "aliases.toml"),
         rewrite=_str("ENGRAM_REWRITE", "rules"),
         token=_str("ENGRAM_TOKEN", ""),
+        watch=_flag("ENGRAM_WATCH"),
+        watch_interval=float(os.getenv("ENGRAM_WATCH_INTERVAL") or 2.0),
         rerank=rerank_on,
         rerank_backend=rerank_backend,
         rerank_model=_str("ENGRAM_RERANK_MODEL", "BAAI/bge-reranker-v2-m3"),

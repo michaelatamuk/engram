@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,9 @@ from .core import simhash as core_simhash
 from .core.errors import EngramError, IndexStale
 from .log import get
 from .parse import SUPPORTED, frontmatter, read_document
+from .parse import url as url_reader
+from .parse.importers import enex as enex_importer
+from .parse.importers import tree as tree_importer
 from .providers import embeddings, llm
 from .providers import rerank as reranker
 from .store import sqlite, vectors
@@ -124,7 +128,18 @@ def _check_model(conn, cfg: Settings) -> None:
         )
 
 
+_INGEST_LOCK = threading.Lock()
+
+
 def ingest(
+    conn, cfg: Settings, full: bool = False, reconcile: bool = True
+) -> dict[str, int]:
+    """Serialise ingest: the watcher and a manual run must not interleave."""
+    with _INGEST_LOCK:
+        return _ingest(conn, cfg, full, reconcile)
+
+
+def _ingest(
     conn, cfg: Settings, full: bool = False, reconcile: bool = True
 ) -> dict[str, int]:
     """Bring the index in line with the vault.
@@ -500,6 +515,7 @@ def add_capture(
         target.write_text(content, encoding="utf-8")
 
         sqlite.save_capture(conn, digest, rel, created)
+        conn.commit()
         if index:
             ingest(conn, cfg)
         return {"path": rel, "duplicate": False}
@@ -508,7 +524,6 @@ def add_capture(
 
 
 def triage(cfg: Settings) -> list[dict]:
-    """Inbox notes with no tags yet — the ones waiting for a decision."""
     inbox = cfg.vault / "inbox"
     if not inbox.is_dir():
         return []
@@ -532,3 +547,47 @@ def triage(cfg: Settings) -> list[dict]:
             }
         )
     return pending
+
+
+def import_folder(cfg: Settings, source: Path, target: str) -> dict[str, int]:
+    """Copy a markdown tree into the vault and index it once."""
+    counts = tree_importer.import_tree(source, cfg.vault, target)
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
+    return counts
+
+
+def import_evernote(cfg: Settings, path: Path) -> dict[str, int]:
+    """Turn an .enex export into inbox notes, deduplicating by content."""
+    notes = enex_importer.parse(path)
+    imported = 0
+    duplicates = 0
+
+    for note in notes:
+        text = url_reader.plain_text(note["content"]).strip()
+        if not text:
+            continue
+        result = add_capture(
+            cfg,
+            text,
+            source=f"evernote:{path.name}",
+            tags=tuple(tag.lower() for tag in note["tags"]),
+            title=note["title"],
+            index=False,
+        )
+        if result["duplicate"]:
+            duplicates += 1
+        else:
+            imported += 1
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
+
+    return {"notes": len(notes), "imported": imported, "duplicates": duplicates}

@@ -157,6 +157,14 @@ def serve(
     print(f"engram ui  {url}")
     print(f"bind       {host}:{actual}   auth: {'on' if cfg.token else 'off'}")
     print(f"vault      {cfg.vault}")
+
+    watcher = None
+    if cfg.watch:
+        from ..watcher import Watcher
+
+        watcher = Watcher(cfg, cfg.watch_interval).start()
+        print(f"watch      on ({cfg.watch_interval:g}s)")
+
     print("ctrl+c to stop")
 
     if open_browser:
@@ -166,4 +174,6 @@ def serve(
     except KeyboardInterrupt:
         print("\nstopped")
     finally:
+        if watcher is not None:
+            watcher.stop()
         server.server_close()
