@@ -3,19 +3,19 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { NoteRow, PropertyDef } from "../api/types";
+import { NoteBoard } from "../components/notes/board";
+import { NoteCalendar } from "../components/notes/calendar";
+import { NoteTable } from "../components/notes/table";
+import { display } from "../components/notes/shared";
 import {
   loadColumns,
   loadSavedViews,
   persistColumns,
   persistSavedViews,
+  type NoteViewMode,
   type SavedNoteView,
 } from "../lib/notes-views";
 import { navigate, pushToast } from "../store";
-
-function display(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) return value.join(", ");
-  return value ?? "";
-}
 
 export function NotesView({ where, sort }: { where: string; sort: string }) {
   const notes = useSignal<NoteRow[]>([]);
@@ -28,6 +28,9 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
   const views = useSignal<SavedNoteView[]>(loadSavedViews());
   const viewName = useSignal("");
   const picked = useSignal("");
+  const mode = useSignal<NoteViewMode>("table");
+  const groupBy = useSignal("");
+  const dateBy = useSignal("");
 
   useEffect(() => {
     filter.value = where;
@@ -64,6 +67,8 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
   const visible = allColumns.filter(
     (name) => selected.value === null || selected.value.includes(name),
   );
+  const groupProperty = groupBy.value || allColumns[0] || "";
+  const dateProperty = dateBy.value || allColumns[0] || "";
 
   const toggleColumn = (name: string) => {
     const current = selected.value ?? allColumns;
@@ -82,6 +87,9 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
       where: filter.value.trim(),
       sort: ordering.value,
       columns: selected.value ?? allColumns,
+      mode: mode.value,
+      group: groupBy.value,
+      date: dateBy.value,
     };
     const next = [...views.value.filter((item) => item.name !== name), view];
     views.value = next;
@@ -97,6 +105,9 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
     filter.value = view.where;
     ordering.value = view.sort;
     selected.value = view.columns;
+    mode.value = view.mode ?? "table";
+    groupBy.value = view.group ?? "";
+    dateBy.value = view.date ?? "";
     persistColumns(view.columns);
     navigate({ name: "notes", where: view.where, sort: view.sort });
   };
@@ -206,6 +217,51 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
         </button>
       </div>
 
+      <div class="toolbar">
+        <select
+          aria-label="Notes layout"
+          value={mode.value}
+          onChange={(event) => {
+            mode.value = (event.currentTarget as HTMLSelectElement)
+              .value as NoteViewMode;
+          }}
+        >
+          <option value="table">Table</option>
+          <option value="board">Board</option>
+          <option value="calendar">Calendar</option>
+        </select>
+        {mode.value === "board" ? (
+          <select
+            aria-label="Board property"
+            value={groupProperty}
+            onChange={(event) => {
+              groupBy.value = (event.currentTarget as HTMLSelectElement).value;
+            }}
+          >
+            {allColumns.map((name) => (
+              <option value={name} key={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        {mode.value === "calendar" ? (
+          <select
+            aria-label="Calendar property"
+            value={dateProperty}
+            onChange={(event) => {
+              dateBy.value = (event.currentTarget as HTMLSelectElement).value;
+            }}
+          >
+            {allColumns.map((name) => (
+              <option value={name} key={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
+
       {allColumns.length > 0 ? (
         <details class="panel">
           <summary>Columns</summary>
@@ -214,7 +270,9 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
               <label key={name}>
                 <input
                   type="checkbox"
-                  checked={selected.value === null || selected.value.includes(name)}
+                  checked={
+                    selected.value === null || selected.value.includes(name)
+                  }
                   onChange={() => toggleColumn(name)}
                 />{" "}
                 {name}
@@ -230,40 +288,13 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
       ) : null}
 
       {notes.value.length > 0 ? (
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Note</th>
-                {visible.map((name) => (
-                  <th key={name}>{name}</th>
-                ))}
-                <th>Modified</th>
-              </tr>
-            </thead>
-            <tbody>
-              {notes.value.map((note) => (
-                <tr key={note.path}>
-                  <td>
-                    <a
-                      href={`/note?path=${encodeURIComponent(note.path)}`}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigate({ name: "note", path: note.path });
-                      }}
-                    >
-                      {note.path}
-                    </a>
-                  </td>
-                  {visible.map((name) => (
-                    <td key={name}>{display(note.values[name])}</td>
-                  ))}
-                  <td class="muted">{note.modified.slice(0, 10)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        mode.value === "table" ? (
+          <NoteTable notes={notes.value} columns={visible} />
+        ) : mode.value === "board" ? (
+          <NoteBoard notes={notes.value} property={groupProperty} />
+        ) : (
+          <NoteCalendar notes={notes.value} property={dateProperty} />
+        )
       ) : null}
     </div>
   );

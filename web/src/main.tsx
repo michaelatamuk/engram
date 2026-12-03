@@ -12,6 +12,7 @@ import "./styles/app/05-results.css";
 import "./styles/app/06-editor.css";
 import "./styles/app/07-markdown.css";
 import "./styles/app/08-graph.css";
+import "./styles/app/09-board.css";
 import "./styles/capture.css";
 import "./styles/settings.css";
 import "./styles/mobile.css";

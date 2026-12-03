@@ -14,4 +14,11 @@ test("a notes view survives a reload", async ({ page }) => {
   await expect(page.getByLabel("Filter notes by property")).toHaveValue(
     "status=active",
   );
+
+  await page.getByLabel("Notes layout").selectOption("board");
+  await page.getByLabel("Saved view name").fill("board");
+  await page.getByRole("button", { name: "Save view" }).click();
+  await page.reload();
+  await page.getByLabel("Saved views").selectOption("board");
+  await expect(page.getByLabel("Notes layout")).toHaveValue("board");
 });
