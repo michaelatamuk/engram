@@ -546,6 +546,8 @@ def stats(conn, cfg: Settings) -> dict:
             "embedder": f"{cfg.embed_backend}:{cfg.embed_model}",
             "vault": str(cfg.vault),
             "index": str(cfg.db_path),
+            "vault_name": cfg.vault.name,
+            "obsidian": (cfg.vault / ".obsidian").is_dir(),
         }
     )
     return data
@@ -1671,3 +1673,57 @@ def rename_note(cfg: Settings, old: str, new: str) -> dict:
     finally:
         conn.close()
     return {"path": new}
+
+
+# ---------------------------------------------------------------- tags
+def tags(conn) -> list[dict]:
+    rows = conn.execute(
+        "SELECT tag, COUNT(*) AS total FROM tags "
+        "GROUP BY tag ORDER BY total DESC, tag ASC"
+    ).fetchall()
+    return [{"tag": row["tag"], "count": row["total"]} for row in rows]
+
+
+def set_tags(cfg: Settings, rel: str, new_tags: list[str]) -> dict:
+    """Rewrite the note's front matter tags through the write path."""
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+
+    meta, body = frontmatter.split(
+        target.read_text(encoding="utf-8", errors="replace")
+    )
+    meta["tags"] = sorted({tag.strip().lower() for tag in new_tags if tag.strip()})
+
+    front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
+    content = f"---\n{front}\n---\n{body}"
+    return write_note(cfg, rel, content)
+
+
+# ------------------------------------------------------------ timeline
+def timeline(conn, cfg: Settings, tag: str | None = None) -> list[dict]:
+    rows = conn.execute(
+        """
+        SELECT f.path, COALESCE(f.created, '') AS created, f.mtime
+        FROM files f
+        WHERE ? IS NULL OR EXISTS (
+            SELECT 1 FROM tags t WHERE t.file_id = f.id AND t.tag = ?
+        )
+        ORDER BY COALESCE(f.created, '') DESC, f.path
+        """,
+        (tag, tag),
+    ).fetchall()
+
+    months: dict[str, list[dict]] = {}
+    for row in rows:
+        stamp = row["created"][:10] or datetime.fromtimestamp(
+            row["mtime"], UTC
+        ).date().isoformat()
+        months.setdefault(stamp[:7], []).append(
+            {"path": row["path"], "date": stamp}
+        )
+
+    return [
+        {"month": month, "items": items}
+        for month, items in sorted(months.items(), reverse=True)
+    ]

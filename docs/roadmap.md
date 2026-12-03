@@ -468,17 +468,17 @@ backlinks resolve; the graph stays interactive within its cap.
       executable handler or javascript: link in the DOM.
 - [x] **S9.2** Note view: TOC, reading time, mtime, breadcrumbs.
 - [x] **S9.3** Backlinks panel from S5.1, with forward links.
-- [ ] **S9.4** Tags browser: counts, filter page, editable tags.
+- [x] **S9.4** Tags browser: counts, filter page, editable tags.
 - [ ] **S9.5** Annotations: select a passage, add a highlight or comment,
       shown as a backlink on the source note.
-- [ ] **S9.6** Timeline grouped by month, filterable by tag (uses S2.0 dates).
+- [x] **S9.6** Timeline grouped by month, filterable by tag (uses S2.0 dates).
 - [ ] **S9.7** Link explorer: neighbourhood of a note as a text list plus a
       static capped graph (≤1 500 nodes, precomputed layout, no per-frame
       force simulation).
 - [ ] **S9.8** Graph kill switch `ENGRAM_GRAPH=off`; graph is lazy-loaded.
 - [ ] **S9.9** Bulk actions: multi-select tag, move, delete; undo restores
       exact prior state.
-- [ ] **S9.10** "Open in Obsidian" deep link when the vault is an Obsidian
+- [x] **S9.10** "Open in Obsidian" deep link when the vault is an Obsidian
       vault; hidden otherwise.
 - [ ] **S9.11** Typed properties: a property schema (text, number, date,
       select, multi-select, checkbox, url, person) per folder or global;

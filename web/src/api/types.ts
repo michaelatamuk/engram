@@ -22,6 +22,14 @@ export type Stats = {
   vectors: number;
   embedder: string;
   vault: string;
+  vault_name: string;
+  obsidian: boolean;
+};
+
+export type TagCount = { tag: string; count: number };
+export type TimelineMonth = {
+  month: string;
+  items: { path: string; date: string }[];
 };
 
 export type RelatedHit = {
@@ -60,6 +68,7 @@ export type NoteResponse = {
   raw: string;
   sha: string;
   modified: string;
+  tags: string[];
 };
 
 export type Link = { src: string; alias: string | null };

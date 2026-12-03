@@ -124,6 +124,11 @@
   returns 409 and the panel offers "load theirs" or "keep mine". Rename and
   delete (to trash) are in the toolbar, and backlinks/outgoing links come from
   `GET /api/links`.
+- Tags: `GET /api/tags` lists counts, `POST /api/notes/tags` rewrites front
+  matter tags through the write path, the note view adds and removes chips,
+  and a Tags page links each tag into search. A Timeline page groups notes by
+  month, filterable by tag. When the vault has `.obsidian/`, the note offers an
+  `obsidian://` deep link.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

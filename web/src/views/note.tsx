@@ -2,7 +2,7 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
-import type { LinksResponse, NoteResponse, RelatedHit } from "../api/types";
+import type { LinksResponse, NoteResponse, RelatedHit, Stats } from "../api/types";
 import { Markdown } from "../components/markdown";
 import { navigate, pushToast } from "../store";
 
@@ -30,6 +30,17 @@ export function NoteView({ path }: { path: string }) {
   const error = useSignal("");
   const newName = useSignal("");
   const confirming = useSignal(false);
+  const vault = useSignal<Stats | null>(null);
+  const tagInput = useSignal("");
+
+  useEffect(() => {
+    api
+      .stats()
+      .then((data) => {
+        vault.value = data;
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!path) return;
@@ -130,6 +141,18 @@ export function NoteView({ path }: { path: string }) {
         <p class="muted">
           {path} · {readingMinutes(current.text)} min ·{" "}
           {current.modified.slice(0, 16).replace("T", " ")}
+          {vault.value?.obsidian ? (
+            <>
+              {" · "}
+              <a
+                href={`obsidian://open?vault=${encodeURIComponent(
+                  vault.value.vault_name,
+                )}&file=${encodeURIComponent(path.replace(/\.md$/, ""))}`}
+              >
+                Open in Obsidian
+              </a>
+            </>
+          ) : null}
         </p>
 
         <div class="toolbar">
@@ -243,6 +266,60 @@ export function NoteView({ path }: { path: string }) {
       </div>
 
       <aside>
+        <div class="panel">
+          <h2>Tags</h2>
+          <div class="chips">
+            {current.tags.length === 0 ? (
+              <span class="muted">No tags yet.</span>
+            ) : (
+              current.tags.map((tag) => (
+                <button
+                  class="chip filter"
+                  type="button"
+                  key={tag}
+                  title="Remove this tag"
+                  onClick={async () => {
+                    await api.setTags(
+                      path,
+                      current.tags.filter((item) => item !== tag),
+                    );
+                    const fresh = await api.note(path);
+                    note.value = fresh;
+                    draft.value = fresh.raw;
+                  }}
+                >
+                  {tag} ×
+                </button>
+              ))
+            )}
+          </div>
+          <div class="toolbar" style="margin-top:8px">
+            <input
+              value={tagInput.value}
+              placeholder="add a tag"
+              aria-label="Add a tag"
+              onInput={(event) => {
+                tagInput.value = (event.currentTarget as HTMLInputElement).value;
+              }}
+            />
+            <button
+              class="button ghost"
+              type="button"
+              onClick={async () => {
+                const tag = tagInput.value.trim();
+                if (!tag) return;
+                await api.setTags(path, [...current.tags, tag]);
+                tagInput.value = "";
+                const fresh = await api.note(path);
+                note.value = fresh;
+                draft.value = fresh.raw;
+              }}
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
         {headings(current.text).length > 0 ? (
           <div class="panel">
             <h2>Contents</h2>

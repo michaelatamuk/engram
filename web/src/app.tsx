@@ -21,10 +21,14 @@ import { DigestView } from "./views/digest";
 import { NoteView } from "./views/note";
 import { SearchView } from "./views/search";
 import { SettingsView } from "./views/settings";
+import { TagsView } from "./views/tags";
+import { TimelineView } from "./views/timeline";
 
 const LINKS: { label: string; target: Route }[] = [
   { label: "Search", target: { name: "search", q: "" } },
   { label: "Digest", target: { name: "digest" } },
+  { label: "Tags", target: { name: "tags" } },
+  { label: "Timeline", target: { name: "timeline", tag: "" } },
   { label: "Settings", target: { name: "settings" } },
 ];
 
@@ -155,6 +159,8 @@ export function App() {
         {current.name === "note" ? <NoteView path={current.path} /> : null}
         {current.name === "digest" ? <DigestView /> : null}
         {current.name === "settings" ? <SettingsView /> : null}
+        {current.name === "tags" ? <TagsView /> : null}
+        {current.name === "timeline" ? <TimelineView tag={current.tag} /> : null}
       </main>
 
       <StatusBar />

@@ -61,7 +61,7 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         except OSError:
             return 500, {"error": "cannot read the note"}
         raw = data.decode("utf-8", errors="replace")
-        _, body = frontmatter.split(raw)
+        meta, body = frontmatter.split(raw)
         return 200, {
             "path": rel,
             "text": body[:200_000],
@@ -70,6 +70,7 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
             "modified": datetime.fromtimestamp(
                 target.stat().st_mtime, UTC
             ).isoformat(timespec="seconds"),
+            "tags": list(frontmatter.tags_of(meta)),
         }
 
     if path == "/api/links":
@@ -81,6 +82,15 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
                 "backlinks": api.backlinks(conn, rel),
                 "outgoing": api.outgoing(conn, rel),
             }
+
+    if path == "/api/tags":
+        with closing(_conn(cfg)) as conn:
+            return 200, {"items": api.tags(conn)}
+
+    if path == "/api/timeline":
+        tag = (parse_qs(query).get("tag") or [""])[0].strip() or None
+        with closing(_conn(cfg)) as conn:
+            return 200, {"months": api.timeline(conn, cfg, tag)}
 
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
@@ -181,6 +191,16 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
             return 200, api.delete_note(cfg, target)
         except RuntimeError as exc:
             return 404, {"error": str(exc)}
+
+    if path == "/api/notes/tags":
+        target = str(body.get("path") or "").strip()
+        tags = [str(tag) for tag in (body.get("tags") or [])]
+        if not target:
+            return 400, {"error": "missing path"}
+        try:
+            return 200, api.set_tags(cfg, target, tags)
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
 
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)

@@ -6,6 +6,8 @@ import type {
   RelatedResponse,
   SearchResponse,
   Stats,
+  TagCount,
+  TimelineMonth,
 } from "./types";
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -54,6 +56,13 @@ export const api = {
     getJson<RelatedResponse>(`/api/related?path=${encodeURIComponent(path)}`),
   links: (path: string) =>
     getJson<LinksResponse>(`/api/links?path=${encodeURIComponent(path)}`),
+  tags: () => getJson<{ items: TagCount[] }>("/api/tags"),
+  timeline: (tag?: string) =>
+    getJson<{ months: TimelineMonth[] }>(
+      tag ? `/api/timeline?tag=${encodeURIComponent(tag)}` : "/api/timeline",
+    ),
+  setTags: (path: string, tags: string[]) =>
+    postJson<{ path: string }>("/api/notes/tags", { path, tags }),
   saveNote: (path: string, content: string, expectedSha: string) =>
     postJson<NoteResponse>("/api/notes", {
       path,
