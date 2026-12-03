@@ -83,7 +83,15 @@ export function SearchControls({
       ) : null}
 
       {!loading.value && items.value?.length === 0 ? (
-        <div class="empty">Nothing found.</div>
+        <div class="empty">
+          <p>Nothing found.</p>
+          <p class="muted">
+            Try fewer words, remove a filter, or use a broader term.
+          </p>
+          {filters.length > 0 ? (
+            <p class="muted">Active filters: {filters.join(" ")}</p>
+          ) : null}
+        </div>
       ) : null}
     </>
   );

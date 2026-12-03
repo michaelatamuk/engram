@@ -34,7 +34,9 @@ def stats(request: Request) -> Stats:
 
 @router.get("/api/search", response_model=SearchResponse)
 def search(
-    request: Request, q: str = Query(default="")
+    request: Request,
+    q: str = Query(default=""),
+    explain: bool = Query(default=False),
 ) -> SearchResponse:
     cfg = cfg_of(request)
     question = q.strip()
@@ -42,7 +44,9 @@ def search(
         return SearchResponse(items=[])
     with connection(cfg) as conn:
         try:
-            hits = api.search(conn, cfg, question, k=cfg.results_per_page)
+            hits = api.search(
+                conn, cfg, question, k=cfg.results_per_page, explain=explain
+            )
         except RuntimeError as exc:
             return SearchResponse(items=[], error=str(exc))
     for hit in hits:

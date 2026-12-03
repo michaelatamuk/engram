@@ -96,6 +96,14 @@ class WebRoutesTest(unittest.TestCase):
         response = self.client.post(path, json=payload, headers=_auth())
         return response.status_code, response.json() if response.content else None
 
+    def test_search_can_explain_the_match(self):
+        status, payload = self._get("/api/search?q=Alpha&explain=1")
+        self.assertEqual(status, 200, payload)
+        self.assertTrue(payload["items"])
+        item = payload["items"][0]
+        self.assertIn("vector_rank", item)
+        self.assertIn("fts_rank", item)
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { api } from "../../api/client";
 import type { Hit } from "../../api/types";
 import { isOfflineError } from "../../lib/offline";
+import { groupHits } from "../../lib/search-groups";
 import {
   navigate,
   rememberQuery,
@@ -49,7 +50,7 @@ export function useSearchQuery(
       .then((data) => {
         if (cancelled) return;
         items.value = data.items;
-        searchResults.value = data.items;
+        searchResults.value = groupHits(data.items).map((group) => group.lead);
         selected.value = 0;
         if (data.error) error.value = data.error;
       })

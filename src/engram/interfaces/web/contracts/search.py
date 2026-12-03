@@ -32,6 +32,8 @@ class Hit(Model):
     simhash: int | None = None
     start: int | None = None
     end: int | None = None
+    vector_rank: int | None = None
+    fts_rank: int | None = None
 
 
 class SearchResponse(Model):

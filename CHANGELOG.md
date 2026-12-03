@@ -6,6 +6,10 @@
 settings keys and canonical routes are unchanged; see
 [`docs/migration-0.2.md`](docs/migration-0.2.md) for the renamed aliases.
 
+- Search results are grouped by note. The GUI collapses multiple passages into
+  one row with a passage count, shows why the lead matched (vector/BM25 ranks)
+  and gives broader-query and filter hints when nothing is found. `/api/search`
+  accepts `explain=1`, and the `Hit` contract carries `vector_rank`/`fts_rank`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

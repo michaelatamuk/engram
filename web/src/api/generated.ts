@@ -1464,6 +1464,10 @@ export interface components {
             start?: number | null;
             /** End */
             end?: number | null;
+            /** Vector Rank */
+            vector_rank?: number | null;
+            /** Fts Rank */
+            fts_rank?: number | null;
         } & {
             [key: string]: unknown;
         };
@@ -2613,6 +2617,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                explain?: boolean;
             };
             header?: never;
             path?: never;

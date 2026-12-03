@@ -120,7 +120,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 
 ### 0.3 - Capture and first run
 
-- [ ] **C0 - Core-loop polish.** Group passages by note, explain “why this
+- [x] **C0 - Core-loop polish.** Group passages by note, explain “why this
   matched”, improve zero-result guidance. Depends: none. `S`. Exit: three
   passages from one note collapse to one result with a count; the GUI shows
   vector/BM25/rerank; zero-result state suggests filters; e2e and perf pass.

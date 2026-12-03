@@ -15,7 +15,7 @@ export const searchApi = {
   stats: () => getJson<Stats>("/api/stats"),
   search: (query: string, signal?: AbortSignal) =>
     getJson<SearchResponse>(
-      `/api/search?q=${encodeURIComponent(query)}`,
+      `/api/search?q=${encodeURIComponent(query)}&explain=1`,
       signal,
     ),
   digest: () => getJson<Digest>("/api/digest"),
