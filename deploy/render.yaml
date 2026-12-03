@@ -8,6 +8,8 @@ services:
     envVars:
       - key: ENGRAM_TOKEN
         sync: false
+      - key: ENGRAM_ALLOWED_HOSTS
+        sync: false
       - key: ENGRAM_EMBED
         value: hash
       - key: ENGRAM_LLM_BASE_URL

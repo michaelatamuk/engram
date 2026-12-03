@@ -48,6 +48,10 @@ class Settings:
     answer_language: str
     daily_digest: bool
     digest_time: str
+    allowed_hosts: str
+    trust_proxy: bool
+    rate_limit: int
+    model_calls_per_query: int
 
     # Kill switches (ADR-0008 territory): a feature can always be turned off.
     rerank: bool
@@ -149,4 +153,8 @@ def load(home: Path | None = None) -> Settings:
         answer_language=values["answer_language"],
         daily_digest=values["daily_digest"],
         digest_time=values["digest_time"],
+        allowed_hosts=values["allowed_hosts"],
+        trust_proxy=values["trust_proxy"],
+        rate_limit=values["rate_limit"],
+        model_calls_per_query=values["model_calls_per_query"],
     )

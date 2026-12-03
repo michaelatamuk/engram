@@ -29,8 +29,25 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
+let csrf = "";
+
+export async function csrfToken(): Promise<string> {
+  if (csrf) return csrf;
+  const response = await fetch("/api/csrf", {
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) return "";
+  const data = (await response.json()) as { token?: string };
+  csrf = data.token ?? "";
+  return csrf;
+}
+
 async function postForm<T>(url: string, form: FormData): Promise<T> {
-  const response = await fetch(url, { method: "POST", body: form });
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "X-CSRF-Token": await csrfToken() },
+    body: form,
+  });
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`);
   }
@@ -40,7 +57,11 @@ async function postForm<T>(url: string, form: FormData): Promise<T> {
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "X-CSRF-Token": await csrfToken(),
+    },
     body: JSON.stringify(body),
   });
   if (!response.ok) {
@@ -198,4 +219,29 @@ export const api = {
       service,
     }),
   health: () => getJson<Health>("/api/health"),
+  usage: (days = 30) =>
+    getJson<{
+      items: {
+        day: string;
+        purpose: string;
+        model: string;
+        calls: number;
+        prompt_tokens: number;
+        completion_tokens: number;
+      }[];
+      totals: {
+        calls: number;
+        prompt_tokens: number;
+        completion_tokens: number;
+      };
+      days: number;
+    }>(`/api/usage?days=${days}`),
+  exportNote: (path: string, format: "md" | "html") =>
+    getJson<{ text: string; filename: string; media: string }>(
+      `/api/export/note?path=${encodeURIComponent(path)}&format=${format}`,
+    ),
+  exportDigest: () =>
+    getJson<{ text: string; filename: string; media: string }>(
+      "/api/export/digest",
+    ),
 };

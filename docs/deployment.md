@@ -15,8 +15,22 @@ docker build -f deploy/Dockerfile -t engram .
 docker run -p 8080:8080 -e ENGRAM_TOKEN=secret engram
 ```
 
-The image ships `examples/vault`, never a personal vault, and rebuilds the
-index at boot. No persistent volume is required.
+The image builds the client on `node:22`, installs on `python:3.12-slim`, runs
+as the unprivileged `engram` user, ships `examples/vault` (never a personal
+vault) and has a `/healthz` healthcheck. The index is rebuilt at boot.
+
+## TLS and allowed hosts
+
+The process speaks plain HTTP. Terminate TLS at the tunnel or a reverse proxy
+(Cloudflare Tunnel, Caddy, nginx); the PWA and install prompt require HTTPS or
+localhost. Set `ENGRAM_ALLOWED_HOSTS` to the public hostname, for example:
+
+```bash
+ENGRAM_ALLOWED_HOSTS=notes.example.com engram serve
+```
+
+The server refuses other `Host` values, and state-changing requests from the
+browser need a matching `Origin` and the CSRF token from `/api/csrf`.
 
 ## Tunnel
 

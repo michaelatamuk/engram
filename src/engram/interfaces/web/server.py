@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import threading
 import time
 import webbrowser
@@ -27,6 +28,33 @@ DIST_DIR = Path(__file__).with_name("dist")
 
 # Answer streams are cheap to start and expensive to hold; cap them.
 _STREAMS = threading.BoundedSemaphore(4)
+MAX_JSON_BODY = 2 * 1024 * 1024
+MODEL_PATHS = {
+    "/api/ask",
+    "/api/ask/stream",
+    "/api/verify",
+    "/api/extract",
+    "/api/search",
+    "/api/capture/url",
+    "/api/transcribe",
+    "/api/settings/test",
+}
+_RATE_LOCK = threading.Lock()
+_RATE: dict[str, list[float]] = {}
+
+CSP = (
+    "default-src 'self'; "
+    "img-src 'self' data: blob:; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self'; "
+    "connect-src 'self'; "
+    "font-src 'self'; "
+    "manifest-src 'self'; "
+    "worker-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'none'; "
+    "frame-ancestors 'none'"
+)
 
 
 def _default_root() -> Path:
@@ -85,6 +113,7 @@ class EngramServer(ThreadingHTTPServer):
         super().__init__(address, handler)
         self.cfg = cfg
         self.static_dir = (static_dir or _default_root()).resolve()
+        self.csrf = secrets.token_urlsafe(24)
         path = settings_file(cfg.home)
         self.settings_mtime = path.stat().st_mtime if path.is_file() else 0.0
 
@@ -120,21 +149,92 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
 
+    def _host_ok(self, cfg: Settings) -> bool:
+        host = (self.headers.get("Host") or "").strip().lower()
+        host = host.split(":")[0] if not host.startswith("[") else host.split("]")[0] + "]"
+        configured = {
+            item.strip().lower()
+            for item in cfg.allowed_hosts.split(",")
+            if item.strip()
+        }
+        allowed = configured or {"localhost", "127.0.0.1", "[::1]"}
+        return host in allowed
+
+    def _client_ip(self, cfg: Settings) -> str:
+        peer = self.client_address[0]
+        if cfg.trust_proxy and peer in {"127.0.0.1", "::1"}:
+            forwarded = (
+                self.headers.get("CF-Connecting-IP")
+                or self.headers.get("X-Forwarded-For")
+                or ""
+            )
+            first = forwarded.split(",")[0].strip()
+            if first:
+                return first
+        return peer
+
+    def _rate_ok(self, cfg: Settings, path: str) -> bool:
+        if path not in MODEL_PATHS:
+            return True
+        now = time.time()
+        who = f"{id(self._srv)}:{self._client_ip(cfg)}"
+        with _RATE_LOCK:
+            recent = [stamp for stamp in _RATE.get(who, []) if now - stamp < 60]
+            if len(recent) >= cfg.rate_limit:
+                _RATE[who] = recent
+                return False
+            recent.append(now)
+            _RATE[who] = recent
+        return True
+
+    def _origin_ok(self, cfg: Settings) -> bool:
+        """Same-origin (or allowlisted host) and a CSRF token for POSTs."""
+        origin = self.headers.get("Origin")
+        if origin is None:
+            return True
+        parsed = urlparse(origin)
+        host = (parsed.hostname or "").lower()
+        if not host:
+            return False
+        allowed = {
+            item.strip().lower()
+            for item in cfg.allowed_hosts.split(",")
+            if item.strip()
+        } or {"localhost", "127.0.0.1", "::1"}
+        request_host = (self.headers.get("Host") or "").split(":")[0].lower()
+        if host not in allowed and host != request_host:
+            return False
+        return self.headers.get("X-CSRF-Token", "") == self._srv.csrf
+
     # ---------------------------------------------------------- plumbing
-    def _send(self, status: int, body: bytes | str, ctype: str) -> None:
+    def _send(
+        self,
+        status: int,
+        body: bytes | str,
+        ctype: str,
+        extra: dict[str, str] | None = None,
+    ) -> None:
         data = body.encode("utf-8") if isinstance(body, str) else body
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        if not extra or "Cache-Control" not in extra:
+            self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        for name, value in (extra or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 
-    def _json(self, payload, status: int = 200) -> None:
+    def _json(self, payload, status: int = 200, extra: dict[str, str] | None = None) -> None:
         self._send(
             status,
             json.dumps(payload, ensure_ascii=False),
             "application/json; charset=utf-8",
+            extra=extra,
         )
 
     def _unauthorized(self) -> None:
@@ -154,7 +254,11 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _allowed(self) -> bool:
-        if auth.check(self.headers.get("Authorization", ""), self._cfg().token):
+        cfg = self._cfg()
+        if not self._host_ok(cfg):
+            self._json({"error": "host not allowed"}, 421)
+            return False
+        if auth.check(self.headers.get("Authorization", ""), cfg.token):
             return True
         self._unauthorized()
         return False
@@ -202,10 +306,22 @@ class Handler(BaseHTTPRequestHandler):
         except RuntimeError as exc:
             return self._json({"error": str(exc)}, 404)
 
-        ctype = CONTENT_TYPES.get(
-            target.suffix.lower(), "application/octet-stream"
+        suffix = target.suffix.lower()
+        if suffix not in api.ATTACHMENT_SUFFIXES:
+            return self._json({"error": "file type not allowed"}, 404)
+        ctype = CONTENT_TYPES.get(suffix, "application/octet-stream")
+        inline = suffix in {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+        disposition = "inline" if inline else "attachment"
+        self._send(
+            200,
+            target.read_bytes(),
+            ctype,
+            extra={
+                "Content-Disposition": f'{disposition}; filename="{target.name}"',
+                "Cache-Control": "private, max-age=86400",
+                "Content-Security-Policy": "default-src 'none'; sandbox",
+            },
         )
-        self._send(200, target.read_bytes(), ctype)
 
     # ------------------------------------------------------------ routes
     def _stream_answer(self, body: dict) -> None:
@@ -221,6 +337,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
             self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Content-Security-Policy", CSP)
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
             self.connection.settimeout(30)
@@ -242,12 +361,57 @@ class Handler(BaseHTTPRequestHandler):
             _STREAMS.release()
 
     def do_GET(self):  # noqa: N802
+        route = urlparse(self.path)
+
+        if route.path in ("/healthz", "/readyz"):
+            cfg = self._cfg()
+            if not self._host_ok(cfg):
+                return self._json({"error": "host not allowed"}, 421)
+            if route.path == "/healthz":
+                return self._json({"ok": True})
+            if not cfg.db_path.is_file():
+                return self._json(
+                    {
+                        "ready": False,
+                        "checks": {"index": False},
+                        "files": 0,
+                        "passages": 0,
+                    },
+                    503,
+                )
+            with closing(sqlite.connect(cfg.db_path)) as conn:
+                payload = api.readyz(conn, cfg)
+            return self._json(payload, 200 if payload["ready"] else 503)
+        if route.path == "/api/csrf":
+            if not self._allowed():
+                return
+            return self._json({"token": self._srv.csrf})
+
         if not self._allowed():
             return
-        route = urlparse(self.path)
+
+        if not self._rate_ok(self._cfg(), route.path):
+            return self._json(
+                {"error": "too many requests; try again in a minute"},
+                429,
+                extra={"Retry-After": "60"},
+            )
 
         if route.path == "/api/attachment":
             return self._attachment(route)
+        if route.path == "/api/export/vault":
+            try:
+                result = api.export_vault_bytes(self._cfg())
+            except RuntimeError as exc:
+                return self._json({"error": str(exc)}, 500)
+            return self._send(
+                200,
+                result["data"],
+                "application/zip",
+                extra={
+                    "Content-Disposition": f'attachment; filename="{result["filename"]}"'
+                },
+            )
 
         if route.path in ("/", "/index.html"):
             if self._static("index.html"):
@@ -272,9 +436,21 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed():
             return
         route = urlparse(self.path)
+        cfg = self._cfg()
+
+        if not self._origin_ok(cfg):
+            return self._json({"error": "cross-origin request refused"}, 403)
+        if not self._rate_ok(cfg, route.path):
+            return self._json(
+                {"error": "too many requests; try again in a minute"},
+                429,
+                extra={"Retry-After": "60"},
+            )
 
         length = int(self.headers.get("Content-Length") or 0)
         ctype = self.headers.get("Content-Type", "")
+        if length > MAX_JSON_BODY and not ctype.startswith("multipart/form-data"):
+            return self._json({"error": "request body is too large"}, 413)
 
         if route.path in (
             "/api/upload",

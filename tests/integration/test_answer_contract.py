@@ -42,7 +42,7 @@ class AnswerContractTest(unittest.TestCase):
         self._ingest("# Kafka\n\nWe dropped Kafka because of operational cost.")
         captured: dict[str, str] = {}
 
-        def fake_chat(system: str, user: str, cfg) -> str:
+        def fake_chat(system: str, user: str, cfg, **kwargs) -> str:
             captured["system"] = system
             captured["user"] = user
             return "Because of cost [1]."

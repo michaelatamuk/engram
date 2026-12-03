@@ -102,7 +102,7 @@ spinners. Search announces the result count with `aria-live="polite"`.
 
 | Asset | Budget | Current |
 |---|---|---|
-| JS | 150 kB gzip | 56.3 kB (+1.1 graph, +2.8 PWA client) |
+| JS | 150 kB gzip | 56.9 kB (+1.1 graph, +2.8 PWA client) |
 | CSS | 20 kB gzip | 4.5 kB |
 
 `npm run size` fails the build above budget and runs in CI after

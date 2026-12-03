@@ -1,8 +1,15 @@
 data/
+vault/
+build/
+.idea/
 __pycache__/
 *.py[cod]
 .venv/
 .git/
 assets/
-web/
 *.egg-info/
+web/node_modules/
+src/engram/interfaces/web/dist/
+tunnel.log
+tunnel.err
+.dev-token

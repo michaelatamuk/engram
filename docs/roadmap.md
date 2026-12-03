@@ -606,38 +606,38 @@ offline; ten recorded usability tasks pass.
 **Exit criterion:** non-root container, request boundary enforced, backup
 restores, and a fresh clone reaches a working UI in one command.
 
-- [ ] **S13.1** Request boundary: `Host`/`Origin` allowlist, CSRF token for
+- [x] **S13.1** Request boundary: `Host`/`Origin` allowlist, CSRF token for
       state-changing calls, body-size cap, `Content-Security-Policy:
       default-src 'self'`, `Referrer-Policy: no-referrer`. Tests: forged
       Origin rejected, oversized body rejected, cross-origin POST cannot
       spend tokens.
-- [ ] **S13.2** Rate limiting with a trusted-proxy allowlist (behind the
+- [x] **S13.2** Rate limiting with a trusted-proxy allowlist (behind the
       tunnel every request is 127.0.0.1); 429 with retry-after.
-- [ ] **S13.3** Per-query model budget: cap rewrite + rerank + answer calls;
+- [x] **S13.3** Per-query model budget: cap rewrite + rerank + answer calls;
       request quota instead of a price-based guard.
-- [ ] **S13.4** `GET /healthz` and `GET /readyz` (index present, model
+- [x] **S13.4** `GET /healthz` and `GET /readyz` (index present, model
       reachable if configured).
-- [ ] **S13.5** `engram backup`: vault + `manifest.json` of SHA-256 per file;
+- [x] **S13.5** `engram backup`: vault + `manifest.json` of SHA-256 per file;
       index excluded or copied with `Connection.backup()` after a WAL
       checkpoint. `engram restore` verifies the manifest and rebuilds.
-- [ ] **S13.6** Docker: multi-stage (`node:22` builds `web/dist`, then
+- [x] **S13.6** Docker: multi-stage (`node:22` builds `web/dist`, then
       `python:3.12-slim` installs the package), non-root user, healthcheck,
       pinned base digests.
-- [ ] **S13.7** Release flow: tag → changelog section → wheel + image.
-- [ ] **S13.8** `docs/user-guide.md` and `docs/troubleshooting.md` (only
+- [x] **S13.7** Release flow: tag → changelog section → wheel + image.
+- [x] **S13.8** `docs/user-guide.md` and `docs/troubleshooting.md` (only
       failures we actually reproduced).
-- [ ] **S13.9** Demo script pins `ENGRAM_EMBED=hash`: seed, ingest, open UI,
+- [x] **S13.9** Demo script pins `ENGRAM_EMBED=hash`: seed, ingest, open UI,
       three scripted queries.
-- [ ] **S13.10** `docs/privacy.md`: enumerated egress flows (model endpoints,
+- [x] **S13.10** `docs/privacy.md`: enumerated egress flows (model endpoints,
       URL fetch, Telegram, voice), what is logged, what is never sent.
-- [ ] **S13.11** TLS note: plain HTTP in-process, TLS at the tunnel or proxy;
+- [x] **S13.11** TLS note: plain HTTP in-process, TLS at the tunnel or proxy;
       PWA requires HTTPS.
-- [ ] **S13.12** Serve attachments through an authenticated route:
+- [x] **S13.12** Serve attachments through an authenticated route:
       content-type allowlist, `Content-Disposition`, never inline SVG or HTML
       (XSS), cache headers.
-- [ ] **S13.13** Export: whole vault as a zip, one note to md/html, an answer
+- [x] **S13.13** Export: whole vault as a zip, one note to md/html, an answer
       or digest to md; CLI and GUI.
-- [ ] **S13.14** Model call audit: every call records model, token counts,
+- [x] **S13.14** Model call audit: every call records model, token counts,
       latency, prompt hash and purpose; a usage panel in settings shows spend
       per day and per feature. No prompt text or note text in the audit log.
 

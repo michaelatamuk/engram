@@ -53,11 +53,31 @@ export function SettingsView() {
   const restartPending = useSignal<string[]>([]);
   const job = useSignal<Job | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const usage = useSignal<{
+    items: {
+      day: string;
+      purpose: string;
+      model: string;
+      calls: number;
+      prompt_tokens: number;
+      completion_tokens: number;
+    }[];
+    totals: {
+      calls: number;
+      prompt_tokens: number;
+      completion_tokens: number;
+    };
+  } | null>(null);
 
   const load = async () => {
-    const [settings, stats] = await Promise.all([api.settings(), api.health()]);
+    const [settings, stats, spend] = await Promise.all([
+      api.settings(),
+      api.health(),
+      api.usage(),
+    ]);
     data.value = settings;
     health.value = stats;
+    usage.value = spend;
   };
 
   useEffect(() => {
@@ -555,11 +575,59 @@ export function SettingsView() {
       )}
 
       <section class="section">
+        <h2>Model usage</h2>
+        {usage.value && usage.value.totals.calls > 0 ? (
+          <>
+            <p class="muted">
+              {usage.value.totals.calls} calls ·{" "}
+              {usage.value.totals.prompt_tokens} input tokens ·{" "}
+              {usage.value.totals.completion_tokens} output tokens in the last
+              30 days. Prompts and note text are not stored.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Purpose</th>
+                    <th>Model</th>
+                    <th>Calls</th>
+                    <th>Tokens</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.value.items.slice(0, 30).map((item) => (
+                    <tr key={`${item.day}-${item.purpose}-${item.model}`}>
+                      <td>{item.day}</td>
+                      <td>{item.purpose}</td>
+                      <td class="muted">{item.model}</td>
+                      <td>{item.calls}</td>
+                      <td>
+                        {item.prompt_tokens + item.completion_tokens}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p class="muted">
+            No model calls recorded yet. The audit stores model, purpose,
+            latency and token counts only.
+          </p>
+        )}
+      </section>
+
+      <section class="section">
         <h2>Files and maintenance</h2>
         <div class="toolbar">
           <button class="button ghost" type="button" onClick={exportFile}>
             Export settings
           </button>
+          <a class="button ghost" href="/api/export/vault" download>
+            Export vault
+          </a>
           <button
             class="button ghost"
             type="button"

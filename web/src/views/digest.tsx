@@ -57,6 +57,17 @@ export function DigestView() {
 
   const digest = data.value;
 
+  const downloadDigest = async () => {
+    const result = await api.exportDigest();
+    const blob = new Blob([result.text], { type: result.media });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = result.filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (stats.value && stats.value.welcome_only) {
     return (
       <div class="onboarding">
@@ -109,7 +120,12 @@ export function DigestView() {
 
   return (
     <div>
-      <h1>Digest {digest.date}</h1>
+      <div class="settings-head">
+        <h1>Digest {digest.date}</h1>
+        <button class="button ghost" type="button" onClick={downloadDigest}>
+          Export .md
+        </button>
+      </div>
 
       {digest.tasks.length > 0 ? (
         <Section title="Open tasks">

@@ -152,6 +152,25 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         with closing(_conn(cfg)) as conn:
             return 200, api.health(conn, cfg)
 
+    if path == "/api/usage":
+        days = int((parse_qs(query).get("days") or ["30"])[0] or 30)
+        with closing(_conn(cfg)) as conn:
+            return 200, api.model_usage(conn, min(max(days, 1), 365))
+
+    if path == "/api/export/note":
+        params = parse_qs(query)
+        rel = (params.get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        as_html = (params.get("format") or ["md"])[0] == "html"
+        try:
+            return 200, api.export_note(cfg, rel, as_html=as_html)
+        except RuntimeError as exc:
+            return 404, {"error": str(exc)}
+
+    if path == "/api/export/digest":
+        return 200, api.export_digest(cfg)
+
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
         found = api.job(job_id)

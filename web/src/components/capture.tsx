@@ -1,7 +1,7 @@
 import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
-import { api } from "../api/client";
+import { api, csrfToken } from "../api/client";
 import {
   enqueueCapture,
   enqueueUrl,
@@ -312,7 +312,10 @@ function uploadFile(file: File, onProgress: (percent: number) => void) {
         }
       };
       xhr.onerror = () => resolve({ error: "network error" });
-      xhr.send(form);
+      void csrfToken().then((token) => {
+        if (token) xhr.setRequestHeader("X-CSRF-Token", token);
+        xhr.send(form);
+      });
     },
   );
 }

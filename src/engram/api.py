@@ -6,12 +6,16 @@ Interfaces (CLI, web, MCP) call these functions and nothing else.
 from __future__ import annotations
 
 import hashlib
+import html as html_lib
 import json
 import re
+import sqlite3
+import tempfile
 import threading
 import urllib.error
 import urllib.request
 import uuid
+import zipfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -41,6 +45,21 @@ from .providers import rerank as reranker
 from .store import sqlite, vectors
 
 log = get("api")
+_MODEL_STATE = threading.local()
+
+
+def _start_model_query(cfg: Settings) -> None:
+    _MODEL_STATE.used = 0
+    _MODEL_STATE.limit = cfg.model_calls_per_query
+
+
+def _take_model_call() -> bool:
+    used = int(getattr(_MODEL_STATE, "used", 0))
+    limit = int(getattr(_MODEL_STATE, "limit", 3))
+    if used >= limit:
+        return False
+    _MODEL_STATE.used = used + 1
+    return True
 
 EXCLUDED_PARTS = {".engram-trash", ".git", ".obsidian", "node_modules", ".venv"}
 
@@ -287,13 +306,14 @@ def _search_variants(text: str, cfg: Settings) -> list[str]:
         return [text]
 
     mapping = alias_map.load(cfg.aliases)
-    if cfg.rewrite == "llm":
+    if cfg.rewrite == "llm" and _take_model_call():
         try:
             answer = llm.chat(
                 "Turn the question into up to three short search queries. "
                 "One per line, no numbering, no commentary.",
                 text,
                 cfg,
+                purpose="rewrite",
             )
             lines = [
                 line.strip(" -•\t0123456789.")
@@ -335,6 +355,7 @@ def _search(
     explain: bool = False,
 ) -> list[dict]:
     _ensure_model(conn, cfg)
+    _start_model_query(cfg)
 
     parsed = core_query.parse(query)
     if not parsed.text:
@@ -447,7 +468,7 @@ def _search(
             reverse=True,
         )
 
-    if cfg.rerank and len(results) > 1:
+    if cfg.rerank and len(results) > 1 and _take_model_call():
         head = reranker.rerank(parsed.text, results[: cfg.rerank_top], cfg)
         results = head + results[cfg.rerank_top:]
 
@@ -536,10 +557,20 @@ def answer(
     if not hits:
         return {"answer": core_answer.NO_ANSWER, "sources": []}
 
+    if not _take_model_call():
+        return {
+            "answer": (
+                "This question used its model budget. Try a shorter question "
+                "or raise Model calls per question in Settings."
+            ),
+            "sources": [],
+        }
+
     text = llm.chat(
         _answer_system(cfg),
         core_answer.build_prompt(question, hits, core_answer.new_nonce(), history),
         cfg,
+        purpose="answer",
     )
     return {
         "answer": text,
@@ -584,7 +615,9 @@ def _now() -> str:
 def _entity_names(cfg: Settings, document) -> list[str]:
     if cfg.entities == "llm" and cfg.memory:
         try:
-            answer = llm.chat(ENTITY_PROMPT, document.text[:4000], cfg)
+            answer = llm.chat(
+                ENTITY_PROMPT, document.text[:4000], cfg, purpose="entities"
+            )
             names = [
                 line.strip(" -•\t.").lower()
                 for line in answer.splitlines()
@@ -1151,6 +1184,7 @@ def judge_contradiction(cfg: Settings, left: str, right: str) -> bool:
         CONTRADICTION_PROMPT,
         f"A: {left}\n\nB: {right}",
         cfg,
+        purpose="contradiction",
     )
     return answer.strip().lower().startswith("yes")
 
@@ -1571,6 +1605,12 @@ def answer_stream(
     prompt = core_answer.build_prompt(
         question, hits, core_answer.new_nonce(), history
     )
+    if not _take_model_call():
+        yield {
+            "type": "error",
+            "error": "This question used its model budget. Raise it in Settings.",
+        }
+        return
     try:
         for delta in llm.chat_stream(_answer_system(cfg), prompt, cfg):
             yield {"type": "delta", "text": delta}
@@ -1619,6 +1659,7 @@ def verify_answer(cfg: Settings, answer: str, hits: list[dict]) -> dict:
         VERIFY_PROMPT,
         f"Answer:\n{answer}\n\nSources:\n{sources}",
         cfg,
+        purpose="verify",
     )
 
     if reply.strip().upper().startswith("NONE"):
@@ -1659,6 +1700,7 @@ def extract_table(cfg: Settings, paths: list[str], columns: list[str]) -> dict:
             EXTRACT_PROMPT.format(keys=", ".join(columns)),
             f"Passage:\n{document.text[:4000]}",
             cfg,
+            purpose="extract",
         )
         values = _first_json(answer)
         rows.append(
@@ -2587,3 +2629,204 @@ def health(conn, cfg: Settings) -> dict:
             f"Answers use a {'local' if local else 'remote'} model."
         ),
     }
+
+
+# --------------------------------------------------------------- ops
+def _reachable(base: str, key: str, timeout: float = 2.0) -> bool:
+    request = urllib.request.Request(
+        base.rstrip("/") + "/models",
+        headers={"Authorization": f"Bearer {key}"} if key else {},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return 200 <= response.status < 300
+    except Exception:  # noqa: BLE001 - readiness is a yes/no
+        return False
+
+
+def readyz(conn, cfg: Settings) -> dict:
+    checks: dict[str, bool] = {}
+    checks["vault"] = cfg.vault.is_dir()
+    checks["index"] = cfg.db_path.is_file()
+    try:
+        counts = dict(sqlite.counts(conn))
+        checks["schema"] = True
+    except Exception:  # noqa: BLE001
+        counts = {"files": 0, "chunks": 0}
+        checks["schema"] = False
+
+    if cfg.embed_backend in {"api", "local"}:
+        checks["model"] = _reachable(cfg.embed_base_url, cfg.embed_api_key)
+    else:
+        checks["model"] = True
+
+    return {
+        "ready": all(checks.values()),
+        "checks": checks,
+        "files": counts.get("files", 0),
+        "passages": counts.get("chunks", 0),
+    }
+
+
+def model_usage(conn, days: int = 30) -> dict:
+    rows = sqlite.usage_by_day(conn, days)
+    totals = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    items: list[dict] = []
+    for row in rows:
+        item = dict(row)
+        items.append(item)
+        totals["calls"] += int(item["calls"] or 0)
+        totals["prompt_tokens"] += int(item["prompt_tokens"] or 0)
+        totals["completion_tokens"] += int(item["completion_tokens"] or 0)
+    return {"items": items, "totals": totals, "days": days}
+
+
+# ------------------------------------------------------- backup / export
+BACKUP_VERSION = 1
+
+
+def backup(cfg: Settings, target: Path, with_index: bool = False) -> dict:
+    """A zip of the vault plus a SHA-256 manifest. The index is optional."""
+    target = target.expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    vault = cfg.vault.resolve()
+    files: dict[str, str] = {}
+
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(vault.rglob("*")):
+            if not path.is_file():
+                continue
+            parts = path.relative_to(vault).parts
+            if any(part in {".engram-trash", ".git"} for part in parts):
+                continue
+            rel = str(path.relative_to(vault)).replace("\\", "/")
+            data = path.read_bytes()
+            files[rel] = hashlib.sha256(data).hexdigest()
+            archive.writestr(f"vault/{rel}", data)
+
+        if with_index and cfg.db_path.is_file():
+            conn = sqlite.connect(cfg.db_path)
+            try:
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                temp = cfg.db_path.with_suffix(".backup.db")
+                copy = sqlite3.connect(temp)
+                conn.backup(copy)
+                copy.close()
+                archive.write(temp, "index/index.db")
+                temp.unlink(missing_ok=True)
+            finally:
+                conn.close()
+
+        manifest = {
+            "version": BACKUP_VERSION,
+            "created": _now(),
+            "files": files,
+            "index": bool(with_index),
+        }
+        archive.writestr(
+            "manifest.json",
+            json.dumps(manifest, ensure_ascii=False, indent=2),
+        )
+
+    return {"archive": str(target), "files": len(files), "index": with_index}
+
+
+def restore(cfg: Settings, source: Path, force: bool = False) -> dict:
+    """Verify the manifest, then write the vault and rebuild the index."""
+    source = source.expanduser().resolve()
+    if not source.is_file():
+        raise EngramError(f"no backup at {source}")
+
+    with zipfile.ZipFile(source) as archive:
+        try:
+            manifest = json.loads(archive.read("manifest.json"))
+        except (KeyError, json.JSONDecodeError) as exc:
+            raise EngramError("this file has no readable manifest") from exc
+        if int(manifest.get("version", 0)) > BACKUP_VERSION:
+            raise EngramError("this backup was written by a newer engram")
+        files = manifest.get("files") or {}
+
+        for rel, expected in files.items():
+            try:
+                data = archive.read(f"vault/{rel}")
+            except KeyError as exc:
+                raise EngramError(f"the backup is missing {rel}") from exc
+            if hashlib.sha256(data).hexdigest() != expected:
+                raise EngramError(f"{rel} does not match its checksum")
+
+        existing = [
+            path
+            for path in cfg.vault.rglob("*")
+            if path.is_file()
+            and path.relative_to(cfg.vault).as_posix() != "README.md"
+        ]
+        if existing and not force:
+            raise EngramError(
+                "the vault is not empty; pass force to replace it"
+            )
+
+        for rel in files:
+            target = resolve_note(cfg, rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.read(f"vault/{rel}"))
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg, full=True)
+        counts = dict(sqlite.counts(conn))
+    finally:
+        conn.close()
+    return {"restored": len(files), **counts}
+
+
+def export_note(cfg: Settings, rel: str, as_html: bool = False) -> dict:
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+    text = target.read_text(encoding="utf-8", errors="replace")
+    if not as_html:
+        return {"text": text, "filename": Path(rel).name, "media": "text/markdown"}
+    meta, body = frontmatter.split(text)
+    title = str(meta.get("title") or Path(rel).stem)
+    paragraphs = [
+        f"<p>{html_lib.escape(part.strip()).replace(chr(10), '<br>')}</p>"
+        for part in re.split(r"\n\s*\n", body)
+        if part.strip()
+    ]
+    html = (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        f"<title>{html_lib.escape(title)}</title></head><body>"
+        f"<h1>{html_lib.escape(title)}</h1>"
+        + "".join(paragraphs)
+        + "</body></html>"
+    )
+    return {
+        "text": html,
+        "filename": Path(rel).with_suffix(".html").name,
+        "media": "text/html",
+    }
+
+
+def export_digest(cfg: Settings) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        data = digest(conn, cfg)
+    finally:
+        conn.close()
+    text = render_digest(data)
+    return {
+        "text": text,
+        "filename": f"engram-digest-{data['date']}.md",
+        "media": "text/markdown",
+    }
+
+
+def export_vault_bytes(cfg: Settings) -> dict:
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "vault.zip"
+        backup(cfg, target)
+        return {
+            "data": target.read_bytes(),
+            "filename": f"engram-vault-{datetime.now(UTC).date().isoformat()}.zip",
+            "media": "application/zip",
+        }

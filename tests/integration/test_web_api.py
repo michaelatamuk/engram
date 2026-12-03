@@ -253,6 +253,22 @@ class WebApiTest(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertEqual(response.read(), png)
             self.assertEqual(response.headers["Content-Type"], "image/png")
+            self.assertIn("inline", response.headers["Content-Disposition"])
+            self.assertIn("private", response.headers["Cache-Control"])
+
+        evil = self.cfg.vault / "attachments" / "evil.svg"
+        evil.write_text("<svg><script>alert(1)</script></svg>", encoding="utf-8")
+        bad = urllib.request.Request(
+            self.base + "/api/attachment?path=attachments/evil.svg"
+        )
+        bad.add_header(
+            "Authorization",
+            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        )
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(bad, timeout=5)
+        self.assertEqual(caught.exception.code, 404)
+        caught.exception.close()
 
     def test_transcribe_mocked_becomes_a_note(self):
         with patch(
@@ -341,6 +357,96 @@ class WebApiTest(unittest.TestCase):
             "shared target", inbox[-1].read_text(encoding="utf-8")
         )
 
+    def test_security_headers_and_csrf(self):
+        request = urllib.request.Request(self.base + "/api/stats")
+        request.add_header(
+            "Authorization",
+            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
+            self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+            self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+
+        token_request = urllib.request.Request(self.base + "/api/csrf")
+        token_request.add_header(
+            "Authorization",
+            "Basic " + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+        )
+        with urllib.request.urlopen(token_request, timeout=5) as response:
+            csrf = json.loads(response.read())["token"]
+
+        forged = urllib.request.Request(
+            self.base + "/api/settings",
+            data=b'{"values":{"search.results_per_page":7}}',
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "https://evil.example",
+                "Authorization": "Basic "
+                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+            },
+        )
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(forged, timeout=5)
+        self.assertEqual(caught.exception.code, 403)
+        caught.exception.close()
+
+        good = urllib.request.Request(
+            self.base + "/api/settings",
+            data=b'{"values":{"search.results_per_page":6}}',
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Origin": self.base,
+                "X-CSRF-Token": csrf,
+                "Authorization": "Basic "
+                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+            },
+        )
+        with urllib.request.urlopen(good, timeout=5) as response:
+            self.assertEqual(response.status, 200)
+
+    def test_foreign_host_is_rejected(self):
+        request = urllib.request.Request(self.base + "/healthz")
+        request.add_header("Host", "evil.example")
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(request, timeout=5)
+        self.assertEqual(caught.exception.code, 421)
+        caught.exception.close()
+
+    def test_oversized_json_is_rejected(self):
+        request = urllib.request.Request(
+            self.base + "/api/settings",
+            data=b"x" * (3 * 1024 * 1024),
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Basic "
+                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+            },
+        )
+        try:
+            urllib.request.urlopen(request, timeout=10)
+            self.fail("the oversized body should be rejected")
+        except urllib.error.HTTPError as exc:
+            self.assertEqual(exc.code, 413)
+            exc.close()
+        except (ConnectionAbortedError, ConnectionResetError):
+            # The server refuses before reading three megabytes; the client may
+            # see the socket close instead of a response. Both are a rejection.
+            pass
+
+    def test_health_and_readiness_need_no_auth(self):
+        for path, key in (("/healthz", "ok"), ("/readyz", "ready")):
+            with urllib.request.urlopen(self.base + path, timeout=5) as response:
+                self.assertEqual(response.status, 200)
+                payload = json.loads(response.read())
+                self.assertIn(key, payload)
+
+        status, _ = self._request("/api/stats")
+        self.assertEqual(status, 401)
+
     def test_settings_are_masked_and_hot_reloaded(self):
         status, payload = self._post_json(
             "/api/settings",
@@ -367,6 +473,21 @@ class WebApiTest(unittest.TestCase):
 
         self.assertEqual(status, 400)
         self.assertIn("Results per page", payload["error"])
+
+
+class RateLimitTest(WebApiTest):
+    def setUp(self):
+        super().setUp()
+        self.cfg = replace(self.cfg, rate_limit=2)
+        self.server.cfg = self.cfg
+
+    def test_third_model_call_is_429(self):
+        for _ in range(2):
+            status, _ = self._request("/api/search?q=kafka", TOKEN)
+            self.assertEqual(status, 200)
+
+        status, _ = self._request("/api/search?q=kafka", TOKEN)
+        self.assertEqual(status, 429)
 
 
 if __name__ == "__main__":

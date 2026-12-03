@@ -76,6 +76,7 @@ def _llm(query: str, hits: list[dict], cfg: Settings) -> list[dict]:
         "You rank search results. Follow the output format exactly.",
         f"{PROMPT}\n\nQuestion: {query}\n\nPassages:\n{listing}",
         cfg,
+        purpose="rerank",
     )
     scores = {int(number) - 1: float(value) for number, value in _SCORE_LINE.findall(answer)}
     if not scores:

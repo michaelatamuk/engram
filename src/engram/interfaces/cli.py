@@ -249,6 +249,13 @@ def _cmd_history(args) -> int:
 
 def _cmd_restore(args) -> int:
     cfg = config.load()
+    if str(args.path).lower().endswith(".zip"):
+        result = api.restore(cfg, Path(args.path), force=args.force)
+        print(
+            f"restored {result['restored']} files; "
+            f"{result['chunks']} passages indexed"
+        )
+        return 0
     if args.revision:
         result = api.restore_revision(cfg, args.path, args.revision)
         print(f"restored {result['path']} at {args.revision[:12]}")
@@ -495,6 +502,7 @@ def build_parser() -> argparse.ArgumentParser:
     restore = sub.add_parser("restore", help="restore a revision or a trashed note")
     restore.add_argument("path")
     restore.add_argument("--revision", default=None)
+    restore.add_argument("--force", action="store_true")
     restore.set_defaults(func=_cmd_restore)
 
     rm = sub.add_parser("rm", help="move a note to .engram-trash")
@@ -564,6 +572,18 @@ def build_parser() -> argparse.ArgumentParser:
     importer = actions.add_parser("import", help="replace settings from a file")
     importer.add_argument("file")
     importer.set_defaults(func=_cmd_config)
+
+    backup = sub.add_parser("backup", help="zip the vault with checksums")
+    backup.add_argument("target", nargs="?", default="engram-backup.zip")
+    backup.add_argument("--with-index", action="store_true")
+    backup.set_defaults(func=_cmd_backup)
+    export = sub.add_parser("export", help="export the vault, a note or a digest")
+    export.add_argument("--vault", nargs="?", const="", default=None)
+    export.add_argument("--note", default=None)
+    export.add_argument("--digest", action="store_true")
+    export.add_argument("--html", action="store_true")
+    export.add_argument("--out", default=None)
+    export.set_defaults(func=_cmd_export)
 
     dig = sub.add_parser("digest", help="what to look at today")
     dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
@@ -822,6 +842,39 @@ def _cmd_notes(args) -> int:
             f"{name}={value}" for name, value in sorted(note["values"].items())
         )
         print(f"{note['path']:<40} {values}")
+    return 0
+
+
+def _cmd_backup(args) -> int:
+    cfg = config.load()
+    result = api.backup(cfg, Path(args.target), with_index=args.with_index)
+    print(f"{result['files']} files written to {result['archive']}")
+    if result["index"]:
+        print("the search data is included")
+    return 0
+
+
+def _cmd_export(args) -> int:
+    cfg = config.load()
+    if args.vault is not None:
+        result = api.export_vault_bytes(cfg)
+        target = Path(args.vault or args.out or result["filename"])
+        target.write_bytes(result["data"])
+        print(f"vault written to {target}")
+        return 0
+    if args.note:
+        result = api.export_note(cfg, args.note, as_html=args.html)
+    elif args.digest:
+        result = api.export_digest(cfg)
+    else:
+        print("use --vault, --note PATH or --digest", file=sys.stderr)
+        return 1
+
+    if args.out:
+        Path(args.out).write_text(result["text"], encoding="utf-8")
+        print(f"written to {args.out}")
+    else:
+        print(result["text"], end="")
     return 0
 
 

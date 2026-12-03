@@ -1,0 +1,75 @@
+# User guide
+
+## Install
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install engram
+engram doctor
+```
+
+`engram doctor` checks the vault, the index, the configured model and the
+endpoint before you rely on them. A first run creates `vault/` (or uses
+`ENGRAM_HOME`) with a starter note.
+
+## Capture
+
+- `engram add "a thought" --tag ops`
+- The browser: **Capture** (or `Ctrl/Cmd+Shift+N`, `Alt+N`) for text, tags, a
+  URL and voice; drop files anywhere; `POST /share` accepts the phone share
+  sheet.
+- Telegram: set a bot token in Settings → Privacy, then `engram telegram`.
+
+Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
+
+## Search and ask
+
+- `engram find "why we dropped Kafka"` needs no model.
+- `engram ask "what did I decide about storage?"` uses the answer model and
+  cites numbered sources. The web search has instant results and an **Ask**
+  button.
+- `tag:`, `path:`, `after:` and `before:` narrow the query; typed properties
+  narrow the **Notes** page (`status=active`).
+
+## Edit and organise
+
+The note view renders markdown, offers a table of contents, backlinks, tags,
+typed properties, annotations, revisions, rename, delete-to-trash and "Open in
+Obsidian" when the vault is an Obsidian vault. The editor saves with a version
+check: if the file changed underneath you, engram shows **Keep mine** /
+**Keep theirs** rather than overwriting.
+
+## Settings
+
+Settings opens in **Simple** mode with ten everyday choices. **Advanced** adds
+search, model, indexing and server settings with an impact sentence before a
+change that re-analyses passages. Secrets are write-only. `engram config` does
+the same from a terminal. `settings.toml` lives in `ENGRAM_HOME`.
+
+## Backup and export
+
+```bash
+engram backup ~/engram-backup.zip          # vault + SHA-256 manifest
+engram backup ~/engram-backup.zip --with-index
+engram restore ~/engram-backup.zip         # refuses a non-empty vault
+engram export --vault ~/engram-vault.zip
+engram export --note notes/atlas.md --html
+engram export --digest
+```
+
+The Settings page exports the vault, a note or the digest as a download.
+`restore` verifies every checksum before writing and rebuilds the index.
+
+## Offline and phone
+
+On HTTPS or localhost the client installs as an app. The shell loads offline;
+the last opened notes are readable. Captures and edits wait locally and flush
+on reconnect. A conflict is visible and never silently overwritten. Search and
+answers still need the server.
+
+## Running it
+
+`engram serve` listens on `127.0.0.1:7843`. Put TLS in front (Cloudflare
+Tunnel, Caddy, nginx) and set `ENGRAM_ALLOWED_HOSTS` to the public hostname.
+The process speaks plain HTTP; do not expose it directly to the internet.

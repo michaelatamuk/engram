@@ -250,6 +250,17 @@ export function NoteView({ path }: { path: string }) {
     navigate({ name: "digest" });
   };
 
+  const download = async (format: "md" | "html") => {
+    const result = await api.exportNote(path, format);
+    const blob = new Blob([result.text], { type: result.media });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = result.filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   const rename = async () => {
     const target = newName.value.trim();
     if (!target) return;
@@ -388,6 +399,20 @@ export function NoteView({ path }: { path: string }) {
               </button>
               <button class="button ghost" type="button" onClick={remove}>
                 {confirming.value ? "Confirm delete" : "Delete"}
+              </button>
+              <button
+                class="button ghost"
+                type="button"
+                onClick={() => void download("md")}
+              >
+                Export .md
+              </button>
+              <button
+                class="button ghost"
+                type="button"
+                onClick={() => void download("html")}
+              >
+                Export .html
               </button>
             </>
           ) : null}

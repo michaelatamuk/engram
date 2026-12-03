@@ -2,20 +2,58 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import time
 import urllib.error
 import urllib.request
 import uuid
+from datetime import UTC, datetime
 
 from ..config import Settings
 from ..core.errors import ModelUnavailable
 
 
-def chat(system: str, user: str, cfg: Settings) -> str:
+def _record(
+    cfg: Settings,
+    purpose: str,
+    model: str,
+    prompt: str,
+    started: float,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+) -> None:
+    """Write an audit row. Never stores the prompt or note text."""
+    try:
+        from ..store import sqlite
+
+        conn = sqlite.connect(cfg.db_path)
+        try:
+            sqlite.add_model_call(
+                conn,
+                datetime.now(UTC).isoformat(timespec="seconds"),
+                model,
+                purpose,
+                hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                prompt_tokens,
+                completion_tokens,
+                int((time.perf_counter() - started) * 1000),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001 - auditing must not break an answer
+        pass
+
+
+def chat(system: str, user: str, cfg: Settings, purpose: str = "chat") -> str:
+    started = time.perf_counter()
     try:
         from openai import OpenAI
     except ImportError:
-        return _urllib_chat(cfg, system, user)
+        text = _urllib_chat(cfg, system, user)
+        _record(cfg, purpose, cfg.llm_model, system + "\n" + user, started)
+        return text
 
     client = OpenAI(
         base_url=cfg.llm_base_url, api_key=cfg.llm_api_key, timeout=30, max_retries=0
@@ -36,6 +74,16 @@ def chat(system: str, user: str, cfg: Settings) -> str:
             "or use `engram find`."
         ) from exc
 
+    usage = getattr(response, "usage", None)
+    _record(
+        cfg,
+        purpose,
+        cfg.llm_model,
+        system + "\n" + user,
+        started,
+        int(getattr(usage, "prompt_tokens", 0) or 0),
+        int(getattr(usage, "completion_tokens", 0) or 0),
+    )
     return response.choices[0].message.content or ""
 
 
@@ -134,10 +182,12 @@ def _urllib_transcribe(audio: bytes, filename: str, cfg: Settings) -> str:
 
 def chat_stream(system: str, user: str, cfg: Settings):
     """Yield text deltas. Without the SDK, emit the whole answer once."""
+    started = time.perf_counter()
     try:
         from openai import OpenAI
     except ImportError:
-        yield chat(system, user, cfg)
+        text = chat(system, user, cfg, purpose="answer")
+        yield text
         return
 
     client = OpenAI(
@@ -164,3 +214,4 @@ def chat_stream(system: str, user: str, cfg: Settings):
             f"LLM stream failed against {cfg.llm_base_url} (model {cfg.llm_model}): "
             f"{exc}. Is the endpoint running?"
         ) from exc
+    _record(cfg, "answer", cfg.llm_model, system + "\n" + user, started)

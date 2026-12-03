@@ -181,6 +181,23 @@
   Small screens get a bottom bar, capture button, safe-area insets and 44 px
   touch targets. The install prompt appears in the header and the menu sheet.
   Recorded usability pass in `docs/usability.md`.
+- Request boundary: `Host` and `Origin` allowlists, CSRF token
+  (`GET /api/csrf`, `X-CSRF-Token`), a 2 MB JSON cap, CSP, no-referrer,
+  nosniff and frame denial. Per-address model-call rate limit with
+  `Retry-After`, optional trusted-proxy address, and a per-question model-call
+  budget. `/healthz` and `/readyz` for probes.
+- Backup and release: `engram backup` (vault + SHA-256 manifest, optional
+  index copy) and `restore` (verifies before writing, then rebuilds);
+  `engram export` for the vault zip, a note (md/html) and the digest, also in
+  the GUI. Attachments are served only from `attachments/`, with a type
+  allowlist, `Content-Disposition`, a sandbox CSP and private cache headers.
+- Ops docs and flow: multi-stage non-root Docker image with pinned base
+  digests and a healthcheck; tag release workflow for wheel and GHCR image;
+  `scripts/demo.sh` and `demo.ps1` pin `ENGRAM_EMBED=hash`; user guide,
+  troubleshooting, privacy and TLS notes.
+- Model audit: migration 0014 adds `model_calls` (model, purpose, prompt hash,
+  token counts, latency) with no prompt or note text, and Settings shows usage
+  per day and purpose.
 
 ## 0.1.0 — 2026-12-03
 
