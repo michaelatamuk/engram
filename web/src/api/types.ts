@@ -79,26 +79,11 @@ export type NoteResponse = components["schemas"]["NoteResponse"];
 
 export type Link = { src: string; alias: string | null };
 export type Outgoing = { dst: string; anchor: string | null; alias: string | null };
-export type LinksResponse = { backlinks: Link[]; outgoing: Outgoing[] };
+export type LinksResponse = components["schemas"]["LinksResponse"];
 
-export type RelatedResponse = {
-  items: RelatedHit[];
-};
+export type RelatedResponse = components["schemas"]["RelatedResponse"];
 
-export type Annotation = {
-  id: number;
-  path: string;
-  quote: string;
-  comment: string;
-  start_off: number | null;
-  end_off: number | null;
-  created: string;
-  color: string;
-  orphaned: boolean;
-  page: number | null;
-  rects: { x: number; y: number; width: number; height: number }[];
-  tags?: string[];
-};
+export type Annotation = components["schemas"]["Highlight"];
 
 export type NeighbourhoodNode = { path: string; depth: number };
 export type Neighbourhood = {
