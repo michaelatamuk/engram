@@ -45,6 +45,8 @@ which those gaps are worth closing.
 
 A slice is the smallest unit that ends with something demonstrable, tested and
 documented. One slice = one branch/PR. IDs are stable for commits and issues.
+Every slice must name its UI path or be explicitly operator-only; see
+[UI exposure](#ui-exposure).
 
 ### 0.3 — Capture-first
 
@@ -107,6 +109,59 @@ documented. One slice = one branch/PR. IDs are stable for commits and issues.
 - [ ] **W3 — Plugin SDK and localization.** A stable extension point and a
   localized UI. Exit: an external view/tool ships without patching core.
 
+
+## UI exposure
+
+The web UI is the default client. A feature is not done when it is only
+reachable from the CLI or HTTP API, unless it is explicitly operator-only
+(`ingest`, `watch`, `telegram`, `mcp`, `serve`, `doctor`).
+
+### Current matrix
+
+| Feature | Web UI | HTTP API | CLI | Verdict |
+|---|---|---|---|---|
+| Capture text/link/file/voice | yes | yes | yes | done |
+| Hybrid search + cited answer | yes | yes | yes | done |
+| Bulk tag/move/delete + undo | yes | yes | — | done |
+| Table extraction + CSV | yes | yes | yes | done |
+| Note edit/rename/delete/export | yes | yes | yes | done |
+| Reading/PDF/highlights/reviews | yes | yes | partial | done |
+| Digest | yes | yes | yes | done |
+| Graph/tags/timeline/notes views | yes | yes | partial | done |
+| Settings/health/usage/reindex | yes | yes | yes | done |
+| Export vault | yes | yes | yes | done |
+| Saved searches/research | read-only in digest | no | yes | **U1** |
+| Proposals/contradictions | no | no | yes | **U2** |
+| History/trash/restore | no | no | yes | **U3** |
+| Property schema editor | values only | yes | yes | **U4** |
+| Import Evernote/folder/Readwise | no | no | yes | **U5** |
+| Vault restore | no | no | yes | **U5** |
+| Entities/memory | no | no | yes | **U6** |
+| Feedback export / eval | no | no | yes | operator/dev only |
+| Watch/Telegram/MCP/serve/doctor | no | partial | yes | operator only |
+
+### UI parity slices
+
+These close the gaps above. They come before or alongside the capture work,
+because a feature nobody can reach is not a feature.
+
+- [ ] **U1 - Saved searches UI.** Create, rename, remove, set frequency, run
+  research and see only new results. Exit: the digest's saved list is editable
+  and `research` can be triggered from the UI.
+- [ ] **U2 - Proposal review UI.** List merge/link proposals, accept, reject and
+  show contradictions. Exit: every proposal action is available without CLI,
+  with the same undo/trash safety.
+- [ ] **U3 - History and trash UI.** Revision list, diff/preview, restore a
+  revision, list trash, restore from trash, restore a vault zip. Exit: a note
+  deleted or edited by mistake is recoverable from the web UI.
+- [ ] **U4 - Property schema UI.** Add, edit and remove property definitions,
+  including type, options and scope. Exit: schema changes do not require
+  editing `.engram/properties.json`.
+- [ ] **U5 - Import and restore UI.** Evernote/folder/Readwise import plus vault
+  restore, with progress and a dry-run summary. Exit: onboarding needs no CLI.
+- [ ] **U6 - Memory/entities UI.** Entity list, salience, mentions and “what do
+  I know about X” in a note or digest panel. Exit: memory is inspectable and
+  correctable from the UI.
 
 ## Capture — P0
 
@@ -273,6 +328,8 @@ Both projects are Apache-2.0 and can be useful, but not in the same way.
 
 ## Milestones
 
+- **0.2.x — UI parity:** saved searches, proposals, history/trash, property
+  schema, imports/restore, memory/entities.
 - **0.3 — Capture-first:** browser clipper, mobile capture, importers, OCR.
 - **0.4 — Thinking surface:** block refs, daily notes, property views,
   templates.
