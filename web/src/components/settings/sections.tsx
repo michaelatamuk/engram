@@ -1,5 +1,5 @@
 import type { SettingItem, SettingsResponse } from "../../api/types";
-import type { SettingsController } from "../../hooks/use-settings";
+import type { SettingsController } from "../../hooks/settings/use-settings";
 import { SettingControl } from "./control";
 import { SIMPLE } from "./helpers";
 import { SettingsGroup } from "./section-parts";

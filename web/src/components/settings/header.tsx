@@ -1,4 +1,4 @@
-import type { SettingsController } from "../../hooks/use-settings";
+import type { SettingsController } from "../../hooks/settings/use-settings";
 
 export function SettingsHeader({
   controller,

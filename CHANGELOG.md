@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The settings controller is a feature package. `web/src/hooks/use-settings.ts`
+  became `web/src/hooks/settings/`: `types.ts` holds `SettingsMode`,
+  `SettingsController` and the shared signal shapes, `data.ts` the signals,
+  initial load and dirty/impact effects, `actions.ts` the save, maintenance and
+  value actions, and `use-settings.ts` composes them as the public entry.
+  Signals, effect order, toasts, API calls and behavior are unchanged.
 - The note UI is split into sections. `NoteEditor` now composes `editor/`
   modules for its banners, toolbar, edit pane and view pane, and `NoteSidebar`
   composes `sidebar/` modules for tags, properties, highlights and links. The

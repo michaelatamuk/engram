@@ -6,7 +6,7 @@ import { SettingsHeader } from "../components/settings/header";
 import { SettingsMaintenance } from "../components/settings/maintenance";
 import { SettingsSaveBar } from "../components/settings/save-bar";
 import { SettingsSections } from "../components/settings/sections";
-import { useSettings } from "../hooks/use-settings";
+import { useSettings } from "../hooks/settings/use-settings";
 
 export function SettingsView() {
   const controller = useSettings();
