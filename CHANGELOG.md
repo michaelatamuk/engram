@@ -33,7 +33,8 @@
   `annotation*` aliases and the `/api/annotations*` routes stay. Imports,
   settings names, registry order, schemas and behavior are unchanged, and
   `tests/unit/test_layout.py` fails the build when a leaf folder holds exactly
-  one module or a folder is left empty.
+  one module or a folder is left empty, and the same test keeps every
+  `web/src/components` feature folder at two or more modules.
 - `engram.application` is grouped into domains. `indexing/`, `notes/` and
   `properties/` live under `content/`; `search/`, `answers.py` and
   `related.py` under `retrieval/`; `reading/`, `imports/` and the split

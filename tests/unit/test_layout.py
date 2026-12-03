@@ -1,12 +1,14 @@
-"""Structural guards for the ``src/engram`` layout.
+"""Structural guards for the ``src/engram`` and ``web/src/components`` layout.
 
 A folder that holds a single module is a layer without a domain: it makes
 imports longer without grouping anything. Keep such modules flat instead. The
 same rule catches an empty folder left behind by a move.
 
-The sibling-domain direction inside ``engram.application`` is enforced by the
-import-linter contracts in ``pyproject.toml``; this test only checks the cheap
-structural facts that do not need the import graph.
+The web components follow the same rule so a feature folder always groups at
+least a pair of related modules. The sibling-domain direction inside
+``engram.application`` is enforced by the import-linter contracts in
+``pyproject.toml``; this test only checks the cheap structural facts that do
+not need the import graph.
 """
 
 from __future__ import annotations
@@ -16,7 +18,10 @@ import unittest
 from collections.abc import Iterator
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[2] / "src" / "engram"
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "src" / "engram"
+WEB_COMPONENTS = ROOT / "web" / "src" / "components"
+WEB_SUFFIXES = {".ts", ".tsx"}
 IGNORED_DIRS = {"__pycache__", "dist"}
 IGNORED_FILES = {"__init__.py"}
 
@@ -88,6 +93,30 @@ class LayoutTest(unittest.TestCase):
             if not _children(directory)
         ]
         self.assertEqual(empty, [], "empty folders left behind: " + ", ".join(empty))
+
+    def test_web_component_folders_hold_at_least_two_modules(self):
+        offenders = []
+        for directory in WEB_COMPONENTS.rglob("*"):
+            if not directory.is_dir() or directory.name in IGNORED_DIRS:
+                continue
+            if any(child.is_dir() for child in _children(directory)):
+                continue
+            modules = [
+                child
+                for child in _children(directory)
+                if child.is_file() and child.suffix in WEB_SUFFIXES
+            ]
+            if len(modules) == 1:
+                offenders.append(
+                    f"{directory.relative_to(WEB_COMPONENTS)}/{modules[0].name}"
+                )
+        self.assertEqual(
+            offenders,
+            [],
+            "a component folder must hold at least 2 modules; "
+            "keep a single component next to its owner instead: "
+            + ", ".join(offenders),
+        )
 
     def test_application_does_not_import_the_facade(self):
         offenders = []
