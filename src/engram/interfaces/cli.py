@@ -541,6 +541,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     notes.set_defaults(func=_cmd_notes)
 
+    config_cmd = sub.add_parser("config", help="read and change settings")
+    actions = config_cmd.add_subparsers(dest="action", required=True)
+    listing = actions.add_parser("list", help="show every setting")
+    listing.add_argument("--advanced", action="store_true")
+    listing.add_argument("--reveal", action="store_true")
+    listing.set_defaults(func=_cmd_config)
+    getter = actions.add_parser("get", help="show one setting")
+    getter.add_argument("key")
+    getter.add_argument("--reveal", action="store_true")
+    getter.set_defaults(func=_cmd_config)
+    setter = actions.add_parser("set", help="change one setting")
+    setter.add_argument("key")
+    setter.add_argument("value")
+    setter.set_defaults(func=_cmd_config)
+    unsetter = actions.add_parser("unset", help="return one setting to default")
+    unsetter.add_argument("key")
+    unsetter.set_defaults(func=_cmd_config)
+    exporter = actions.add_parser("export", help="print or write a settings file")
+    exporter.add_argument("--out", default=None)
+    exporter.set_defaults(func=_cmd_config)
+    importer = actions.add_parser("import", help="replace settings from a file")
+    importer.add_argument("file")
+    importer.set_defaults(func=_cmd_config)
+
     dig = sub.add_parser("digest", help="what to look at today")
     dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
     dig.add_argument("--json", action="store_true")
@@ -799,6 +823,81 @@ def _cmd_notes(args) -> int:
         )
         print(f"{note['path']:<40} {values}")
     return 0
+
+
+def _setting_display(value, item: dict) -> str:
+    if item["kind"] == "bool":
+        return "on" if value in (True, "True", "true") else "off"
+    if value is None or value == "":
+        return "(not set)" if item["secret"] else "empty"
+    if item["secret"] and value == "set":
+        return "(set)"
+    return str(value)
+
+
+def _cmd_config(args) -> int:
+    cfg = config.load()
+    action = args.action
+
+    if action in {"list", "get"}:
+        items = api.settings_described(cfg, reveal=args.reveal)["settings"]
+        if action == "get":
+            items = [item for item in items if item["key"] == args.key]
+            if not items:
+                print(f"unknown setting: {args.key}", file=sys.stderr)
+                return 1
+        for item in items:
+            if action == "list" and item["level"] == "advanced" and not args.advanced:
+                continue
+            value = item["value"]
+            if item["secret"] and not item["is_set"]:
+                value = "(not set)"
+            elif item["secret"] and not args.reveal:
+                value = "(set)"
+            else:
+                value = _setting_display(value, item)
+            source = item["source"]
+            locked = " locked" if item["locked"] else ""
+            print(f"{item['label']} ({item['key']}) = {value}  [{source}{locked}]")
+        return 0
+
+    if action == "set":
+        result = api.update_settings(cfg, {args.key: args.value}, surface="cli")
+        if not result["changes"]:
+            print("nothing changed")
+        secrets = {
+            item["key"]
+            for item in api.settings_described(cfg)["settings"]
+            if item["secret"]
+        }
+        for key, change in result["changes"].items():
+            if key in secrets:
+                print(f"{key}: changed")
+            else:
+                print(f"{key}: {change['from']} -> {change['to']}")
+        return 0
+
+    if action == "unset":
+        result = api.reset_setting(cfg, args.key, surface="cli")
+        print(f"{args.key}: {'returned to default' if result['removed'] else 'already default'}")
+        return 0
+
+    if action == "export":
+        text = api.export_settings(cfg)["text"]
+        if args.out:
+            Path(args.out).write_text(text, encoding="utf-8")
+            print(f"settings written to {args.out}")
+        else:
+            print(text, end="")
+        return 0
+
+    if action == "import":
+        text = Path(args.file).read_text(encoding="utf-8")
+        result = api.import_settings(cfg, text, surface="cli")
+        print(f"{len(result['changes'])} settings changed")
+        return 0
+
+    return 1
 
 
 if __name__ == "__main__":

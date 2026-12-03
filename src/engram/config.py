@@ -6,6 +6,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import settings_registry as registry
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -38,6 +40,14 @@ class Settings:
     revisions_keep: int
     watch: bool
     watch_interval: float
+
+    theme: str
+    text_size: str
+    results_per_page: int
+    answer_length: str
+    answer_language: str
+    daily_digest: bool
+    digest_time: str
 
     # Kill switches (ADR-0008 territory): a feature can always be turned off.
     rerank: bool
@@ -91,37 +101,52 @@ def _rerank() -> tuple[bool, str]:
 def load(home: Path | None = None) -> Settings:
     """Read settings, rooted at ``home`` (ENGRAM_HOME, default: cwd)."""
     base = Path(home).expanduser().resolve() if home else _path("ENGRAM_HOME", Path.cwd())
-    rerank_on, rerank_backend = _rerank()
+    values, _ = registry.resolve(base)
+
+    # ENGRAM_RERANK is both a switch and a backend selector (ADR-0008).
+    rerank_on = values["rerank"]
+    rerank_backend = values["rerank_backend"]
+    raw_rerank = os.getenv("ENGRAM_RERANK")
+    if raw_rerank is not None:
+        rerank_on, rerank_backend = _rerank()
+
     return Settings(
         home=base,
-        vault=_path("ENGRAM_VAULT", base / "vault"),
+        vault=values["vault"],
         db_path=_path("ENGRAM_DB", base / "data" / "index.db"),
-        embed_backend=_str("ENGRAM_EMBED", "api"),
-        embed_model=_str("ENGRAM_EMBED_MODEL", "bge-m3"),
-        embed_dim=_int("ENGRAM_EMBED_DIM", 1024),
-        embed_base_url=_str("ENGRAM_EMBED_BASE_URL", "http://localhost:11434/v1"),
-        embed_api_key=_str("ENGRAM_EMBED_API_KEY", "ollama"),
-        llm_base_url=_str("ENGRAM_LLM_BASE_URL", "http://localhost:11434/v1"),
-        llm_model=_str("ENGRAM_LLM_MODEL", "qwen2.5:14b"),
-        llm_api_key=_str("ENGRAM_LLM_API_KEY", "ollama"),
-        stt_model=_str("ENGRAM_STT_MODEL", "whisper-1"),
-        chunk_size=_int("ENGRAM_CHUNK_SIZE", 1200),
-        chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
-        min_score=_float_or_none("ENGRAM_MIN_SCORE"),
-        aliases=_path("ENGRAM_ALIASES", base / "config" / "aliases.toml"),
-        rewrite=_str("ENGRAM_REWRITE", "rules"),
-        token=_str("ENGRAM_TOKEN", ""),
-        telegram_token=_str("ENGRAM_TELEGRAM_TOKEN", ""),
-        watch=_flag("ENGRAM_WATCH"),
-        watch_interval=float(os.getenv("ENGRAM_WATCH_INTERVAL") or 2.0),
+        embed_backend=values["embed_backend"],
+        embed_model=values["embed_model"],
+        embed_dim=values["embed_dim"],
+        embed_base_url=values["embed_base_url"],
+        embed_api_key=values["embed_api_key"],
+        llm_base_url=values["llm_base_url"],
+        llm_model=values["llm_model"],
+        llm_api_key=values["llm_api_key"],
+        stt_model=values["stt_model"],
+        chunk_size=values["chunk_size"],
+        chunk_overlap=values["chunk_overlap"],
+        min_score=values["min_score"],
+        aliases=values["aliases"],
+        rewrite=values["rewrite"],
+        token=values["token"],
+        telegram_token=values["telegram_token"],
+        watch=values["watch"],
+        watch_interval=values["watch_interval"],
         rerank=rerank_on,
         rerank_backend=rerank_backend,
-        rerank_model=_str("ENGRAM_RERANK_MODEL", "BAAI/bge-reranker-v2-m3"),
-        rerank_top=_int("ENGRAM_RERANK_TOP", 20),
-        memory=_flag("ENGRAM_MEMORY"),
-        entities=_str("ENGRAM_ENTITIES", "deterministic"),
-        salience=_flag("ENGRAM_SALIENCE", False),
-        revisions_keep=_int("ENGRAM_REVISIONS", 20),
-        graph=_flag("ENGRAM_GRAPH"),
-        pwa=_flag("ENGRAM_PWA"),
+        rerank_model=values["rerank_model"],
+        rerank_top=values["rerank_top"],
+        memory=values["memory"],
+        entities=values["entities"],
+        salience=values["salience"],
+        revisions_keep=values["revisions_keep"],
+        graph=values["graph"],
+        pwa=values["pwa"],
+        theme=values["theme"],
+        text_size=values["text_size"],
+        results_per_page=values["results_per_page"],
+        answer_length=values["answer_length"],
+        answer_language=values["answer_language"],
+        daily_digest=values["daily_digest"],
+        digest_time=values["digest_time"],
     )

@@ -15,6 +15,8 @@ engram doctor
 engram ingest
 engram find "why we dropped Kafka"
 engram ask  "what did I decide about index storage?"
+engram config list
+engram config set answers.model llama3
 ```
 
 `engram doctor` checks the environment before anything else: Python version,
@@ -119,11 +121,14 @@ or a network.
 
 ## Models
 
-Everything is configured through environment variables.
+Configuration resolves as **defaults < `settings.toml` < environment**. The
+file lives in `ENGRAM_HOME/settings.toml`; the Settings page edits it, and
+`engram config list|get|set|unset|export|import` does the same from a terminal.
+A value fixed by the environment is shown as locked in the GUI.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENGRAM_HOME` | cwd | root for `vault/` and `data/` |
+| `ENGRAM_HOME` | cwd | root for `vault/`, `data/` and `settings.toml` |
 | `ENGRAM_VAULT` | `$ENGRAM_HOME/vault` | folder with the knowledge |
 | `ENGRAM_DB` | `$ENGRAM_HOME/data/index.db` | index file |
 | `ENGRAM_EMBED` | `api` | `api` / `local` / `hash` |

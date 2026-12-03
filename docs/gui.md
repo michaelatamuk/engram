@@ -38,6 +38,17 @@ Spacing is a 4 px scale (`--space-1` … `--space-6`), radius 10/16 px, motion
 160 ms `cubic-bezier(.2,.7,.3,1)`, all animations disabled under
 `prefers-reduced-motion`.
 
+## Settings
+
+`settings.toml` in `ENGRAM_HOME` is the file behind the Settings page. A single
+registry (`src/engram/settings_registry.py`) supplies the type, range, group,
+level, restart flag, label and help used by the CLI, API and GUI, so the three
+cannot drift. Defaults < file < environment; environment values appear as
+locked and explain why. The page starts in Simple mode with ten everyday
+choices; Advanced adds eight searchable groups, technical names behind "What
+does this mean?", current defaults, per-control reset and an impact sentence
+before re-analysis. Secrets are write-only and never returned by the API.
+
 ## Keyboard
 
 | Key | Action |
@@ -53,6 +64,23 @@ Spacing is a 4 px scale (`--space-1` … `--space-6`), radius 10/16 px, motion
 The palette traps Tab inside itself, restores focus to whatever opened it,
 and searches the vault as you type (150 ms debounce, top five).
 
+## Plain-language dictionary
+
+| In the interface | Instead of |
+|---|---|
+| smarter ranking | reranking / cross-encoder |
+| how meaning is compared | embedding model |
+| exact word matching | BM25 |
+| passage | chunk |
+| search data | index (except "auto-index", which people asked for) |
+| answer model | LLM |
+| notes folder | vault path |
+
+Primary labels and help text avoid the right-hand column. The technical name is
+available behind "What does this mean?" and in `engram config list`. A test in
+`tests/unit/test_settings_registry.py` fails the build if a banned term appears
+in primary copy.
+
 ## States
 
 Every view has loading, empty and error states. Loading uses skeletons, not
@@ -62,8 +90,8 @@ spinners. Search announces the result count with `aria-live="polite"`.
 
 | Asset | Budget | Current |
 |---|---|---|
-| JS | 150 kB gzip | 51.3 kB (+1.1 kB graph chunk) |
-| CSS | 20 kB gzip | 3.5 kB |
+| JS | 150 kB gzip | 54.8 kB (+1.1 kB graph chunk) |
+| CSS | 20 kB gzip | 4.0 kB |
 
 `npm run size` fails the build above budget and runs in CI after
 `npm run build`.

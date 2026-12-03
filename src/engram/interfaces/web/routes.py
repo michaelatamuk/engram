@@ -11,6 +11,7 @@ from ... import api
 from ...config import Settings
 from ...parse import frontmatter
 from ...providers import llm
+from ...settings_registry import SECRET_KEYS
 from ...store import sqlite
 
 
@@ -29,7 +30,7 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
             return 200, {"items": []}
         with closing(_conn(cfg)) as conn:
             try:
-                hits = api.search(conn, cfg, question, k=8)
+                hits = api.search(conn, cfg, question, k=cfg.results_per_page)
             except RuntimeError as exc:
                 return 200, {"items": [], "error": str(exc)}
         for hit in hits:
@@ -133,6 +134,24 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
     if path == "/api/schema":
         return 200, {"properties": api.property_schema(cfg)}
 
+    if path == "/api/settings":
+        return 200, api.settings_described(cfg)
+
+    if path == "/api/settings/impact":
+        keys = [
+            item
+            for item in (parse_qs(query).get("keys") or [""])[0].split(",")
+            if item.strip()
+        ]
+        return 200, {"items": api.settings_impact(cfg, keys)}
+
+    if path == "/api/settings/export":
+        return 200, api.export_settings(cfg)
+
+    if path == "/api/health":
+        with closing(_conn(cfg)) as conn:
+            return 200, api.health(conn, cfg)
+
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
         found = api.job(job_id)
@@ -141,6 +160,15 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
         return 200, found
 
     return 404, {"error": "not found"}
+
+
+def _safe_changes(changes: dict) -> dict:
+    return {
+        key: (
+            {"from": "(set)", "to": "(set)"} if key in SECRET_KEYS else value
+        )
+        for key, value in changes.items()
+    }
 
 
 def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
@@ -319,6 +347,61 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
             return 200, api.capture_url(cfg, target, capture_tags)
         except RuntimeError as exc:
             return 200, {"error": str(exc)}
+
+    if path == "/api/settings":
+        values = body.get("values")
+        if not isinstance(values, dict) or not values:
+            return 400, {"error": "no changes"}
+        try:
+            result = api.update_settings(
+                cfg, values, surface=str(body.get("surface") or "web")
+            )
+        except RuntimeError as exc:
+            return 400, {"error": str(exc)}
+        return 200, {
+            **result,
+            "changes": _safe_changes(result["changes"]),
+            "settings": api.settings_described(cfg)["settings"],
+        }
+
+    if path == "/api/settings/reset":
+        key = str(body.get("key") or "").strip()
+        if not key:
+            return 400, {"error": "missing key"}
+        try:
+            result = api.reset_setting(cfg, key)
+        except RuntimeError as exc:
+            return 400, {"error": str(exc)}
+        return 200, {
+            **result,
+            "settings": api.settings_described(cfg)["settings"],
+        }
+
+    if path == "/api/settings/reset-all":
+        if not body.get("confirm"):
+            return 400, {"error": "confirmation is required"}
+        return 200, api.reset_all_settings(cfg)
+
+    if path == "/api/settings/import":
+        text = str(body.get("text") or "")
+        if not text.strip():
+            return 400, {"error": "the file is empty"}
+        try:
+            result = api.import_settings(cfg, text)
+        except RuntimeError as exc:
+            return 400, {"error": str(exc)}
+        return 200, {
+            **result,
+            "changes": _safe_changes(result["changes"]),
+            "settings": api.settings_described(cfg)["settings"],
+        }
+
+    if path == "/api/settings/test":
+        service = str(body.get("service") or "answers")
+        try:
+            return 200, api.test_connection(cfg, service)
+        except RuntimeError as exc:
+            return 400, {"error": str(exc)}
 
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)

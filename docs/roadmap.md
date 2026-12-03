@@ -521,49 +521,49 @@ person understands.
 model, changes how many results appear and turns off the smarter ranking —
 using only the GUI, without encountering an environment variable name.
 
-- [ ] **S11.1** Settings file `settings.toml` in `ENGRAM_HOME`: atomic write,
+- [x] **S11.1** Settings file `settings.toml` in `ENGRAM_HOME`: atomic write,
       `0600` when it holds secrets, `schema_version` for migrations.
-- [ ] **S11.2** Settings schema in code: type, default, range, group, level
+- [x] **S11.2** Settings schema in code: type, default, range, group, level
       (`simple` / `advanced`), `restart_required`, human label, one-sentence
       help. One registry is the only source of truth for CLI, API and GUI.
-- [ ] **S11.3** Precedence: defaults < `settings.toml` < environment. A value
+- [x] **S11.3** Precedence: defaults < `settings.toml` < environment. A value
       set by the environment is shown as locked, with a plain reason
       ("fixed by your administrator" / "set when the app was started").
-- [ ] **S11.4** `engram config list|get|set|unset|export|import`; output
+- [x] **S11.4** `engram config list|get|set|unset|export|import`; output
       prints the human label and the technical name together.
-- [ ] **S11.5** Validation with human messages: "Results per page must be
+- [x] **S11.5** Validation with human messages: "Results per page must be
       between 1 and 50", never a traceback or a regex.
-- [ ] **S11.6** Hot reload for safe settings (theme, result count, digest
+- [x] **S11.6** Hot reload for safe settings (theme, result count, digest
       time); a clear "restart needed" banner for the rest.
-- [ ] **S11.7** Settings page, **simple mode**: ten everyday choices in plain
+- [x] **S11.7** Settings page, **simple mode**: ten everyday choices in plain
       words — theme, text size, results per page, answer model, answer length,
       smarter ranking on/off, auto-index on/off, where notes live, daily
       digest on/off, language of answers.
-- [ ] **S11.8** Settings page, **advanced mode**: grouped (Appearance, Search,
+- [x] **S11.8** Settings page, **advanced mode**: grouped (Appearance, Search,
       Answers, Notes and indexing, Memory, Privacy, Server), searchable,
       collapsed by default.
-- [ ] **S11.9** Every control carries label, help text, current default,
+- [x] **S11.9** Every control carries label, help text, current default,
       "reset to default", and the technical name behind "What does this
       mean?" — never in the primary label.
-- [ ] **S11.10** Plain-language dictionary in `docs/gui.md`: ranking =
+- [x] **S11.10** Plain-language dictionary in `docs/gui.md`: ranking =
       "smarter ranking", embedding model = "how meaning is compared",
       BM25 = "exact word matching", chunk = "passage", index = "search data".
       A lint test fails the build if a banned term appears in primary copy.
-- [ ] **S11.11** Impact preview: "Changing this re-analyses 1 240 passages,
+- [x] **S11.11** Impact preview: "Changing this re-analyses 1 240 passages,
       about 40 seconds" before saving.
-- [ ] **S11.12** Dirty-state bar with Save and Discard; navigating away warns;
+- [x] **S11.12** Dirty-state bar with Save and Discard; navigating away warns;
       no setting is applied silently.
-- [ ] **S11.13** Secrets: write-only fields, masked, reveal for 10 seconds,
+- [x] **S11.13** Secrets: write-only fields, masked, reveal for 10 seconds,
       never returned by the API, never logged; "Test connection" with a 3 s
       timeout, mock server in tests, live check `[key]`.
-- [ ] **S11.14** Reindex from settings with live progress from S7.13.
-- [ ] **S11.15** Health panel in human words: "1 240 passages indexed · last
+- [x] **S11.14** Reindex from settings with live progress from S7.13.
+- [x] **S11.15** Health panel in human words: "1 240 passages indexed · last
       updated 3 minutes ago · answers use a local model".
-- [ ] **S11.16** Export and import settings as a file; "reset everything" with
+- [x] **S11.16** Export and import settings as a file; "reset everything" with
       confirmation and an automatic backup of the previous file.
-- [ ] **S11.17** Settings are keyboard-reachable, labelled for screen readers,
+- [x] **S11.17** Settings are keyboard-reachable, labelled for screen readers,
       and validation errors are announced.
-- [ ] **S11.18** Every change is written to the event log (S4.1): what
+- [x] **S11.18** Every change is written to the event log (S4.1): what
       changed, when, from which surface.
 
 ---

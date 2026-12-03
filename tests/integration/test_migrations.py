@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from engram.store import sqlite
@@ -64,6 +65,21 @@ class MigrationTest(unittest.TestCase):
             sqlite.meta_get(self.conn, "schema_version"), str(self.latest)
         )
         self.assertEqual(sqlite.counts(self.conn)["files"], 0)
+
+    def test_concurrent_first_connections_do_not_race(self):
+        fresh = self.root / "concurrent.db"
+
+        def open_once(_):
+            conn = sqlite.connect(fresh)
+            try:
+                return sqlite.meta_get(conn, "schema_version")
+            finally:
+                conn.close()
+
+        with ThreadPoolExecutor(8) as pool:
+            versions = list(pool.map(open_once, range(8)))
+
+        self.assertEqual(set(versions), {str(self.latest)})
 
 
 if __name__ == "__main__":

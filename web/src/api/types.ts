@@ -142,3 +142,52 @@ export type NoteProperties = {
   schema: PropertyDef[];
   values: Record<string, string | string[]>;
 };
+
+export type SettingKind =
+  | "bool"
+  | "int"
+  | "float"
+  | "nullable_float"
+  | "choice"
+  | "path"
+  | "secret"
+  | "text";
+
+export type SettingItem = {
+  key: string;
+  label: string;
+  help: string;
+  group: string;
+  level: "simple" | "advanced";
+  kind: SettingKind;
+  value: string | number | boolean | null;
+  default: string | number | boolean | null;
+  choices: string[];
+  minimum: number | null;
+  maximum: number | null;
+  unit: string;
+  restart: boolean;
+  secret: boolean;
+  is_set: boolean;
+  source: "default" | "file" | "environment";
+  locked: boolean;
+  impact: string;
+};
+
+export type SettingsResponse = {
+  settings: SettingItem[];
+  groups: string[];
+  file: string;
+  version: number;
+};
+
+export type Health = {
+  files: number;
+  passages: number;
+  last_changed: string;
+  answer_model: string;
+  answer_local: boolean;
+  last_event: { ts: string; kind: string; ref: string } | null;
+  settings_file: string;
+  sentence: string;
+};

@@ -280,5 +280,50 @@ class WebApiTest(unittest.TestCase):
         self.assertIn("no speech endpoint", payload["error"])
 
 
+    def _post_json(self, path: str, payload: dict, token=TOKEN):
+        request = urllib.request.Request(
+            self.base + path,
+            data=json.dumps(payload).encode(),
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Basic "
+                + base64.b64encode(f"engram:{token}".encode()).decode(),
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read())
+
+    def test_settings_are_masked_and_hot_reloaded(self):
+        status, payload = self._post_json(
+            "/api/settings",
+            {"values": {"answers.api_key": "sk-live", "search.results_per_page": 7}},
+        )
+        self.assertEqual(status, 200)
+        self.assertNotIn("sk-live", json.dumps(payload))
+
+        _, listed = self._request("/api/settings", TOKEN)
+        self.assertNotIn("sk-live", json.dumps(listed))
+        values = {item["key"]: item for item in listed["settings"]}
+        self.assertEqual(values["answers.api_key"]["value"], "set")
+        self.assertEqual(values["search.results_per_page"]["value"], 7)
+
+        # The running server reads the file on the next request.
+        _, health = self._request("/api/health", TOKEN)
+        self.assertEqual(health["files"], 1)
+        self.assertIn("passages", health["sentence"])
+
+    def test_bad_setting_is_a_clean_error(self):
+        status, payload = self._post_json(
+            "/api/settings", {"values": {"search.results_per_page": 500}}
+        )
+
+        self.assertEqual(status, 400)
+        self.assertIn("Results per page", payload["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

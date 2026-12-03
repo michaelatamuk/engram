@@ -24,7 +24,34 @@ export function toggleTheme(): void {
   applyTheme();
 }
 
+export function applyAppearance(choice: string, size: string): void {
+  theme.value =
+    choice === "dark"
+      ? "dark"
+      : choice === "light"
+        ? "light"
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+  applyTheme();
+  document.documentElement.dataset.size = size;
+}
+
 export function navigate(next: Route): void {
+  if (
+    settingsDirty.value &&
+    route.value.name === "settings" &&
+    next.name !== "settings"
+  ) {
+    if (
+      !window.confirm(
+        "You have unsaved settings. Leave this page and discard them?",
+      )
+    ) {
+      return;
+    }
+    settingsDirty.value = false;
+  }
   history.pushState({}, "", routeToUrl(next));
   route.value = next;
   window.scrollTo(0, 0);
@@ -53,6 +80,7 @@ export const paletteOpen = signal(false);
 export const helpOpen = signal(false);
 export const captureOpen = signal(false);
 export const dataVersion = signal(0);
+export const settingsDirty = signal(false);
 
 export function bumpData(): void {
   dataVersion.value += 1;

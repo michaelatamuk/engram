@@ -2,6 +2,7 @@ import type {
   Annotation,
   Digest,
   GraphResponse,
+  Health,
   Job,
   LinksResponse,
   Neighbourhood,
@@ -11,6 +12,7 @@ import type {
   PropertyDef,
   RelatedResponse,
   SearchResponse,
+  SettingsResponse,
   Stats,
   TagCount,
   TimelineMonth,
@@ -168,4 +170,32 @@ export const api = {
       rows: { path: string; values: Record<string, string> }[];
       error?: string;
     }>("/api/extract", { paths, columns }),
+  settings: () => getJson<SettingsResponse>("/api/settings"),
+  saveSettings: (values: Record<string, unknown>, surface = "web") =>
+    postJson<{
+      changes: Record<string, { from: unknown; to: unknown }>;
+      settings: SettingsResponse["settings"];
+    }>("/api/settings", { values, surface }),
+  resetSetting: (key: string) =>
+    postJson<{ removed: boolean }>("/api/settings/reset", { key }),
+  resetAllSettings: () =>
+    postJson<{ reset: boolean; backup: string | null }>(
+      "/api/settings/reset-all",
+      { confirm: true },
+    ),
+  exportSettings: () =>
+    getJson<{ text: string; file: string }>("/api/settings/export"),
+  importSettings: (text: string) =>
+    postJson<{ changes: Record<string, unknown> }>("/api/settings/import", {
+      text,
+    }),
+  settingsImpact: (keys: string[]) =>
+    getJson<{ items: { key: string; label: string; message: string }[] }>(
+      `/api/settings/impact?keys=${encodeURIComponent(keys.join(","))}`,
+    ),
+  testConnection: (service: "answers" | "meaning") =>
+    postJson<{ ok: boolean; message: string }>("/api/settings/test", {
+      service,
+    }),
+  health: () => getJson<Health>("/api/health"),
 };

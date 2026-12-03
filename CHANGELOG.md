@@ -156,6 +156,22 @@
   gets onboarding instead of a blank digest.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
+- Settings: `ENGRAM_HOME/settings.toml` (atomic write, `0600` when it holds a
+  secret, versioned). One registry in `settings_registry.py` defines type,
+  range, group, simple/advanced level, restart requirement, label and help for
+  every setting; defaults < file < environment, with environment-fixed values
+  shown as locked. `engram config list|get|set|unset|export|import` prints the
+  human label and the technical name. Errors are sentences ("Results per page
+  must be at most 50"), never tracebacks.
+- Settings page: simple mode with ten everyday choices, advanced mode with
+  eight searchable groups, per-control default, reset, help and technical name,
+  impact preview, dirty-state Save/Discard bar, restart banner, masked
+  write-only secrets with a 10-second reveal, Test connection, reindex with
+  live counters, health panel, export/import and reset-all with an automatic
+  backup. The daily digest has a time; safe settings reload on the next
+  request, and the rest say "restart". Every change lands in the event log.
+- Migration race fixed: first connections from several request threads now
+  take a process-wide lock, so a fresh database cannot be half-migrated.
 
 ## 0.1.0 — 2026-12-03
 

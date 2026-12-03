@@ -8,6 +8,7 @@ import { Toasts } from "./components/toasts";
 import { Help, Palette } from "./components/palette";
 import type { Route } from "./router";
 import {
+  applyAppearance,
   captureOpen,
   dataVersion,
   helpOpen,
@@ -65,6 +66,24 @@ function StatusBar() {
 
 export function App() {
   useEffect(() => startRouter(), []);
+
+  useEffect(() => {
+    api
+      .settings()
+      .then((data) => {
+        const themeItem = data.settings.find(
+          (item) => item.key === "appearance.theme",
+        );
+        const sizeItem = data.settings.find(
+          (item) => item.key === "appearance.text_size",
+        );
+        applyAppearance(
+          String(themeItem?.value ?? "system"),
+          String(sizeItem?.value ?? "medium"),
+        );
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

@@ -5,8 +5,11 @@ from __future__ import annotations
 import json
 import re
 import threading
+import time
 import webbrowser
 from contextlib import closing
+from dataclasses import replace
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast
@@ -15,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 from ... import api
 from ...config import Settings
 from ...config import load as load_config
+from ...settings_registry import RESTART_FIELDS, settings_file
 from ...store import sqlite
 from . import auth, routes
 
@@ -81,6 +85,8 @@ class EngramServer(ThreadingHTTPServer):
         super().__init__(address, handler)
         self.cfg = cfg
         self.static_dir = (static_dir or _default_root()).resolve()
+        path = settings_file(cfg.home)
+        self.settings_mtime = path.stat().st_mtime if path.is_file() else 0.0
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -90,6 +96,26 @@ class Handler(BaseHTTPRequestHandler):
     @property
     def _srv(self) -> EngramServer:
         return cast(EngramServer, self.server)
+
+    def _cfg(self) -> Settings:
+        """Reload when the file changed; keep startup-only values frozen."""
+        srv = self._srv
+        path = settings_file(srv.cfg.home)
+        mtime = path.stat().st_mtime if path.is_file() else 0.0
+        if mtime == srv.settings_mtime:
+            return srv.cfg
+
+        try:
+            fresh = load_config(home=srv.cfg.home)
+        except Exception:  # noqa: BLE001 - a broken file must not drop the server
+            return srv.cfg
+
+        srv.cfg = replace(
+            fresh,
+            **{field: getattr(srv.cfg, field) for field in RESTART_FIELDS},
+        )
+        srv.settings_mtime = mtime
+        return srv.cfg
 
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
@@ -128,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _allowed(self) -> bool:
-        if auth.check(self.headers.get("Authorization", ""), self._srv.cfg.token):
+        if auth.check(self.headers.get("Authorization", ""), self._cfg().token):
             return True
         self._unauthorized()
         return False
@@ -169,7 +195,7 @@ class Handler(BaseHTTPRequestHandler):
         if not rel:
             return self._json({"error": "missing path"}, 400)
         try:
-            target = api.attachment_file(self._srv.cfg, rel)
+            target = api.attachment_file(self._cfg(), rel)
         except RuntimeError as exc:
             return self._json({"error": str(exc)}, 404)
 
@@ -186,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
         if not _STREAMS.acquire(blocking=False):
             return self._json({"error": "too many answers at once"}, 429)
 
-        cfg = self._srv.cfg
+        cfg = self._cfg()
         try:
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
@@ -236,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return
 
-        status, payload = routes.get(self._srv.cfg, route.path, route.query)
+        status, payload = routes.get(self._cfg(), route.path, route.query)
         return self._json(payload, status)
 
     def do_POST(self):  # noqa: N802
@@ -254,12 +280,12 @@ class Handler(BaseHTTPRequestHandler):
             if files is None:
                 return self._json({"error": "bad or oversized upload"}, 400)
             if route.path == "/api/upload":
-                status, payload = routes.upload(self._srv.cfg, files)
+                status, payload = routes.upload(self._cfg(), files)
             elif route.path == "/api/transcribe":
                 if not files:
                     return self._json({"error": "no recording"}, 400)
                 status, payload = routes.transcribe_and_capture(
-                    self._srv.cfg,
+                    self._cfg(),
                     files[0]["filename"],
                     files[0]["data"],
                 )
@@ -275,8 +301,30 @@ class Handler(BaseHTTPRequestHandler):
         if route.path == "/api/ask/stream":
             return self._stream_answer(body)
 
-        status, payload = routes.post(self._srv.cfg, route.path, body)
+        status, payload = routes.post(self._cfg(), route.path, body)
         return self._json(payload, status)
+
+
+def _daily_digest(cfg: Settings) -> None:
+    """Write one digest note a day at the configured time (S11.7)."""
+    written = ""
+    while True:
+        try:
+            current = load_config(home=cfg.home)
+            now = datetime.now(UTC).astimezone()
+            today = now.date().isoformat()
+            if (
+                current.daily_digest
+                and written != today
+                and now.strftime("%H:%M") >= current.digest_time
+            ):
+                with closing(sqlite.connect(current.db_path)) as conn:
+                    data = api.digest(conn, current)
+                api.write_digest(current, data)
+                written = today
+        except Exception:  # noqa: BLE001 - a digest must not stop the app
+            pass
+        time.sleep(60)
 
 
 def _bind(host: str, port: int, cfg: Settings) -> EngramServer:
@@ -311,6 +359,10 @@ def serve(
 
         watcher = Watcher(cfg, cfg.watch_interval).start()
         print(f"watch      on ({cfg.watch_interval:g}s)")
+
+    if cfg.daily_digest:
+        threading.Thread(target=_daily_digest, args=(cfg,), daemon=True).start()
+        print("digest     one note a day")
 
     print("ctrl+c to stop")
 

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 _MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 BASELINE_VERSION = 1
+_MIGRATION_LOCK = threading.Lock()
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
@@ -16,8 +18,13 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
-    apply_migrations(conn)
+    try:
+        with _MIGRATION_LOCK:
+            conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
+            apply_migrations(conn)
+    except Exception:
+        conn.close()
+        raise
     return conn
 
 
