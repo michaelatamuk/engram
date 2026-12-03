@@ -44,7 +44,8 @@ jobs:
       - run: coverage report
 
   eval:
-    runs-on: ubuntu-latest    env:
+    runs-on: ubuntu-latest
+    env:
       ENGRAM_EMBED: hash
       ENGRAM_EMBED_DIM: "256"
       ENGRAM_CHUNK_SIZE: "200"
