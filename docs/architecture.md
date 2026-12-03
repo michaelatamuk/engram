@@ -114,7 +114,7 @@ three multipart paths.
 | Change | Place |
 |---|---|
 | new CLI command | `interfaces/cli.py` |
-| new file format | `parse/` + `parse/__init__.py` |
+| new file format | `parse/documents/` + `parse/__init__.py` |
 | new model provider | `providers/` |
 | new table or query | `store/migrations/`, `store/sqlite.py` |
 | new HTTP endpoint | `interfaces/web/routers/` + `requests.py` / `schemas.py` |

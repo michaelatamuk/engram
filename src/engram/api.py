@@ -19,6 +19,7 @@ from pathlib import Path
 import yaml
 
 from .application.clock import now
+from .application.imports import folder as tree_importer
 from .application.indexing import entity_names as _entity_names
 from .application.indexing import index_highlight as _index_highlight
 from .application.indexing import ingest, reanchor_highlights
@@ -37,8 +38,7 @@ from .core.text.slug import slugify
 from .log import get
 from .parse import SUPPORTED, Document, frontmatter, read_document  # noqa: F401
 from .parse import url as url_reader
-from .parse.importers import enex as enex_importer
-from .parse.importers import tree as tree_importer
+from .parse.documents import evernote as enex_importer
 from .providers import llm
 from .store import sqlite, vectors
 

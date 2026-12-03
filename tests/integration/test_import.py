@@ -4,7 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from engram import api, config
-from engram.parse.importers import enex
+from engram.parse.documents import evernote as enex
 from engram.store import sqlite
 
 ENEX = """<?xml version="1.0" encoding="UTF-8"?>

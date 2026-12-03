@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `parse` is split by input kind: `documents/` (markdown, HTML, PDF, front
+  matter, Evernote ENEX) and `sources/` (URL fetch). `enex.py` became
+  `documents/evernote.py`; the write-side folder importer moved to
+  `application/imports/folder.py`, so `parse` no longer writes to the vault.
 - `engram.application` is laid out by domain. The flat `index.py`, `notes.py`,
   `properties.py`, `search.py`, `digest.py`, `backup.py`, `export.py`,
   `settings.py` and `health.py` modules became `indexing/`, `notes/`,

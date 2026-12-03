@@ -84,7 +84,7 @@ class CliTest(unittest.TestCase):
         path.write_text("from a file", encoding="utf-8")
         self.run_cli(["add", "--file", str(path), "--title", "From file"])
         with patch(
-            "engram.parse.url.fetch",
+            "engram.parse.sources.url.fetch",
             return_value=("Example", "Fetched body text."),
         ):
             self.run_cli(["add", "--url", "https://example.com/page"])

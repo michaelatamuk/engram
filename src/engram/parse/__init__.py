@@ -1,17 +1,31 @@
-"""File -> text plus the metadata worth indexing."""
+"""Markdown and other document formats: bytes -> text plus metadata."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import html, markdown, pdf
-from .frontmatter import split as split_frontmatter
-from .frontmatter import tags_of
+from .documents import evernote, frontmatter, html, markdown, pdf
+from .sources import url
 
 MARKDOWN_SUFFIXES = {".md", ".markdown", ".txt"}
 HTML_SUFFIXES = {".html", ".htm"}
 SUPPORTED = MARKDOWN_SUFFIXES | HTML_SUFFIXES | {".pdf"}
+
+__all__ = [
+    "Document",
+    "SUPPORTED",
+    "evernote",
+    "frontmatter",
+    "html",
+    "markdown",
+    "pdf",
+    "read_document",
+    "url",
+]
+
+split_frontmatter = frontmatter.split
+tags_of = frontmatter.tags_of
 
 
 @dataclass(frozen=True, slots=True)

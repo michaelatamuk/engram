@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..log import get
+from ...log import get
 
 log = get("parse.html")
 

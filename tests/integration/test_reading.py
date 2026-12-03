@@ -94,7 +94,7 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(api.list_highlights(self.conn, self.note)[0]["id"], result["id"])
 
     def test_reanchoring_before_inside_and_after_edits(self):
-        meta, body = __import__("engram.parse.frontmatter", fromlist=["split"]).split(
+        meta, body = __import__("engram.parse.documents.frontmatter", fromlist=["split"]).split(
             (self.cfg.vault / self.note).read_text(encoding="utf-8")
         )
         quote = "the key idea"

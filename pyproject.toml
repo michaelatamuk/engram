@@ -180,6 +180,22 @@ type = "forbidden"
 source_modules = ["engram.core.prompting"]
 forbidden_modules = ["engram.core.text", "engram.core.retrieval"]
 
+[[tool.importlinter.contracts]]
+name = "parse does not import application, api or interfaces"
+type = "forbidden"
+source_modules = ["engram.parse"]
+forbidden_modules = [
+  "engram.application",
+  "engram.api",
+  "engram.interfaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "parse.documents does not import parse.sources"
+type = "forbidden"
+source_modules = ["engram.parse.documents"]
+forbidden_modules = ["engram.parse.sources"]
+
 [tool.coverage.run]
 branch = true
 source = ["engram"]
