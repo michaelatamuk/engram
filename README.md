@@ -86,6 +86,10 @@ engram serve
 Open **http://127.0.0.1:7843**. The first run creates `vault/`; the starter
 vault is enough to try the UI.
 
+Want the exact `atlas` demo from the screenshots? Copy
+[`examples/vault/`](examples/vault/) over `vault/` (or point `ENGRAM_VAULT` at
+it) and run `engram ingest`. Otherwise use a term from your own notes.
+
 On Windows PowerShell the same choice looks like:
 
 ```powershell
@@ -312,7 +316,7 @@ engram backup ~/engram-backup.zip            # vault + SHA-256 manifest
 engram backup ~/engram-backup.zip --with-index
 engram restore ~/engram-backup.zip --force   # verifies first, then rebuilds
 engram export --vault ~/engram-vault.zip
-engram export --note notes/atlas.md --html
+engram export --note README.md --html
 engram export --digest
 ```
 
@@ -323,21 +327,21 @@ you pass `--force`, and every checksum is verified before a byte is written.
 
 ```bash
 engram ingest                 # reconcile the index with vault/
-engram find "atlas"           # no model needed
-engram ask "why atlas?"       # cited answer
+engram find "index"           # no model needed; use a word from your notes
+engram ask "how does search work?"
 engram add "..." --tag ops    # inbox/
 engram digest [--write]       # what to look at today
-engram related notes/atlas.md # nearby notes with a reason
+engram related README.md      # nearby notes with a reason
 engram propose                # merge/link suggestions, never applied silently
 engram import path/to/folder  # markdown folder or .enex
 engram readwise export.csv    # bring an existing library
 engram audio meeting.m4a      # transcribe into the inbox
-engram saved --add atlas --query "Atlas Search" --frequency daily
+engram saved --add welcome --query "welcome" --frequency daily
 engram research               # run due saved searches
 ```
 
-The examples use the demo vault in [`examples/vault/`](examples/vault/); copy it
-to `vault/` or replace `atlas` with a term from your own notes.
+The `atlas` examples in this README use the demo vault in
+[`examples/vault/`](examples/vault/); copy it to `vault/` to follow them exactly.
 
 The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 
