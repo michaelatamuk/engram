@@ -1,6 +1,6 @@
 import type {
-  Annotation,
   Digest,
+  Highlight,
   GraphResponse,
   Health,
   Job,
@@ -108,17 +108,17 @@ export const api = {
     getJson<Neighbourhood>(
       `/api/neighbourhood?path=${encodeURIComponent(path)}`,
     ),
-  annotations: (path: string) =>
-    getJson<{ items: Annotation[] }>(
-      `/api/annotations?path=${encodeURIComponent(path)}`,
+  noteHighlights: (path: string) =>
+    getJson<{ items: Highlight[] }>(
+      `/api/highlights?path=${encodeURIComponent(path)}`,
     ),
-  annotate: (path: string, quote: string, comment: string) =>
-    postJson<{ id: number; path: string }>("/api/annotations", {
+  addHighlight: (path: string, quote: string, comment: string) =>
+    postJson<{ id: number; path: string }>("/api/highlights", {
       path,
       quote,
       comment,
     }),
-  annotateWithMeta: (
+  addHighlightWithMeta: (
     path: string,
     quote: string,
     comment: string,
@@ -127,7 +127,7 @@ export const api = {
     page: number | null,
     rects?: { x: number; y: number; width: number; height: number }[],
   ) =>
-    postJson<{ id: number; path: string }>("/api/annotations", {
+    postJson<{ id: number; path: string }>("/api/highlights", {
       path,
       quote,
       comment,
@@ -136,8 +136,8 @@ export const api = {
       page,
       rects,
     }),
-  deleteAnnotation: (id: number) =>
-    postJson<{ deleted: number }>("/api/annotations/delete", { id }),
+  deleteHighlight: (id: number) =>
+    postJson<{ deleted: number }>("/api/highlights/delete", { id }),
   notesList: (where: string, sort: string) =>
     getJson<NotesListResponse>(
       `/api/notes/list?where=${encodeURIComponent(where)}&sort=${encodeURIComponent(sort)}`,
@@ -277,7 +277,7 @@ export const api = {
       status,
     }),
   highlights: (q = "") =>
-    getJson<{ items: Annotation[] }>(
+    getJson<{ items: Highlight[] }>(
       `/api/highlights?q=${encodeURIComponent(q)}`,
     ),
   highlightToNote: (id: number) =>
@@ -292,9 +292,9 @@ export const api = {
     getJson<PdfResponse>(`/api/pdf?path=${encodeURIComponent(path)}`),
   reviewsDue: (limit = 20) =>
     getJson<{ items: ReviewCard[] }>(`/api/reviews/due?limit=${limit}`),
-  addReview: (annotationId: number) =>
-    postJson<{ annotation_id: number; due: string }>("/api/reviews", {
-      annotation_id: annotationId,
+  addReview: (highlightId: number) =>
+    postJson<{ highlight_id: number; due: string }>("/api/reviews", {
+      highlight_id: highlightId,
     }),
   answerReview: (id: number, result: "remembered" | "forgot" | "later") =>
     postJson<{ id: number; due: string; interval: number }>(

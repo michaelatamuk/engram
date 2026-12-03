@@ -72,7 +72,7 @@ def reading_items(conn, cfg: Settings) -> list[dict]:
                 "author": str(meta.get("author") or ""),
                 "saved": str(meta.get("saved") or ""),
                 "status": str(meta.get("status") or "unread"),
-                "highlights": sqlite.annotation_count(conn, rel),
+                "highlights": sqlite.highlight_count(conn, rel),
                 "words": len(body.split()),
             }
         )
@@ -114,7 +114,7 @@ def pdf_pages(cfg: Settings, rel: str) -> dict:
 
 
 def highlight_all(conn, query: str = "") -> list[dict]:
-    rows = sqlite.all_annotations(conn)
+    rows = sqlite.all_highlights(conn)
     tags: dict[str, list[str]] = {}
     for row in conn.execute(
         "SELECT f.path, t.tag FROM tags t JOIN files f ON f.id = t.file_id"
@@ -146,19 +146,19 @@ def highlight_all(conn, query: str = "") -> list[dict]:
     return found
 
 
-def highlight_to_note(cfg: Settings, annotation_id: int) -> dict:
+def highlight_to_note(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        row = sqlite.annotation(conn, annotation_id)
+        row = sqlite.highlight(conn, highlight_id)
     finally:
         conn.close()
     if row is None:
-        raise EngramError(f"no highlight {annotation_id}")
+        raise EngramError(f"no highlight {highlight_id}")
 
     source = row["path"]
     title = Path(source).stem
     slug = _core()._slug(row["quote"][:50]) or "highlight"
-    rel = f"notes/highlight-{annotation_id}-{slug}.md"
+    rel = f"notes/highlight-{highlight_id}-{slug}.md"
     if (cfg.vault / rel).is_file():
         return {"path": rel, "duplicate": True}
 
@@ -183,14 +183,14 @@ def highlight_to_note(cfg: Settings, annotation_id: int) -> dict:
     return {**_core().write_note(cfg, rel, content), "duplicate": False}
 
 
-def export_highlight(cfg: Settings, annotation_id: int) -> dict:
+def export_highlight(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        row = sqlite.annotation(conn, annotation_id)
+        row = sqlite.highlight(conn, highlight_id)
     finally:
         conn.close()
     if row is None:
-        raise EngramError(f"no highlight {annotation_id}")
+        raise EngramError(f"no highlight {highlight_id}")
     text = (
         f"> {row['quote']}\n\n"
         f"— [[{Path(row['path']).with_suffix('').as_posix()}]]"
@@ -198,22 +198,28 @@ def export_highlight(cfg: Settings, annotation_id: int) -> dict:
     )
     if row["comment"]:
         text += f"\n{row['comment']}\n"
-    return {"text": text, "filename": f"highlight-{annotation_id}.md"}
+    return {"text": text, "filename": f"highlight-{highlight_id}.md"}
 
 
-def add_review(cfg: Settings, annotation_id: int) -> dict:
+def add_review(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        if sqlite.annotation(conn, annotation_id) is None:
-            raise EngramError(f"no highlight {annotation_id}")
+        if sqlite.highlight(conn, highlight_id) is None:
+            raise EngramError(f"no highlight {highlight_id}")
         due = (datetime.now(UTC) + timedelta(days=1)).isoformat(
             timespec="seconds"
         )
-        sqlite.add_review(conn, annotation_id, due, 1, _now())
+        sqlite.add_review(conn, highlight_id, due, 1, _now())
         conn.commit()
     finally:
         conn.close()
-    return {"annotation_id": annotation_id, "due": due, "interval": 1}
+    return {
+        "highlight_id": highlight_id,
+        # Deprecated response alias for clients released against v0.1.1.
+        "annotation_id": highlight_id,
+        "due": due,
+        "interval": 1,
+    }
 
 
 def due_reviews(conn, now: str | None = None, limit: int = 20) -> list[dict]:
@@ -221,7 +227,9 @@ def due_reviews(conn, now: str | None = None, limit: int = 20) -> list[dict]:
     return [
         {
             "id": row["id"],
-            "annotation_id": row["annotation_id"],
+            "highlight_id": row["highlight_id"],
+            # Deprecated response alias for clients released against v0.1.1.
+            "annotation_id": row["highlight_id"],
             "path": row["path"],
             "quote": row["quote"],
             "comment": row["comment"],
@@ -283,7 +291,7 @@ def import_readwise(cfg: Settings, source: Path) -> dict:
     try:
         existing = {
             (row["path"], row["quote"])
-            for row in sqlite.all_annotations(conn)
+            for row in sqlite.all_highlights(conn)
         }
         notes: dict[str, str] = {}
         for row in rows:
@@ -347,7 +355,7 @@ def import_readwise(cfg: Settings, source: Path) -> dict:
                 path.read_text(encoding="utf-8", errors="replace")
             )[1]
             start = body.find(quote)
-            annotation_id = sqlite.add_annotation(
+            highlight_id = sqlite.add_highlight(
                 conn,
                 rel,
                 quote,
@@ -357,7 +365,7 @@ def import_readwise(cfg: Settings, source: Path) -> dict:
                 created,
                 color="amber",
             )
-            _core()._index_annotation(conn, cfg, rel, annotation_id, quote, comment)
+            _core()._index_highlight(conn, cfg, rel, highlight_id, quote, comment)
             existing.add((rel, quote))
             imported += 1
         conn.commit()

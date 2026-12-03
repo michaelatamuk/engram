@@ -83,7 +83,7 @@ class ApiContractTest(unittest.TestCase):
         conn = sqlite.connect(self.cfg.db_path)
         api.ingest(conn, self.cfg)
         conn.close()
-        api.annotate(
+        api.add_highlight(
             self.cfg,
             "reading/slow.md",
             "Do fewer things.",
@@ -156,7 +156,7 @@ class ApiContractTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(payload["items"])
         self.assertLessEqual(
-            required_fields("Annotation"), set(payload["items"][0])
+            required_fields("Highlight"), set(payload["items"][0])
         )
 
     def test_settings_and_health_match_the_client_types(self):

@@ -109,24 +109,32 @@ class NotesTest(unittest.TestCase):
         hits = api.search(self.conn, self.cfg, "zephyr protocol")
         self.assertTrue(any(hit["path"] == "new.md" for hit in hits))
 
-    def test_annotation_survives_a_reindex(self):
-        api.annotate(self.cfg, "a.md", "See target", "the key claim")
+    def test_highlight_survives_a_reindex(self):
+        api.add_highlight(self.cfg, "a.md", "See target", "the key claim")
         api.ingest(self.conn, self.cfg)
 
-        items = api.list_annotations(self.conn, "a.md")
+        items = api.list_highlights(self.conn, "a.md")
         self.assertEqual(items[0]["quote"], "See target")
         self.assertEqual(items[0]["comment"], "the key claim")
 
-    def test_annotation_requires_a_passage_and_a_note(self):
+    def test_highlight_requires_a_passage_and_a_note(self):
         with self.assertRaises(EngramError):
-            api.annotate(self.cfg, "a.md", "   ")
+            api.add_highlight(self.cfg, "a.md", "   ")
         with self.assertRaises(EngramError):
-            api.annotate(self.cfg, "nope.md", "text")
+            api.add_highlight(self.cfg, "nope.md", "text")
 
-    def test_removing_an_annotation(self):
+    def test_removing_a_highlight(self):
+        result = api.add_highlight(self.cfg, "a.md", "See target")
+        api.remove_highlight(self.cfg, result["id"])
+
+        self.assertEqual(api.list_highlights(self.conn, "a.md"), [])
+
+    def test_deprecated_highlight_names_still_work(self):
         result = api.annotate(self.cfg, "a.md", "See target")
+        self.assertEqual(
+            api.list_annotations(self.conn, "a.md")[0]["id"], result["id"]
+        )
         api.remove_annotation(self.cfg, result["id"])
-
         self.assertEqual(api.list_annotations(self.conn, "a.md"), [])
 
     def test_neighbourhood_has_the_link_at_one_hop(self):

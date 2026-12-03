@@ -68,7 +68,7 @@ class WebRoutesTest(unittest.TestCase):
         conn = sqlite.connect(self.cfg.db_path)
         api.ingest(conn, self.cfg)
         conn.close()
-        self.highlight = api.annotate(
+        self.highlight = api.add_highlight(
             self.cfg,
             "reading/slow.md",
             "Do fewer things.",
@@ -203,9 +203,9 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual({item["type"] for item in loaded["properties"]}, {"number", "text"})
 
-    def test_annotations_and_reviews(self):
+    def test_highlights_and_reviews(self):
         status, created = self._post(
-            "/api/annotations",
+            "/api/highlights",
             {
                 "path": "reading/slow.md",
                 "quote": "Do fewer things.",
@@ -216,12 +216,17 @@ class WebRoutesTest(unittest.TestCase):
         )
         self.assertEqual(status, 200, created)
 
-        status, listed = self._get("/api/annotations?path=reading/slow.md")
+        status, listed = self._get("/api/highlights?path=reading/slow.md")
         self.assertEqual(status, 200)
         self.assertEqual(len(listed["items"]), 2)
 
-        status, review = self._post("/api/reviews", {"annotation_id": created["id"]})
+        status, all_highlights = self._get("/api/highlights")
         self.assertEqual(status, 200)
+        self.assertEqual(len(all_highlights["items"]), 2)
+
+        status, review = self._post("/api/reviews", {"highlight_id": created["id"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(review["highlight_id"], created["id"])
         self.assertEqual(review["annotation_id"], created["id"])
 
         conn = sqlite.connect(self.cfg.db_path)
@@ -236,6 +241,8 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(due["items"])
         card = due["items"][0]
+        self.assertEqual(card["highlight_id"], created["id"])
+        self.assertEqual(card["annotation_id"], created["id"])
 
         status, answered = self._post(
             "/api/reviews/answer", {"id": card["id"], "result": "remembered"}
@@ -250,6 +257,40 @@ class WebRoutesTest(unittest.TestCase):
         status, note = self._post("/api/highlights/note", {"id": created["id"]})
         self.assertEqual(status, 200)
         self.assertTrue(note["path"])
+
+        status, removed = self._post("/api/highlights/delete", {"id": created["id"]})
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(removed["deleted"], 1)
+
+    def test_deprecated_annotation_aliases_behave_identically(self):
+        status, created = self._post(
+            "/api/annotations",
+            {
+                "path": "reading/slow.md",
+                "quote": "Do fewer things.",
+                "comment": "legacy client",
+                "start": 0,
+                "end": 16,
+            },
+        )
+        self.assertEqual(status, 200, created)
+
+        status, listed = self._get("/api/annotations?path=reading/slow.md")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(listed["items"]), 2)
+        self.assertEqual(
+            {item["id"] for item in listed["items"]},
+            {self.highlight["id"], created["id"]},
+        )
+
+        status, global_list = self._get("/api/annotations")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(global_list["items"]), 2)
+
+        status, review = self._post("/api/reviews", {"annotation_id": created["id"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(review["highlight_id"], created["id"])
+        self.assertEqual(review["annotation_id"], created["id"])
 
         status, removed = self._post("/api/annotations/delete", {"id": created["id"]})
         self.assertEqual(status, 200)

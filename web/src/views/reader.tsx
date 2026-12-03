@@ -2,13 +2,13 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
-import type { Annotation, NoteResponse, PdfPage } from "../api/types";
+import type { Highlight, NoteResponse, PdfPage } from "../api/types";
 import { PdfReader, type PdfSelection } from "../components/pdf-reader";
 import { navigate, pushToast } from "../store";
 
 function highlighted(
   text: string,
-  highlights: Annotation[],
+  highlights: Highlight[],
   page?: number,
 ) {
   const ranges = highlights
@@ -49,7 +49,7 @@ function highlighted(
 
 export function ReaderView({ path }: { path: string }) {
   const note = useSignal<NoteResponse | null>(null);
-  const highlights = useSignal<Annotation[]>([]);
+  const highlights = useSignal<Highlight[]>([]);
   const pages = useSignal<PdfPage[]>([]);
   const error = useSignal("");
   const picked = useSignal("");
@@ -88,7 +88,7 @@ export function ReaderView({ path }: { path: string }) {
     }
 
     api
-      .annotations(path)
+      .noteHighlights(path)
       .then((data) => {
         if (!cancelled) highlights.value = data.items;
       })
@@ -182,7 +182,7 @@ export function ReaderView({ path }: { path: string }) {
   function saveHighlight() {
     if (!picked.value) return;
     api
-      .annotateWithMeta(
+      .addHighlightWithMeta(
         path,
         picked.value,
         comment.value,
@@ -191,7 +191,7 @@ export function ReaderView({ path }: { path: string }) {
         pickedPage.value,
         pickedRects.value,
       )
-      .then(() => api.annotations(path))
+      .then(() => api.noteHighlights(path))
       .then((data) => {
         highlights.value = data.items;
         picked.value = "";
@@ -210,13 +210,13 @@ export function ReaderView({ path }: { path: string }) {
     pushToast(`Marked ${status}`);
   }
 
-  async function makeNote(item: Annotation) {
+  async function makeNote(item: Highlight) {
     const result = await api.highlightToNote(item.id);
     pushToast("Highlight note created");
     navigate({ name: "note", path: result.path });
   }
 
-  async function schedule(item: Annotation) {
+  async function schedule(item: Highlight) {
     await api.addReview(item.id);
     pushToast("Added to reviews");
   }

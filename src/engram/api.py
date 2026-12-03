@@ -198,7 +198,7 @@ def _index_path(
     file_id, created = sqlite.save_file(conn, rel, mtime, sha, document.created)
     sqlite.replace_tags(conn, file_id, document.tags)
     sqlite.replace_properties(conn, rel, _property_rows(document.meta))
-    reanchor_annotations(conn, rel, document.text)
+    reanchor_highlights(conn, rel, document.text)
     _record_entities(conn, cfg, rel, document)
     _record_event(conn, "note.added" if created else "note.updated", rel)
 
@@ -255,14 +255,14 @@ def _index_path(
         sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
         counters["chunks"] += 1
 
-    for annotation_row in sqlite.annotations_for(conn, rel):
-        _index_annotation(
+    for highlight_row in sqlite.highlights_for(conn, rel):
+        _index_highlight(
             conn,
             cfg,
             rel,
-            int(annotation_row["id"]),
-            annotation_row["quote"],
-            annotation_row["comment"],
+            int(highlight_row["id"]),
+            highlight_row["quote"],
+            highlight_row["comment"],
         )
     return rel
 
@@ -303,7 +303,7 @@ def _ingest(
             if row["path"] in seen:
                 continue
             sqlite.delete_file(conn, int(row["id"]))
-            sqlite.orphan_annotations(conn, row["path"])
+            sqlite.orphan_highlights(conn, row["path"])
             sqlite.replace_mentions(conn, row["path"], [])
             _record_event(conn, "note.removed", row["path"])
             # Same bytes under a new name is a rename, not a deletion.
@@ -1901,10 +1901,10 @@ def graph(conn, cfg: Settings, limit: int = 1500) -> dict:
     return {"disabled": False, "nodes": nodes, "edges": edges[:4000]}
 
 
-# ---------------------------------------------------------- annotations
-def reanchor_annotations(conn, rel: str, body: str) -> None:
+# ------------------------------------------------------------ highlights
+def reanchor_highlights(conn, rel: str, body: str) -> None:
     """Move highlight offsets after an edit; never delete an orphan."""
-    for row in sqlite.annotations_for(conn, rel):
+    for row in sqlite.highlights_for(conn, rel):
         quote = row["quote"]
         old = row["start_off"]
         positions: list[int] = []
@@ -1927,18 +1927,18 @@ def reanchor_annotations(conn, rel: str, body: str) -> None:
                 chosen = near[0]
 
         if chosen is None:
-            sqlite.update_annotation_anchor(conn, int(row["id"]), None, None, True)
+            sqlite.update_highlight_anchor(conn, int(row["id"]), None, None, True)
         else:
-            sqlite.update_annotation_anchor(
+            sqlite.update_highlight_anchor(
                 conn, int(row["id"]), chosen, chosen + len(quote), False
             )
 
 
-def _index_annotation(
+def _index_highlight(
     conn,
     cfg: Settings,
     rel: str,
-    annotation_id: int,
+    highlight_id: int,
     quote: str,
     comment: str = "",
 ) -> None:
@@ -1946,7 +1946,7 @@ def _index_annotation(
     row = sqlite.find_file(conn, rel)
     if row is None:
         return
-    existing = sqlite.chunk_for_annotation(conn, annotation_id)
+    existing = sqlite.chunk_for_highlight(conn, highlight_id)
     if existing is not None:
         sqlite.delete_chunk(conn, int(existing["id"]))
     text = f"Highlight from {rel}: {quote.strip()}"
@@ -1956,18 +1956,18 @@ def _index_annotation(
     chunk_id = sqlite.add_chunk(
         conn,
         int(row["id"]),
-        100_000 + annotation_id,
+        100_000 + highlight_id,
         "Highlight",
         text,
         core_simhash.to_signed(core_simhash.simhash(text)),
         None,
         None,
-        annotation_id=annotation_id,
+        highlight_id=highlight_id,
     )
     sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
 
 
-def annotate(
+def add_highlight(
     cfg: Settings,
     rel: str,
     quote: str,
@@ -1989,7 +1989,7 @@ def annotate(
 
     conn = sqlite.connect(cfg.db_path)
     try:
-        annotation_id = sqlite.add_annotation(
+        highlight_id = sqlite.add_highlight(
             conn,
             rel,
             text[:2000],
@@ -2001,14 +2001,14 @@ def annotate(
             page=page,
             rects=json.dumps(rects) if rects else None,
         )
-        _index_annotation(conn, cfg, rel, annotation_id, text, comment)
+        _index_highlight(conn, cfg, rel, highlight_id, text, comment)
         conn.commit()
     finally:
         conn.close()
-    return {"id": annotation_id, "path": rel}
+    return {"id": highlight_id, "path": rel}
 
 
-def list_annotations(conn, rel: str) -> list[dict]:
+def list_highlights(conn, rel: str) -> list[dict]:
     return [
         {
             "id": row["id"],
@@ -2023,23 +2023,23 @@ def list_annotations(conn, rel: str) -> list[dict]:
             "page": row["page"],
             "rects": json.loads(row["rects"]) if row["rects"] else [],
         }
-        for row in sqlite.annotations_for(conn, rel)
+        for row in sqlite.highlights_for(conn, rel)
     ]
 
 
-def remove_annotation(cfg: Settings, annotation_id: int) -> dict:
+def remove_highlight(cfg: Settings, highlight_id: int) -> dict:
     conn = sqlite.connect(cfg.db_path)
     try:
-        chunk = sqlite.chunk_for_annotation(conn, annotation_id)
+        chunk = sqlite.chunk_for_highlight(conn, highlight_id)
         if chunk is not None:
             sqlite.delete_chunk(conn, int(chunk["id"]))
-        removed = sqlite.delete_annotation(conn, annotation_id)
+        removed = sqlite.delete_highlight(conn, highlight_id)
         conn.commit()
     finally:
         conn.close()
     if not removed:
-        raise EngramError(f"no annotation {annotation_id}")
-    return {"deleted": annotation_id}
+        raise EngramError(f"no highlight {highlight_id}")
+    return {"deleted": highlight_id}
 
 
 # ------------------------------------------------------- link explorer
@@ -2653,6 +2653,13 @@ def readyz(conn, cfg: Settings) -> dict:
 
 
 # ------------------------------------------------------------- highlights
+
+# Deprecated Python names. The HTTP aliases live in the routers and point at
+# the same handlers; these keep older imports working.
+annotate = add_highlight
+list_annotations = list_highlights
+remove_annotation = remove_highlight
+reanchor_annotations = reanchor_highlights
 
 
 # -------------------------------------------------------- readwise import

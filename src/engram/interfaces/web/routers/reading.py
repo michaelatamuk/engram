@@ -7,6 +7,8 @@ from fastapi import APIRouter, Query, Request
 from .... import api
 from ..deps import connection
 from ..requests import (
+    HighlightCreateRequest,
+    HighlightDeleteRequest,
     HighlightNoteRequest,
     ReadingSaveRequest,
     ReadingStatusRequest,
@@ -15,6 +17,8 @@ from ..requests import (
 )
 from ..schemas import (
     ExportHighlightResponse,
+    HighlightCreateResponse,
+    HighlightDeleteResponse,
     HighlightNoteResponse,
     HighlightsResponse,
     PdfResponse,
@@ -79,15 +83,123 @@ async def reading_status(
         fail(409, str(exc))
 
 
-@router.get("/api/highlights", response_model=HighlightsResponse)
+@router.get(
+    "/api/highlights",
+    response_model=HighlightsResponse,
+    openapi_extra={
+        "summary": "List highlights",
+        "description": (
+            "With no path, returns every highlight (optionally filtered by q). "
+            "With ?path=, returns the highlights anchored in that note."
+        ),
+    },
+)
 async def highlights_get(
-    request: Request, q: str = Query(default="")
+    request: Request,
+    path: str = Query(default=""),
+    q: str = Query(default=""),
 ) -> HighlightsResponse:
     cfg = cfg_of(request)
+    rel = path.strip()
     with connection(cfg) as conn:
-        return HighlightsResponse.model_validate(
-            {"items": api.highlight_all(conn, q)}
+        items = (
+            api.list_highlights(conn, rel)
+            if rel
+            else api.highlight_all(conn, q)
         )
+    return HighlightsResponse.model_validate({"items": items})
+
+
+@router.post(
+    "/api/highlights",
+    response_model=HighlightCreateResponse,
+    openapi_extra={"summary": "Add a highlight"},
+)
+async def highlights_create(
+    request: Request, payload: HighlightCreateRequest | None = None
+) -> HighlightCreateResponse:
+    body = payload or HighlightCreateRequest()
+    target = body.path.strip()
+    quote = body.quote.strip()
+    if not target or not quote:
+        fail(400, "path and quote are required")
+    cfg = cfg_of(request)
+    try:
+        return HighlightCreateResponse.model_validate(
+            api.add_highlight(
+                cfg,
+                target,
+                quote,
+                body.comment,
+                body.start,
+                body.end,
+                color=body.color or "amber",
+                page=body.page,
+                rects=body.rects,
+            )
+        )
+    except RuntimeError as exc:
+        fail(409, str(exc))
+
+
+@router.post(
+    "/api/highlights/delete",
+    response_model=HighlightDeleteResponse,
+    openapi_extra={"summary": "Remove a highlight"},
+)
+async def highlights_delete(
+    request: Request, payload: HighlightDeleteRequest | None = None
+) -> HighlightDeleteResponse:
+    body = payload or HighlightDeleteRequest()
+    cfg = cfg_of(request)
+    try:
+        return HighlightDeleteResponse.model_validate(
+            api.remove_highlight(cfg, int(body.id or 0))
+        )
+    except (RuntimeError, TypeError, ValueError) as exc:
+        fail(404, str(exc))
+
+
+# Deprecated HTTP aliases. The released v0.1.1 UI calls these paths; they must
+# behave exactly like the canonical /api/highlights routes.
+@router.get(
+    "/api/annotations",
+    response_model=HighlightsResponse,
+    deprecated=True,
+    openapi_extra={"summary": "List highlights (deprecated /api/annotations alias)"},
+)
+async def annotations_get(
+    request: Request,
+    path: str = Query(default=""),
+    q: str = Query(default=""),
+) -> HighlightsResponse:
+    return await highlights_get(request, path=path, q=q)
+
+
+@router.post(
+    "/api/annotations",
+    response_model=HighlightCreateResponse,
+    deprecated=True,
+    openapi_extra={"summary": "Add a highlight (deprecated /api/annotations alias)"},
+)
+async def annotations_create(
+    request: Request, payload: HighlightCreateRequest | None = None
+) -> HighlightCreateResponse:
+    return await highlights_create(request, payload=payload)
+
+
+@router.post(
+    "/api/annotations/delete",
+    response_model=HighlightDeleteResponse,
+    deprecated=True,
+    openapi_extra={
+        "summary": "Remove a highlight (deprecated /api/annotations/delete alias)"
+    },
+)
+async def annotations_delete(
+    request: Request, payload: HighlightDeleteRequest | None = None
+) -> HighlightDeleteResponse:
+    return await highlights_delete(request, payload=payload)
 
 
 @router.get(
@@ -159,7 +271,10 @@ async def reviews_add(
     cfg = cfg_of(request)
     try:
         return ReviewAddResponse.model_validate(
-            api.add_review(cfg, int(body.annotation_id or 0))
+            api.add_review(
+                cfg,
+                int(body.highlight_id or body.annotation_id or 0),
+            )
         )
     except (RuntimeError, ValueError) as exc:
         fail(409, str(exc))

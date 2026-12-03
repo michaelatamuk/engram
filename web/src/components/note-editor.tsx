@@ -33,7 +33,7 @@ export function NoteEditor({
     remove,
     download,
     rename,
-    addAnnotation,
+    addHighlight,
   } = controller;
 
   return (
@@ -248,13 +248,13 @@ export function NoteEditor({
                 <input
                   value={comment.value}
                   placeholder="Why does this matter? (optional)"
-                  aria-label="Annotation comment"
+                  aria-label="Highlight comment"
                   onInput={(event) => {
                     comment.value = (event.currentTarget as HTMLInputElement).value;
                   }}
                 />
-                <button class="button" type="button" onClick={addAnnotation}>
-                  Save annotation
+                <button class="button" type="button" onClick={addHighlight}>
+                  Save highlight
                 </button>
                 <button
                   class="button ghost"

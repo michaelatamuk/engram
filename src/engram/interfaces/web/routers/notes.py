@@ -1,4 +1,4 @@
-"""Notes, annotations, links and typed properties."""
+"""Notes, links and typed properties."""
 
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ from .... import api
 from ....parse import frontmatter
 from ..deps import connection
 from ..requests import (
-    AnnotationCreateRequest,
-    AnnotationDeleteRequest,
     CaptureUrlRequest,
     NoteBulkRequest,
     NoteDeleteRequest,
@@ -24,9 +22,6 @@ from ..requests import (
     SchemaSaveRequest,
 )
 from ..schemas import (
-    AnnotationCreateResponse,
-    AnnotationDeleteResponse,
-    AnnotationsResponse,
     BulkResponse,
     CaptureUrlResponse,
     DeleteResponse,
@@ -158,74 +153,6 @@ async def schema_post(
         return SchemaSaveResponse.model_validate(api.save_property_schema(cfg, items))
     except RuntimeError as exc:
         fail(409, str(exc))
-
-
-@router.get(
-    "/api/annotations",
-    response_model=AnnotationsResponse,
-    openapi_extra={"summary": "Annotations"},
-)
-async def annotations_get(
-    request: Request, path: str = Query(default="")
-) -> AnnotationsResponse:
-    rel = path.strip()
-    if not rel:
-        fail(400, "missing path")
-    cfg = cfg_of(request)
-    with connection(cfg) as conn:
-        return AnnotationsResponse.model_validate(
-            {"items": api.list_annotations(conn, rel)}
-        )
-
-
-@router.post(
-    "/api/annotations",
-    response_model=AnnotationCreateResponse,
-    openapi_extra={"summary": "Add an annotation"},
-)
-async def annotations_create(
-    request: Request, payload: AnnotationCreateRequest | None = None
-) -> AnnotationCreateResponse:
-    body = payload or AnnotationCreateRequest()
-    target = body.path.strip()
-    quote = body.quote.strip()
-    if not target or not quote:
-        fail(400, "path and quote are required")
-    cfg = cfg_of(request)
-    try:
-        return AnnotationCreateResponse.model_validate(
-            api.annotate(
-                cfg,
-                target,
-                quote,
-                body.comment,
-                body.start,
-                body.end,
-                color=body.color or "amber",
-                page=body.page,
-                rects=body.rects,
-            )
-        )
-    except RuntimeError as exc:
-        fail(409, str(exc))
-
-
-@router.post(
-    "/api/annotations/delete",
-    response_model=AnnotationDeleteResponse,
-    openapi_extra={"summary": "Remove an annotation"},
-)
-async def annotations_delete(
-    request: Request, payload: AnnotationDeleteRequest | None = None
-) -> AnnotationDeleteResponse:
-    body = payload or AnnotationDeleteRequest()
-    cfg = cfg_of(request)
-    try:
-        return AnnotationDeleteResponse.model_validate(
-            api.remove_annotation(cfg, int(body.id or 0))
-        )
-    except (RuntimeError, TypeError, ValueError) as exc:
-        fail(404, str(exc))
 
 
 @router.post(

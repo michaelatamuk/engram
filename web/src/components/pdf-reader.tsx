@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 
-import type { Annotation } from "../api/types";
+import type { Highlight } from "../api/types";
 
 export type PdfRect = {
   x: number;
@@ -85,7 +85,7 @@ interface PdfPageProps {
   pdfjs: PdfModule;
   pageNumber: number;
   eager: boolean;
-  highlights: Annotation[];
+  highlights: Highlight[];
   onSelect: (selection: PdfSelection) => void;
   onFailure: (message: string, pageNumber: number) => void;
 }
@@ -322,7 +322,7 @@ function PdfPage({
 
 interface PdfReaderProps {
   path: string;
-  highlights: Annotation[];
+  highlights: Highlight[];
   onSelect: (selection: PdfSelection) => void;
   onFallback: (message: string) => void;
 }

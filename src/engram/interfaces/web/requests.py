@@ -60,7 +60,7 @@ class NotePropertyRequest(Body):
     value: Any = None
 
 
-class AnnotationCreateRequest(Body):
+class HighlightCreateRequest(Body):
     path: str = ""
     quote: str = ""
     comment: str = ""
@@ -71,7 +71,7 @@ class AnnotationCreateRequest(Body):
     rects: list[dict[str, Any]] | None = None
 
 
-class AnnotationDeleteRequest(Body):
+class HighlightDeleteRequest(Body):
     id: int = 0
 
 
@@ -136,6 +136,8 @@ class HighlightNoteRequest(Body):
 
 
 class ReviewAddRequest(Body):
+    highlight_id: int = 0
+    # Deprecated request field kept for clients released against v0.1.1.
     annotation_id: int = 0
 
 
@@ -148,6 +150,10 @@ class ReindexRequest(Body):
     pass
 
 
+# Deprecated import names; the routers use the Highlight spellings.
+AnnotationCreateRequest = HighlightCreateRequest
+AnnotationDeleteRequest = HighlightDeleteRequest
+
 __all__ = [
     "AnnotationCreateRequest",
     "AnnotationDeleteRequest",
@@ -155,6 +161,8 @@ __all__ = [
     "CaptureUrlRequest",
     "ExtractRequest",
     "FeedbackRequest",
+    "HighlightCreateRequest",
+    "HighlightDeleteRequest",
     "HighlightNoteRequest",
     "NoteBulkRequest",
     "NoteDeleteRequest",

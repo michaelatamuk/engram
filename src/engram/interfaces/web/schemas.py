@@ -153,6 +153,8 @@ class DigestSaved(Model):
 
 class ReviewCard(Model):
     id: int
+    highlight_id: int
+    # Deprecated alias kept for clients released against v0.1.1.
     annotation_id: int
     path: str
     quote: str
@@ -465,12 +467,12 @@ class PropertySetResponse(Model):
     value: TypedPropertyValue = None
 
 
-class AnnotationCreateResponse(Model):
+class HighlightCreateResponse(Model):
     id: int
     path: str
 
 
-class AnnotationDeleteResponse(Model):
+class HighlightDeleteResponse(Model):
     deleted: int
 
 
@@ -519,6 +521,8 @@ class HighlightNoteResponse(Model):
 
 
 class ReviewAddResponse(Model):
+    highlight_id: int
+    # Deprecated alias kept for clients released against v0.1.1.
     annotation_id: int
     due: str
     interval: int
@@ -578,8 +582,10 @@ class ReviewsResponse(Model):
     items: list[ReviewCard]
 
 
-class AnnotationsResponse(Model):
-    items: list[Highlight]
+# Deprecated import names; both routes return the same high-level shape.
+AnnotationCreateResponse = HighlightCreateResponse
+AnnotationDeleteResponse = HighlightDeleteResponse
+AnnotationsResponse = HighlightsResponse
 
 
 class UsageItem(Model):

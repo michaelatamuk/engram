@@ -2,11 +2,11 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
-import type { Annotation } from "../api/types";
+import type { Highlight } from "../api/types";
 import { navigate } from "../store";
 
 export function HighlightsView() {
-  const items = useSignal<Annotation[]>([]);
+  const items = useSignal<Highlight[]>([]);
   const query = useSignal("");
   const error = useSignal("");
   const group = useSignal<"source" | "date" | "tag">("source");
@@ -28,7 +28,7 @@ export function HighlightsView() {
     };
   }, [query.value]);
 
-  const groups = new Map<string, Annotation[]>();
+  const groups = new Map<string, Highlight[]>();
   for (const item of items.value) {
     const key =
       group.value === "source"

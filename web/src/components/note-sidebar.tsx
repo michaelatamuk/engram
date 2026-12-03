@@ -18,12 +18,12 @@ export function NoteSidebar({
     related,
     draft,
     tagInput,
-    annotations,
+    highlights,
     props,
     propDrafts,
     propChecked,
     saveProperty,
-    dropAnnotation,
+    dropHighlight,
   } = controller;
 
   return (
@@ -174,20 +174,20 @@ export function NoteSidebar({
       ) : null}
 
       <div class="panel" style="margin-top:16px">
-        <h2>Annotations</h2>
-        {annotations.value.length === 0 ? (
+        <h2>Highlights</h2>
+        {highlights.value.length === 0 ? (
           <p class="muted">Select a passage to highlight it.</p>
         ) : (
           <ul class="annotations">
-            {annotations.value.map((item) => (
+            {highlights.value.map((item) => (
               <li key={item.id}>
                 <blockquote>“{item.quote}”</blockquote>
                 {item.comment ? <p>{item.comment}</p> : null}
                 <button
                   class="chip"
                   type="button"
-                  title="Delete this annotation"
-                  onClick={() => dropAnnotation(item.id)}
+                  title="Delete this highlight"
+                  onClick={() => dropHighlight(item.id)}
                 >
                   remove
                 </button>

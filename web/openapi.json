@@ -730,134 +730,6 @@
         }
       }
     },
-    "/api/annotations": {
-      "get": {
-        "summary": "Annotations",
-        "operationId": "annotations_get_api_annotations_get",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnnotationsResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "summary": "Add an annotation",
-        "operationId": "annotations_create_api_annotations_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/AnnotationCreateRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnnotationCreateResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/annotations/delete": {
-      "post": {
-        "summary": "Remove an annotation",
-        "operationId": "annotations_delete_api_annotations_delete_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/AnnotationDeleteRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnnotationDeleteResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/notes": {
       "post": {
         "summary": "Create or edit a note",
@@ -1625,9 +1497,159 @@
     },
     "/api/highlights": {
       "get": {
-        "summary": "Highlights Get",
+        "summary": "List highlights",
         "operationId": "highlights_get_api_highlights_get",
         "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "description": "With no path, returns every highlight (optionally filtered by q). With ?path=, returns the highlights anchored in that note."
+      },
+      "post": {
+        "summary": "Add a highlight",
+        "operationId": "highlights_create_api_highlights_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HighlightCreateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/highlights/delete": {
+      "post": {
+        "summary": "Remove a highlight",
+        "operationId": "highlights_delete_api_highlights_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HighlightDeleteRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightDeleteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/annotations": {
+      "get": {
+        "summary": "List highlights (deprecated /api/annotations alias)",
+        "operationId": "annotations_get_api_annotations_get",
+        "deprecated": true,
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          },
           {
             "name": "q",
             "in": "query",
@@ -1661,6 +1683,96 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Add a highlight (deprecated /api/annotations alias)",
+        "operationId": "annotations_create_api_annotations_post",
+        "deprecated": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HighlightCreateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/annotations/delete": {
+      "post": {
+        "summary": "Remove a highlight (deprecated /api/annotations/delete alias)",
+        "operationId": "annotations_delete_api_annotations_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HighlightDeleteRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightDeleteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true
       }
     },
     "/api/highlights/export": {
@@ -2300,143 +2412,6 @@
   },
   "components": {
     "schemas": {
-      "AnnotationCreateRequest": {
-        "properties": {
-          "path": {
-            "type": "string",
-            "title": "Path",
-            "default": ""
-          },
-          "quote": {
-            "type": "string",
-            "title": "Quote",
-            "default": ""
-          },
-          "comment": {
-            "type": "string",
-            "title": "Comment",
-            "default": ""
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "color": {
-            "type": "string",
-            "title": "Color",
-            "default": "amber"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page"
-          },
-          "rects": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rects"
-          }
-        },
-        "additionalProperties": true,
-        "type": "object",
-        "title": "AnnotationCreateRequest"
-      },
-      "AnnotationCreateResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "path": {
-            "type": "string",
-            "title": "Path"
-          }
-        },
-        "additionalProperties": true,
-        "type": "object",
-        "required": [
-          "id",
-          "path"
-        ],
-        "title": "AnnotationCreateResponse"
-      },
-      "AnnotationDeleteRequest": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id",
-            "default": 0
-          }
-        },
-        "additionalProperties": true,
-        "type": "object",
-        "title": "AnnotationDeleteRequest"
-      },
-      "AnnotationDeleteResponse": {
-        "properties": {
-          "deleted": {
-            "type": "integer",
-            "title": "Deleted"
-          }
-        },
-        "additionalProperties": true,
-        "type": "object",
-        "required": [
-          "deleted"
-        ],
-        "title": "AnnotationDeleteResponse"
-      },
-      "AnnotationsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Highlight"
-            },
-            "type": "array",
-            "title": "Items"
-          }
-        },
-        "additionalProperties": true,
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "AnnotationsResponse"
-      },
       "AskRequest": {
         "properties": {
           "q": {
@@ -3238,6 +3213,126 @@
           "rects"
         ],
         "title": "Highlight"
+      },
+      "HighlightCreateRequest": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "default": ""
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment",
+            "default": ""
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "default": "amber"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "rects": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rects"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "HighlightCreateRequest"
+      },
+      "HighlightCreateResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "path"
+        ],
+        "title": "HighlightCreateResponse"
+      },
+      "HighlightDeleteRequest": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "default": 0
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "HighlightDeleteRequest"
+      },
+      "HighlightDeleteResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "HighlightDeleteResponse"
       },
       "HighlightNoteRequest": {
         "properties": {
@@ -4464,6 +4559,11 @@
       },
       "ReviewAddRequest": {
         "properties": {
+          "highlight_id": {
+            "type": "integer",
+            "title": "Highlight Id",
+            "default": 0
+          },
           "annotation_id": {
             "type": "integer",
             "title": "Annotation Id",
@@ -4476,6 +4576,10 @@
       },
       "ReviewAddResponse": {
         "properties": {
+          "highlight_id": {
+            "type": "integer",
+            "title": "Highlight Id"
+          },
           "annotation_id": {
             "type": "integer",
             "title": "Annotation Id"
@@ -4492,6 +4596,7 @@
         "additionalProperties": true,
         "type": "object",
         "required": [
+          "highlight_id",
           "annotation_id",
           "due",
           "interval"
@@ -4550,6 +4655,10 @@
             "type": "integer",
             "title": "Id"
           },
+          "highlight_id": {
+            "type": "integer",
+            "title": "Highlight Id"
+          },
           "annotation_id": {
             "type": "integer",
             "title": "Annotation Id"
@@ -4587,6 +4696,7 @@
         "type": "object",
         "required": [
           "id",
+          "highlight_id",
           "annotation_id",
           "path",
           "quote",

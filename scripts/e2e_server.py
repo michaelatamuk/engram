@@ -108,7 +108,7 @@ api.ingest(conn, cfg)
 body = (vault / "reading" / "slow.md").read_text(encoding="utf-8").split("---\n", 2)[2]
 quote = "Do fewer things. Work at a natural pace. Obsess over quality."
 start = body.find(quote)
-highlight = api.annotate(
+highlight = api.add_highlight(
     cfg, "reading/slow.md", quote, "One line.", start, start + len(quote)
 )
 api.add_review(cfg, highlight["id"])

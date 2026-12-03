@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- One vocabulary for saved passages: migration `0018` renames the
+  `annotations` table to `highlights`, and `reviews`/`chunks` use
+  `highlight_id`. Canonical HTTP is `GET/POST /api/highlights` and
+  `POST /api/highlights/delete`; `GET/POST /api/annotations` and
+  `/api/annotations/delete` remain deprecated aliases for the released UI.
+  Reviews prefer `highlight_id` and keep `annotation_id` as a response alias.
+
 ## 0.1.1 - 2026-12-03
 
 - Web transport moved from the stdlib handler to FastAPI + Uvicorn. `asgi.py`

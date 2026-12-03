@@ -47,7 +47,7 @@ existing library.
 ## Edit and organise
 
 The note view renders markdown, offers a table of contents, backlinks, tags,
-typed properties, annotations, revisions, rename, delete-to-trash and "Open in
+typed properties, highlights, revisions, rename, delete-to-trash and "Open in
 Obsidian" when the vault is an Obsidian vault. The editor saves with a version
 check: if the file changed underneath you, engram shows **Keep mine** /
 **Keep theirs** rather than overwriting.

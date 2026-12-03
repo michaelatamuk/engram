@@ -544,11 +544,11 @@ def add_chunk(
     fingerprint: int = 0,
     start_off: int | None = None,
     end_off: int | None = None,
-    annotation_id: int | None = None,
+    highlight_id: int | None = None,
 ) -> int:
     cursor = conn.execute(
         "INSERT INTO chunks(file_id, ord, heading, text, simhash, start_off, "
-        "end_off, annotation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "end_off, highlight_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (
             file_id,
             order,
@@ -557,7 +557,7 @@ def add_chunk(
             fingerprint,
             start_off,
             end_off,
-            annotation_id,
+            highlight_id,
         ),
     )
     if cursor.lastrowid is None:
@@ -1020,8 +1020,8 @@ def useful_questions(conn: sqlite3.Connection, limit: int = 200) -> list[sqlite3
     ).fetchall()
 
 
-# ------------------------------------------------------------ annotations
-def add_annotation(
+# ------------------------------------------------------------- highlights
+def add_highlight(
     conn: sqlite3.Connection,
     path: str,
     quote: str,
@@ -1034,60 +1034,60 @@ def add_annotation(
     rects: str | None = None,
 ) -> int:
     cursor = conn.execute(
-        "INSERT INTO annotations(path, quote, start_off, end_off, comment, "
+        "INSERT INTO highlights(path, quote, start_off, end_off, comment, "
         "created, color, page, rects) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (path, quote, start_off, end_off, comment, created, color, page, rects),
     )
     return int(cursor.lastrowid or 0)
 
 
-def annotations_for(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
+def highlights_for(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT id, path, quote, start_off, end_off, comment, created, "
         "color, orphaned, page, rects "
-        "FROM annotations WHERE path = ? ORDER BY id DESC",
+        "FROM highlights WHERE path = ? ORDER BY id DESC",
         (path,),
     ).fetchall()
 
 
-def annotation(conn: sqlite3.Connection, annotation_id: int) -> sqlite3.Row | None:
+def highlight(conn: sqlite3.Connection, highlight_id: int) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT id, path, quote, start_off, end_off, comment, created, "
-        "color, orphaned, page, rects FROM annotations WHERE id = ?",
-        (annotation_id,),
+        "color, orphaned, page, rects FROM highlights WHERE id = ?",
+        (highlight_id,),
     ).fetchone()
 
 
-def all_annotations(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+def all_highlights(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT id, path, quote, start_off, end_off, comment, created, "
-        "color, orphaned, page, rects FROM annotations ORDER BY id DESC"
+        "color, orphaned, page, rects FROM highlights ORDER BY id DESC"
     ).fetchall()
 
 
-def update_annotation_anchor(
+def update_highlight_anchor(
     conn: sqlite3.Connection,
-    annotation_id: int,
+    highlight_id: int,
     start_off: int | None,
     end_off: int | None,
     orphaned: bool,
 ) -> None:
     conn.execute(
-        "UPDATE annotations SET start_off = ?, end_off = ?, orphaned = ? "
+        "UPDATE highlights SET start_off = ?, end_off = ?, orphaned = ? "
         "WHERE id = ?",
-        (start_off, end_off, 1 if orphaned else 0, annotation_id),
+        (start_off, end_off, 1 if orphaned else 0, highlight_id),
     )
 
 
-def delete_annotation(conn: sqlite3.Connection, annotation_id: int) -> int:
+def delete_highlight(conn: sqlite3.Connection, highlight_id: int) -> int:
     return conn.execute(
-        "DELETE FROM annotations WHERE id = ?", (annotation_id,)
+        "DELETE FROM highlights WHERE id = ?", (highlight_id,)
     ).rowcount
 
 
-def annotation_count(conn: sqlite3.Connection, path: str) -> int:
+def highlight_count(conn: sqlite3.Connection, path: str) -> int:
     row = conn.execute(
-        "SELECT COUNT(*) AS total FROM annotations WHERE path = ?", (path,)
+        "SELECT COUNT(*) AS total FROM highlights WHERE path = ?", (path,)
     ).fetchone()
     return int(row["total"] if row else 0)
 
@@ -1207,27 +1207,27 @@ def usage_by_day(conn: sqlite3.Connection, days: int = 30) -> list[sqlite3.Row]:
 # ------------------------------------------------------------- reviews
 def add_review(
     conn: sqlite3.Connection,
-    annotation_id: int,
+    highlight_id: int,
     due: str,
     interval: int,
     created: str,
 ) -> int:
     cursor = conn.execute(
-        "INSERT INTO reviews(annotation_id, due, interval, created) "
+        "INSERT INTO reviews(highlight_id, due, interval, created) "
         "VALUES (?, ?, ?, ?) "
-        "ON CONFLICT(annotation_id) DO UPDATE SET due = excluded.due, "
+        "ON CONFLICT(highlight_id) DO UPDATE SET due = excluded.due, "
         "interval = excluded.interval",
-        (annotation_id, due, interval, created),
+        (highlight_id, due, interval, created),
     )
     return int(cursor.lastrowid or 0)
 
 
-def review_for(conn: sqlite3.Connection, annotation_id: int) -> sqlite3.Row | None:
+def review_for(conn: sqlite3.Connection, highlight_id: int) -> sqlite3.Row | None:
     return conn.execute(
-        "SELECT r.*, a.path, a.quote, a.comment, a.orphaned "
-        "FROM reviews r JOIN annotations a ON a.id = r.annotation_id "
-        "WHERE r.annotation_id = ?",
-        (annotation_id,),
+        "SELECT r.*, h.path, h.quote, h.comment, h.orphaned "
+        "FROM reviews r JOIN highlights h ON h.id = r.highlight_id "
+        "WHERE r.highlight_id = ?",
+        (highlight_id,),
     ).fetchone()
 
 
@@ -1235,9 +1235,9 @@ def due_reviews(
     conn: sqlite3.Connection, now: str, limit: int = 20
 ) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT r.id, r.annotation_id, r.due, r.interval, r.streak, "
-        "a.path, a.quote, a.comment, a.orphaned "
-        "FROM reviews r JOIN annotations a ON a.id = r.annotation_id "
+        "SELECT r.id, r.highlight_id, r.due, r.interval, r.streak, "
+        "h.path, h.quote, h.comment, h.orphaned "
+        "FROM reviews r JOIN highlights h ON h.id = r.highlight_id "
         "WHERE r.due <= ? ORDER BY r.due ASC LIMIT ?",
         (now, limit),
     ).fetchall()
@@ -1260,8 +1260,8 @@ def update_review(
 
 def review_by_id(conn: sqlite3.Connection, review_id: int) -> sqlite3.Row | None:
     return conn.execute(
-        "SELECT r.*, a.path, a.quote, a.comment "
-        "FROM reviews r JOIN annotations a ON a.id = r.annotation_id "
+        "SELECT r.*, h.path, h.quote, h.comment "
+        "FROM reviews r JOIN highlights h ON h.id = r.highlight_id "
         "WHERE r.id = ?",
         (review_id,),
     ).fetchone()
@@ -1280,11 +1280,11 @@ def mark_digest_seen(conn: sqlite3.Connection, day: str, item: str) -> None:
     )
 
 
-def chunk_for_annotation(
-    conn: sqlite3.Connection, annotation_id: int
+def chunk_for_highlight(
+    conn: sqlite3.Connection, highlight_id: int
 ) -> sqlite3.Row | None:
     return conn.execute(
-        "SELECT id FROM chunks WHERE annotation_id = ?", (annotation_id,)
+        "SELECT id FROM chunks WHERE highlight_id = ?", (highlight_id,)
     ).fetchone()
 
 
@@ -1293,10 +1293,23 @@ def delete_chunk(conn: sqlite3.Connection, chunk_id: int) -> None:
     conn.execute("DELETE FROM vectors WHERE chunk_id = ?", (chunk_id,))
     conn.execute("DELETE FROM chunks WHERE id = ?", (chunk_id,))
 
-def orphan_annotations(conn: sqlite3.Connection, path: str) -> None:
+def orphan_highlights(conn: sqlite3.Connection, path: str) -> None:
     conn.execute(
-        "UPDATE annotations SET orphaned = 1 WHERE path = ?", (path,)
+        "UPDATE highlights SET orphaned = 1 WHERE path = ?", (path,)
     )
+
+
+# Deprecated import aliases. The stored vocabulary is "highlight"; these names
+# remain so existing Python callers keep working.
+add_annotation = add_highlight
+annotations_for = highlights_for
+annotation = highlight
+all_annotations = all_highlights
+update_annotation_anchor = update_highlight_anchor
+delete_annotation = delete_highlight
+annotation_count = highlight_count
+chunk_for_annotation = chunk_for_highlight
+orphan_annotations = orphan_highlights
 
 
 def set_saved_frequency(

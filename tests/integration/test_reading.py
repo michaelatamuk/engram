@@ -59,7 +59,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_api_shapes_validate_against_pydantic(self):
         ReadingItem.model_validate(api.reading_items(self.conn, self.cfg)[0])
-        api.annotate(self.cfg, self.note, "the key idea", "typed", 0, 12)
+        api.add_highlight(self.cfg, self.note, "the key idea", "typed", 0, 12)
         Highlight.model_validate(api.highlight_all(self.conn)[0])
 
     def test_save_reading_stores_the_text_offline(self):
@@ -80,7 +80,7 @@ class ReadingTest(unittest.TestCase):
         body = (self.cfg.vault / self.note).read_text(encoding="utf-8")
         quote = "the key idea"
         start = body.find(quote)
-        result = api.annotate(
+        result = api.add_highlight(
             self.cfg,
             self.note,
             quote,
@@ -91,7 +91,7 @@ class ReadingTest(unittest.TestCase):
 
         hits = api.search(self.conn, self.cfg, "zebra comment")
         self.assertTrue(any(hit["path"] == self.note for hit in hits))
-        self.assertEqual(api.list_annotations(self.conn, self.note)[0]["id"], result["id"])
+        self.assertEqual(api.list_highlights(self.conn, self.note)[0]["id"], result["id"])
 
     def test_reanchoring_before_inside_and_after_edits(self):
         meta, body = __import__("engram.parse.frontmatter", fromlist=["split"]).split(
@@ -99,32 +99,32 @@ class ReadingTest(unittest.TestCase):
         )
         quote = "the key idea"
         start = body.find(quote)
-        result = api.annotate(self.cfg, self.note, quote, "", start, start + len(quote))
+        result = api.add_highlight(self.cfg, self.note, quote, "", start, start + len(quote))
 
         before = "A new opening line.\n\n" + body
         api.write_note(self.cfg, self.note, "---\ntitle: Atlas\n---\n" + before)
-        item = api.list_annotations(self.conn, self.note)[0]
+        item = api.list_highlights(self.conn, self.note)[0]
         self.assertEqual(item["start_off"], before.find(quote))
         self.assertFalse(item["orphaned"])
 
         inside = before.replace(quote, "the really key idea")
         api.write_note(self.cfg, self.note, "---\ntitle: Atlas\n---\n" + inside)
-        item = api.list_annotations(self.conn, self.note)[0]
+        item = api.list_highlights(self.conn, self.note)[0]
         self.assertTrue(item["orphaned"])
         self.assertEqual(item["quote"], quote)
 
         after = before + "\n\nAn edit after the quote.\n"
         api.write_note(self.cfg, self.note, "---\ntitle: Atlas\n---\n" + after)
-        item = api.list_annotations(self.conn, self.note)[0]
+        item = api.list_highlights(self.conn, self.note)[0]
         self.assertEqual(item["start_off"], after.find(quote))
 
-        api.remove_annotation(self.cfg, result["id"])
+        api.remove_highlight(self.cfg, result["id"])
 
     def test_highlight_becomes_a_linked_note(self):
         start = (self.cfg.vault / self.note).read_text(encoding="utf-8").find(
             "the key idea"
         )
-        result = api.annotate(
+        result = api.add_highlight(
             self.cfg, self.note, "the key idea", "worth reusing", start
         )
         created = api.highlight_to_note(self.cfg, result["id"])
@@ -141,13 +141,13 @@ class ReadingTest(unittest.TestCase):
         start = (self.cfg.vault / self.note).read_text(encoding="utf-8").find(
             "the key idea"
         )
-        result = api.annotate(self.cfg, self.note, "the key idea", "", start)
+        result = api.add_highlight(self.cfg, self.note, "the key idea", "", start)
         api.add_review(self.cfg, result["id"])
 
         conn = sqlite.connect(self.cfg.db_path)
         try:
             conn.execute(
-                "UPDATE reviews SET due = ? WHERE annotation_id = ?",
+                "UPDATE reviews SET due = ? WHERE highlight_id = ?",
                 (datetime.now(UTC).isoformat(timespec="seconds"), result["id"]),
             )
             conn.commit()
@@ -170,7 +170,7 @@ class ReadingTest(unittest.TestCase):
         start = (self.cfg.vault / self.note).read_text(encoding="utf-8").find(
             "the key idea"
         )
-        result = api.annotate(self.cfg, self.note, "the key idea", "", start)
+        result = api.add_highlight(self.cfg, self.note, "the key idea", "", start)
         api.add_review(self.cfg, result["id"])
         conn = sqlite.connect(self.cfg.db_path)
         try:
@@ -188,7 +188,7 @@ class ReadingTest(unittest.TestCase):
         start = (self.cfg.vault / self.note).read_text(encoding="utf-8").find(
             "the key idea"
         )
-        result = api.annotate(
+        result = api.add_highlight(
             self.cfg, self.note, "the key idea", "note", start
         )
         text = api.export_highlight(self.cfg, result["id"])["text"]
@@ -213,7 +213,7 @@ class ReadingTest(unittest.TestCase):
 
         self.assertEqual(result["pages"][0]["page"], 1)
         self.assertIn("queues", result["pages"][0]["text"])
-        api.annotate(
+        api.add_highlight(
             self.cfg,
             "reading/paper.pdf",
             "queues",
@@ -223,17 +223,17 @@ class ReadingTest(unittest.TestCase):
             page=1,
             rects=[{"x": 0.1, "y": 0.1, "width": 0.2, "height": 0.02}],
         )
-        item = api.list_annotations(self.conn, "reading/paper.pdf")[0]
+        item = api.list_highlights(self.conn, "reading/paper.pdf")[0]
         self.assertEqual(item["page"], 1)
         self.assertEqual(item["rects"][0]["width"], 0.2)
 
     def test_ambiguous_quote_is_orphaned(self):
         text = "---\ntitle: Repeat\n---\nA repeated line.\n\nA repeated line.\n"
         api.write_note(self.cfg, "repeat.md", text)
-        api.annotate(self.cfg, "repeat.md", "A repeated line.", "ambiguous")
+        api.add_highlight(self.cfg, "repeat.md", "A repeated line.", "ambiguous")
         api.write_note(self.cfg, "repeat.md", text)
 
-        item = api.list_annotations(self.conn, "repeat.md")[0]
+        item = api.list_highlights(self.conn, "repeat.md")[0]
         self.assertTrue(item["orphaned"])
         self.assertEqual(item["quote"], "A repeated line.")
 
@@ -241,7 +241,7 @@ class ReadingTest(unittest.TestCase):
         start = (self.cfg.vault / self.note).read_text(encoding="utf-8").find(
             "the key idea"
         )
-        api.annotate(self.cfg, self.note, "the key idea", "keep me", start)
+        api.add_highlight(self.cfg, self.note, "the key idea", "keep me", start)
         api.delete_note(self.cfg, self.note)
 
         items = api.highlight_all(self.conn)

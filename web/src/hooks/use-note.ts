@@ -3,7 +3,7 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type {
-  Annotation,
+  Highlight,
   LinksResponse,
   NoteProperties,
   NoteResponse,
@@ -39,7 +39,7 @@ export type NoteController = {
   confirming: Signal<boolean>;
   vault: Signal<Stats | null>;
   tagInput: Signal<string>;
-  annotations: Signal<Annotation[]>;
+  highlights: Signal<Highlight[]>;
   picked: Signal<string>;
   comment: Signal<string>;
   props: Signal<NoteProperties>;
@@ -53,8 +53,8 @@ export type NoteController = {
   remove: () => Promise<void>;
   download: (format: "md" | "html") => Promise<void>;
   rename: () => Promise<void>;
-  addAnnotation: () => Promise<void>;
-  dropAnnotation: (id: number) => Promise<void>;
+  addHighlight: () => Promise<void>;
+  dropHighlight: (id: number) => Promise<void>;
   saveProperty: (name: string, kind: string, raw: string) => Promise<void>;
 };
 
@@ -87,7 +87,7 @@ export function useNote(path: string): NoteController {
   const confirming = useSignal(false);
   const vault = useSignal<Stats | null>(null);
   const tagInput = useSignal("");
-  const annotations = useSignal<Annotation[]>([]);
+  const highlights = useSignal<Highlight[]>([]);
   const picked = useSignal("");
   const comment = useSignal("");
   const props = useSignal<NoteProperties>({ schema: [], values: {} });
@@ -166,9 +166,9 @@ export function useNote(path: string): NoteController {
       .catch(() => undefined);
 
     api
-      .annotations(path)
+      .noteHighlights(path)
       .then((data) => {
-        if (!cancelled) annotations.value = data.items;
+        if (!cancelled) highlights.value = data.items;
       })
       .catch(() => undefined);
 
@@ -291,19 +291,19 @@ export function useNote(path: string): NoteController {
     }
   };
 
-  const addAnnotation = async () => {
+  const addHighlight = async () => {
     if (!picked.value.trim()) return;
-    await api.annotate(path, picked.value, comment.value);
-    const data = await api.annotations(path);
-    annotations.value = data.items;
+    await api.addHighlight(path, picked.value, comment.value);
+    const data = await api.noteHighlights(path);
+    highlights.value = data.items;
     picked.value = "";
     comment.value = "";
-    pushToast("Annotation saved");
+    pushToast("Highlight saved");
   };
 
-  const dropAnnotation = async (id: number) => {
-    await api.deleteAnnotation(id);
-    annotations.value = annotations.value.filter((item) => item.id !== id);
+  const dropHighlight = async (id: number) => {
+    await api.deleteHighlight(id);
+    highlights.value = highlights.value.filter((item) => item.id !== id);
   };
 
   const saveProperty = async (name: string, kind: string, raw: string) => {
@@ -342,7 +342,7 @@ export function useNote(path: string): NoteController {
     confirming,
     vault,
     tagInput,
-    annotations,
+    highlights,
     picked,
     comment,
     props,
@@ -356,8 +356,8 @@ export function useNote(path: string): NoteController {
     remove,
     download,
     rename,
-    addAnnotation,
-    dropAnnotation,
+    addHighlight,
+    dropHighlight,
     saveProperty,
   };
 }
