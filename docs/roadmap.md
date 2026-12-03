@@ -346,7 +346,7 @@ useful items, and the GUI shows it as the home page.
       exclude `notes/digest/` so two consecutive digests never feed on each
       other.
 - [x] **S6.8** Optional delivery to Telegram **[key]**.
-- [ ] **S6.9** GUI digest as the default route (depends on S7).
+- [x] **S6.9** GUI digest as the default route (depends on S7).
 - [x] **S6.10** Saved searches: a named query with its filters; the digest
       lists new matches since the last run; a watch toggle per saved search.
 - [ ] **S6.11** Digest surfaces reviews that are due (S14.12) and stale saved
