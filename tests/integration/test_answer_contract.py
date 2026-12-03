@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engram import api, config
-from engram.core.answer import NO_ANSWER
+from engram.core.prompting.prompt import NO_ANSWER
 from engram.store import sqlite
 
 

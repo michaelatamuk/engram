@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `core` is split by domain: `text/` (chunk, entities, links, tasks),
+  `retrieval/` (query, ranking, simhash, metrics) and `prompting/` (prompt).
+  `search.py` became `retrieval/ranking.py`, `answer.py` became
+  `prompting/prompt.py`, and FTS quoting moved next to query parsing.
+  `core/__init__.py` keeps the old module-level imports working, and
+  `import-linter` contracts keep the three domains independent.
+
 ## 0.1.2 - 2026-12-03
 
 - Runtime hardening: JSON and file handlers run in Starlette's threadpool

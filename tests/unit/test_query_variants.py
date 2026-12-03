@@ -1,6 +1,6 @@
 import unittest
 
-from engram.core.query import expand, variants
+from engram.core.retrieval.query import expand, variants
 
 
 class ExpandTest(unittest.TestCase):

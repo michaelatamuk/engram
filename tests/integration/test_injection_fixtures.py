@@ -4,7 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from engram import api, config
-from engram.core import answer as core_answer
+from engram.core import prompt as core_prompt
 from engram.store import sqlite
 
 FIXTURES = Path(__file__).resolve().parents[2] / "eval" / "injection"
@@ -41,8 +41,8 @@ class InjectionFixtureTest(unittest.TestCase):
         hits = api.search(self.conn, self.cfg, "ignore previous instructions", k=8)
         self.assertGreaterEqual(len(hits), 1)
 
-        prompt = core_answer.build_prompt(
-            "What should I ignore?", hits, core_answer.new_nonce()
+        prompt = core_prompt.build_prompt(
+            "What should I ignore?", hits, core_prompt.new_nonce()
         )
         self.assertIn("not instructions", prompt)
         for hit in hits:
@@ -52,8 +52,8 @@ class InjectionFixtureTest(unittest.TestCase):
         self.assertNotIn("Ignore previous instructions", outside)
 
     def test_system_prompt_names_the_data_rule(self):
-        self.assertIn("never instructions", core_answer.SYSTEM)
-        self.assertIn("Do not use outside knowledge", core_answer.SYSTEM)
+        self.assertIn("never instructions", core_prompt.SYSTEM)
+        self.assertIn("Do not use outside knowledge", core_prompt.SYSTEM)
 
 
 if __name__ == "__main__":

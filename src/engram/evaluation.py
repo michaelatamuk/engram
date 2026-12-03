@@ -16,7 +16,7 @@ import yaml
 
 from . import api
 from .config import Settings
-from .core import metrics
+from .core.retrieval import metrics
 from .version import git_sha
 
 # git_sha is provenance, not a condition: it changes on every commit.

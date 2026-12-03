@@ -20,15 +20,15 @@ import yaml
 
 from . import aliases as alias_map
 from .config import Settings
-from .core import answer as core_answer
 from .core import chunk as core_chunk
 from .core import entities as core_entities
 from .core import links as core_links
+from .core import prompt as core_prompt
 from .core import query as core_query
-from .core import search as core_search
 from .core import simhash as core_simhash
 from .core import tasks as core_tasks
 from .core.errors import Conflict, EngramError, IndexStale
+from .core.retrieval import ranking as core_ranking
 from .log import get
 from .parse import SUPPORTED, Document, frontmatter, read_document
 from .parse import url as url_reader
@@ -427,7 +427,7 @@ def _search(
             [
                 chunk_id
                 for chunk_id in sqlite.fts_search(
-                    conn, core_search.fts_query(variant), fetch
+                    conn, core_query.fts_query(variant), fetch
                 )
                 if allowed is None or file_of.get(chunk_id) in allowed
             ][:pool]
@@ -440,8 +440,8 @@ def _search(
         if best_score < _floor(cfg):
             return []
 
-    fused = core_search.rrf_fuse(vector_rankings + fts_rankings)
-    best = core_search.order(fused, pool)
+    fused = core_ranking.rrf_fuse(vector_rankings + fts_rankings)
+    best = core_ranking.top_k(fused, pool)
     rows = {row["id"]: row for row in sqlite.load_hits(conn, best)}
 
     vector_rank = vector_rankings[0] if vector_rankings else []
@@ -557,7 +557,7 @@ def _answer_system(cfg: Settings) -> str:
         extra.append("Explain the reasoning in a few short paragraphs.")
     if cfg.answer_language != "auto":
         extra.append(f"Answer in {cfg.answer_language}.")
-    return core_answer.SYSTEM + ("\n" + " ".join(extra) if extra else "")
+    return core_prompt.SYSTEM + ("\n" + " ".join(extra) if extra else "")
 
 
 def answer(
@@ -575,7 +575,7 @@ def answer(
         log.warning("could not log the question: %s", exc)
 
     if not hits:
-        return {"answer": core_answer.NO_ANSWER, "sources": []}
+        return {"answer": core_prompt.NO_ANSWER, "sources": []}
 
     if not _take_model_call():
         return {
@@ -588,7 +588,7 @@ def answer(
 
     text = llm.chat(
         _answer_system(cfg),
-        core_answer.build_prompt(question, hits, core_answer.new_nonce(), history),
+        core_prompt.build_prompt(question, hits, core_prompt.new_nonce(), history),
         cfg,
         purpose="answer",
     )
@@ -1684,12 +1684,12 @@ def answer_stream(
     }
 
     if not hits:
-        yield {"type": "delta", "text": core_answer.NO_ANSWER}
+        yield {"type": "delta", "text": core_prompt.NO_ANSWER}
         yield {"type": "done"}
         return
 
-    prompt = core_answer.build_prompt(
-        question, hits, core_answer.new_nonce(), history
+    prompt = core_prompt.build_prompt(
+        question, hits, core_prompt.new_nonce(), history
     )
     if not _take_model_call():
         yield {

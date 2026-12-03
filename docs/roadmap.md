@@ -164,7 +164,7 @@ model or corpus changes, and CI fails on a regression larger than 2 points.
       `tags`, `notes`. YAML, parsed with the declared `pyyaml`.
 - [x] **S1.2** 50 questions over `eval/corpus`, spread across ≥20 files, with
       a baseline that is not saturated (recall@5 ≤ 0.90).
-- [x] **S1.3** `core/metrics.py`: recall@k, MRR, nDCG@k — pure, unit-tested
+- [x] **S1.3** `core/retrieval/metrics.py`: recall@k, MRR, nDCG@k — pure, unit-tested
       against hand-computed values.
 - [x] **S1.4** `engram eval` subcommand: per-question table, summary, `--json`.
 - [x] **S1.5** Baseline records `embed_backend`, `embed_model`, `embed_dim`,
@@ -204,7 +204,7 @@ renaming a note leaves the index consistent after one `engram ingest`.
 - [x] **S2.2** Pluggable reranker `providers/rerank.py`: `off`,
       `cross-encoder` (`[local]`), `llm` (listwise). Ships with a fake
       provider used by tests; live check `[key]`.
-- [x] **S2.3** Query rewriting `core/query.py`: rule-based variants by
+- [x] **S2.3** Query rewriting `core/retrieval/query.py`: rule-based variants by
       default, LLM variants behind a flag with a determinism policy
       (temperature 0, cached by question hash) and a fake for tests.
 - [x] **S2.4** Multi-query retrieval: run variants, fuse with RRF.
@@ -302,7 +302,7 @@ timeline with sources, and salience affects ranking measurably.
 contradictions are flagged with both sources.
 
 - [x] **S5.1** `links(src, dst, anchor, alias)` table populated during ingest.
-- [x] **S5.2** Wikilink parser `core/links.py`: `[[note]]`, `[[note|alias]]`,
+- [x] **S5.2** Wikilink parser `core/text/links.py`: `[[note]]`, `[[note|alias]]`,
       `[[note#heading]]`; unit-tested.
 - [x] **S5.3** Backlinks and forward links queries, exposed via `GET /api/links`.
 - [x] **S5.4** Revision snapshots on ingest (`revisions` table, sha + content,

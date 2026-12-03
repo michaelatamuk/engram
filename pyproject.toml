@@ -129,6 +129,24 @@ type = "forbidden"
 source_modules = ["engram.api"]
 forbidden_modules = ["engram.interfaces"]
 
+[[tool.importlinter.contracts]]
+name = "core.text does not import retrieval or prompting"
+type = "forbidden"
+source_modules = ["engram.core.text"]
+forbidden_modules = ["engram.core.retrieval", "engram.core.prompting"]
+
+[[tool.importlinter.contracts]]
+name = "core.retrieval does not import prompting"
+type = "forbidden"
+source_modules = ["engram.core.retrieval"]
+forbidden_modules = ["engram.core.prompting"]
+
+[[tool.importlinter.contracts]]
+name = "core.prompting does not import text or retrieval"
+type = "forbidden"
+source_modules = ["engram.core.prompting"]
+forbidden_modules = ["engram.core.text", "engram.core.retrieval"]
+
 [tool.coverage.run]
 branch = true
 source = ["engram"]

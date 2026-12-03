@@ -1,6 +1,6 @@
 import unittest
 
-from engram.core.query import parse
+from engram.core.retrieval.query import parse
 
 
 class QueryParseTest(unittest.TestCase):

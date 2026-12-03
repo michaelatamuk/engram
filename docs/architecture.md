@@ -110,7 +110,9 @@ three multipart paths.
 | new table or query | `store/migrations/`, `store/sqlite.py` |
 | new HTTP endpoint | `interfaces/web/routers/` + `requests.py` / `schemas.py` |
 | HTTP security, limits or headers | `interfaces/web/security.py` |
-| ranking or prompt change | `core/` |
+| markdown text, chunking, links, tasks | `core/text/` |
+| query, ranking, metrics, near-duplicates | `core/retrieval/` |
+| prompt or context construction | `core/prompting/` |
 | reading, review, settings, backup | `application/` |
 | shared use case | `api.py` facade, then split when it grows |
 | UI change | `web/src/` (`views/`, `components/`, `styles/`) |

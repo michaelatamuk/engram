@@ -1,21 +1,22 @@
 import unittest
 
-from engram.core.search import fts_query, order, rrf_fuse
+from engram.core.retrieval.query import fts_query
+from engram.core.retrieval.ranking import rrf_fuse, top_k
 
 
 class RrfTest(unittest.TestCase):
     def test_item_found_by_both_retrievers_wins(self):
         fused = rrf_fuse([[1, 2], [2, 3]])
-        self.assertEqual(order(fused, 3)[0], 2)
+        self.assertEqual(top_k(fused, 3)[0], 2)
 
     def test_single_ranking_is_preserved(self):
-        self.assertEqual(order(rrf_fuse([[5, 6, 7]]), 3), [5, 6, 7])
+        self.assertEqual(top_k(rrf_fuse([[5, 6, 7]]), 3), [5, 6, 7])
 
     def test_empty_rankings(self):
         self.assertEqual(rrf_fuse([[], []]), {})
 
     def test_limit_truncates(self):
-        self.assertEqual(len(order(rrf_fuse([[1, 2, 3, 4]]), 2)), 2)
+        self.assertEqual(len(top_k(rrf_fuse([[1, 2, 3, 4]]), 2)), 2)
 
 
 class FtsQueryTest(unittest.TestCase):

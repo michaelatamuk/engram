@@ -6,8 +6,10 @@ Unknown `key:value` pairs stay in the text so a colon in a sentence is safe.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
+_WORD = re.compile(r"\w+", re.UNICODE)
 _KEYS = {"path", "tag", "after", "before"}
 
 STOPWORDS = {
@@ -16,6 +18,14 @@ STOPWORDS = {
     "the", "this", "to", "was", "we", "were", "what", "when", "where", "why",
     "with",
 }
+
+
+def fts_query(query: str) -> str:
+    """Every token as a quoted phrase, so FTS5 syntax can never throw."""
+    tokens = _WORD.findall(query)
+    if not tokens:
+        return '""'
+    return " OR ".join(f'"{token}"' for token in tokens)
 
 
 @dataclass(frozen=True, slots=True)
