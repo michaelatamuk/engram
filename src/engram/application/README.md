@@ -10,6 +10,20 @@ and `parse`. Interfaces (CLI, web, MCP) call these functions through the
 ```text
 application/
   clock.py            # now() for every stored timestamp
+  answers.py          # answer, answer_stream and the answer prompt hints
+  status.py           # stats and the readiness probes
+  entities.py         # memory, entities, rebuild and evaluate entity extraction
+  captures.py         # text, upload, attachment, URL and audio capture
+  links.py            # backlinks, outgoing, broken links and neighbourhood
+  proposals.py        # deterministic proposals and accept/reject
+  contradictions.py   # judge, find and evaluate contradictory mentions
+  related.py          # related notes by content and shared entities
+  research.py         # saved searches and the notes they produce
+  jobs.py             # background reindex jobs
+  feedback.py         # feedback, answer verification and field extraction
+  timeline.py         # notes grouped by month
+  graph.py            # the note graph
+  activity.py         # note_viewed view records
   indexing/
     models.py         # model_key, ensure_model, floor_score, check_model
     vault.py          # EXCLUDED_PARTS, STARTER_NOTE, ensure_vault
@@ -44,9 +58,12 @@ application/
   reading/
     pages.py          # save_reading, reading_items, set_reading_status
     pdf.py            # pdf_file, pdf_pages
-    highlights.py     # highlight_all, highlight_to_note, export_highlight
+    highlights.py     # add/list/remove, highlight_all, promote, export
     reviews.py        # add_review, due_reviews, answer_review
     readwise.py       # import_readwise
+  imports/
+    folder.py         # import_tree, import_folder
+    evernote.py       # import_evernote
 ```
 
 Every subpackage `__init__.py` re-exports the names that used to live in the
@@ -75,9 +92,19 @@ working, and `engram.api` can import from the package.
 - `settings.update` and `settings.health` are independent of the other
   domains.
 - `reading.pages` uses `notes.write`/`paths` and `notes.properties`;
-  `reading.highlights` uses `notes.write`/`paths`; `reading.readwise` uses
-  `notes.write`/`paths` and `indexing.highlights`; `reading.pdf` uses
-  `notes.paths`.
+  `reading.highlights` uses `notes.write`/`paths` and
+  `indexing.highlights`; `reading.readwise` uses `notes.write`/`paths` and
+  `indexing.highlights`; `reading.pdf` uses `notes.paths`.
+- `answers` uses `search.hybrid` and the search budget; `related` uses the
+  vector cache in `search.hybrid`.
+- `captures` uses `notes.write` and `indexing.ingest`; `imports.folder` and
+  `imports.evernote` build on `captures` and `indexing`.
+- `links` reads the link index in the store; `graph` uses `links._link_index`.
+- `proposals` uses the note write/delete paths and the core chunk/simhash
+  helpers; `research` uses `proposals`, `search` and `notes.write`.
+- `entities`, `status`, `timeline`, `activity`, `jobs`, `feedback` and
+  `contradictions` read or write the store directly and use only the
+  `indexing`, provider and notes helpers they need.
 
 Inside the package, import the concrete module
 (`from .paths import resolve_note`), not a sibling package's `__init__`, to

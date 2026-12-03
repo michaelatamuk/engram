@@ -1,4 +1,4 @@
-"""Highlight listing, promotion to a note, and text export."""
+"""Highlight creation, listing, promotion to a note, and text export."""
 
 from __future__ import annotations
 
@@ -12,7 +12,84 @@ from ...core.errors import EngramError
 from ...core.text.slug import slugify
 from ...store import sqlite
 from ..clock import now
+from ..indexing.highlights import index_highlight
+from ..notes.paths import resolve_note
 from ..notes.write import write_note
+
+
+def add_highlight(
+    cfg: Settings,
+    rel: str,
+    quote: str,
+    comment: str = "",
+    start_off: int | None = None,
+    end_off: int | None = None,
+    color: str = "amber",
+    page: int | None = None,
+    rects: list[dict] | None = None,
+) -> dict:
+    """Record a highlight. The note is not rewritten."""
+    text = quote.strip()
+    if not text:
+        raise EngramError("select a passage first")
+
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        highlight_id = sqlite.add_highlight(
+            conn,
+            rel,
+            text[:2000],
+            start_off,
+            end_off,
+            comment.strip()[:2000],
+            now(),
+            color=color or "amber",
+            page=page,
+            rects=json.dumps(rects) if rects else None,
+        )
+        index_highlight(conn, cfg, rel, highlight_id, text, comment)
+        conn.commit()
+    finally:
+        conn.close()
+    return {"id": highlight_id, "path": rel}
+
+
+def list_highlights(conn, rel: str) -> list[dict]:
+    return [
+        {
+            "id": row["id"],
+            "path": row["path"],
+            "quote": row["quote"],
+            "comment": row["comment"],
+            "start_off": row["start_off"],
+            "end_off": row["end_off"],
+            "created": row["created"],
+            "color": row["color"],
+            "orphaned": bool(row["orphaned"]),
+            "page": row["page"],
+            "rects": json.loads(row["rects"]) if row["rects"] else [],
+        }
+        for row in sqlite.highlights_for(conn, rel)
+    ]
+
+
+def remove_highlight(cfg: Settings, highlight_id: int) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        chunk = sqlite.chunk_for_highlight(conn, highlight_id)
+        if chunk is not None:
+            sqlite.delete_chunk(conn, int(chunk["id"]))
+        removed = sqlite.delete_highlight(conn, highlight_id)
+        conn.commit()
+    finally:
+        conn.close()
+    if not removed:
+        raise EngramError(f"no highlight {highlight_id}")
+    return {"deleted": highlight_id}
 
 
 def highlight_all(conn, query: str = "") -> list[dict]:

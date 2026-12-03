@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ...config import Settings
+from ...store import sqlite
+from ..indexing.ingest import ingest
+
 
 def import_tree(source: Path, vault: Path, target: str) -> dict[str, int]:
     """Copy markdown files, preserving relative paths and skipping identical ones."""
@@ -21,4 +25,16 @@ def import_tree(source: Path, vault: Path, target: str) -> dict[str, int]:
         destination.write_bytes(path.read_bytes())
         counts["imported"] += 1
 
+    return counts
+
+
+def import_folder(cfg: Settings, source: Path, target: str) -> dict[str, int]:
+    """Copy a markdown tree into the vault and index it once."""
+    counts = import_tree(source, cfg.vault, target)
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
     return counts

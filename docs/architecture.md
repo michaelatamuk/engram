@@ -7,8 +7,8 @@
 | core | `engram.core` | nothing from the project | chunking, ranking, prompt text |
 | store | `engram.store` | stdlib | SQLite, vectors, schema, migrations |
 | providers | `engram.providers` | `config`, `core.errors` | embeddings, chat, speech |
-| application | `engram.application` | core, store, providers, config | settings, backup, export, reading, reviews |
-| api | `engram.api` | application + all of the above | the remaining use cases and the facade |
+| application | `engram.application` | core, store, providers, config | every use case, grouped by domain |
+| api | `engram.api` | application + all of the above | the public facade |
 | interfaces | `engram.interfaces` | `api`, `config` | CLI, web, MCP |
 
 The rule is one-directional: `interfaces → api → application → {core, store,
@@ -45,8 +45,12 @@ watcher` and `from .security import cfg_of, fail, secure` keep working.
 `interfaces/README.md` records the full tree.
 
 `application/` owns the use cases and is split by domain: `indexing/`,
-`notes/`, `properties/`, `search/`, `digest/`, `backup/`, `settings/` and
-`reading/`, with `clock.py` shared by all of them. Files inside a domain are
+`notes/`, `properties/`, `search/`, `digest/`, `backup/`, `settings/`,
+`reading/` and `imports/`, with `clock.py` shared by all of them. The
+cross-domain use cases live next to them as focused modules: `answers.py`,
+`status.py`, `entities.py`, `captures.py`, `links.py`, `proposals.py`,
+`contradictions.py`, `related.py`, `research.py`, `jobs.py`, `feedback.py`,
+`timeline.py`, `graph.py` and `activity.py`. Files inside a domain are
 named by responsibility (`paths.py`, `write.py`, `lifecycle.py`,
 `hybrid.py`, `archive.py`, `health.py`, ...). Each domain's `__init__.py`
 re-exports its names, so the old flat import paths keep working. `api.py` is
@@ -56,12 +60,16 @@ depend on a single module.
 Dependencies point one way: `indexing` uses only store-level and provider
 helpers; `notes` builds on `indexing`; `properties` builds on `notes`;
 `search` builds on `indexing`; `digest` and `backup` build on search, reading
-and notes; `reading` builds on notes and indexing. Inside a domain, modules
-import concrete siblings rather than the package `__init__`. The one lazy
-edge is `notes.properties` importing the `properties` package; that keeps the
-notes/properties pair acyclic. New code belongs in the domain that owns the
-use case and is re-exported from `api` only while callers still need that
-path. `application/README.md` records the full tree and rules.
+and notes; `reading` builds on notes and indexing. The cross-domain modules
+build on those packages: `answers` and `related` on `search`, `captures` on
+`notes` and `indexing`, `imports` on `captures`, `graph` on `links`,
+`proposals` on the note write paths, and `research` on `proposals` and
+`search`. Inside a domain, modules import concrete siblings rather than the
+package `__init__`. The one lazy edge is `notes.properties` importing the
+`properties` package; that keeps the notes/properties pair acyclic. New code
+belongs in the domain that owns the use case and is re-exported from `api`
+only while callers still need that path. `application/README.md` records the
+full tree and rules.
 
 ## Data flow
 
@@ -142,7 +150,7 @@ three multipart paths.
 | markdown text, chunking, links, tasks | `core/text/` |
 | query, ranking, metrics, near-duplicates | `core/retrieval/` |
 | prompt or context construction | `core/prompting/` |
-| use case (index, notes, properties, search, digest, backup, export, settings, health, reading) | `application/<domain>/` |
+| use case (index, notes, search, digest, backup, settings, reading, capture, graph, research, ...) | `application/<module or domain>/` |
 | a name older callers still import from `api` | re-export it from `application/`, then from `api.py` |
 | UI change | `web/src/` (`views/`, `components/`, `styles/`) |
 | styles | one file per surface: `app.css`, `capture.css`, `settings.css`, `mobile.css`, `reading.css` |

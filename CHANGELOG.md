@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `engram.api` is now a thin facade. The last use cases moved out of `api.py`
+  into focused `application/` modules: `answers`, `status`, `entities`,
+  `captures`, `links`, `proposals`, `contradictions`, `related`, `research`,
+  `jobs`, `feedback`, `timeline`, `graph` and `activity`; folder/Evernote
+  import joined `application/imports/`, and highlight create/list/delete
+  joined `application/reading/highlights.py`. `api.py` re-exports every name
+  it previously exposed, including `llm`, `url_reader`, `_now` and the
+  deprecated annotation aliases, so imports, HTTP schemas and behavior are
+  unchanged. `application/README.md` and `docs/architecture.md` record the new
+  layout.
 - `engram.interfaces` is laid out by surface. `cli.py` became `cli/` with
   `app.py` (entry point), `parser.py` (argparse) and `commands/` grouped into
   index, notes, reading, settings and integrations. `telegram.py`,
