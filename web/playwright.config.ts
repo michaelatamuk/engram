@@ -11,7 +11,7 @@ export default defineConfig({
   },
   projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "python ../scripts/e2e_server.py",
+    command: "node scripts/e2e-server.mjs",
     url: "http://127.0.0.1:7855/api/stats",
     reuseExistingServer: true,
     timeout: 60_000,
