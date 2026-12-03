@@ -3,6 +3,10 @@
 The index answers "what is in the vault". Memory answers "what did it say,
 when, and about what".
 
+This page covers **entity memory inside the vault**. The agent-facing memory
+contract — scopes, `remember`/`recall`/`forget`, approvals, retention and the
+M0–M9 slices — is in [`agent-memory.md`](agent-memory.md).
+
 ## What is stored
 
 | Table | Holds | Keyed by |

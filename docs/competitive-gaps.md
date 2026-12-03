@@ -205,6 +205,30 @@ format, a storage ADR, export, accessibility and a 2.0 slot.
   audit and cost recorded; removing the sidecar leaves engram intact. Kill
   criteria: >2x cost or no quality lift in 4 weeks.
 
+### 0.6 - Agent memory
+
+The full contract is in [`docs/agent-memory.md`](agent-memory.md). These slices
+turn the vault into a scoped, auditable long-term memory.
+
+- [ ] **M0 - Memory contract and storage ADR.** Record shape, two tiers
+  (curated markdown + ephemeral SQLite), API and scope claims. `S`.
+- [ ] **M1 - Memory API.** `remember`, `recall`, `why` with provenance. `M`.
+- [ ] **M2 - Scopes and permissions.** User/project/session/agent scopes,
+  read/write/admin, deny by default. Depends: A0. `M`.
+- [ ] **M3 - Provenance and audit.** Runs, tool calls, events and approvals.
+  `M`.
+- [ ] **M4 - Explicit agent ingestion.** Summarized runs become memories; no
+  raw transcripts. `M`.
+- [ ] **M5 - Forget, TTL and supersede.** Tombstones, expiry, history. `M`.
+- [ ] **M6 - Consolidation and decay.** Dedupe, merge proposals, salience,
+  contradictions. Depends: K4. `L`.
+- [ ] **M7 - Memory quality eval.** Precision/recall, stale facts, leakage,
+  approval bypass, cost. Depends: A1. `M`.
+- [ ] **M8 - Memory inspector UI.** Extend U6 with scopes, provenance, edit,
+  approve, merge and forget. `M`.
+- [ ] **M9 - Multi-agent isolation.** Per-agent scopes and shared project
+  memory. `L`.
+
 ### 1.0 - Trust and single-user scale
 
 - [ ] **T1 - Git sync UX, not a new protocol.** Depends: ADR-0006. `L`. Exit:
@@ -243,6 +267,10 @@ else can wait.
 | Agent eval is flaky or ignored | technical | Dataset + trace replay + fake-model gate + nightly real run; thresholds |
 | Plan never finishes | product | Cut to the next six; measure weekly captures/imports/searches; kill unpicked epics |
 | No telemetry means no learning | product | Local stats dashboard; opt-in export; never phone home |
+| Memory poisoning from web/tool output | security | Treat retrieved text as data; approval for writes; source allowlist |
+| Stale memory presented as current | product | `valid_until`, supersede chains, as-of recall, contradiction checks |
+| Cross-scope memory leakage | security | Scope claims on every call; deny by default; leakage eval |
+| Unbounded memory growth | product | TTL, salience decay, forget, retention policy |
 
 ## Metrics
 
@@ -251,6 +279,8 @@ Track locally, never by default telemetry:
 - weekly captures, imports and reading saves;
 - search success (click-through, zero-result rate);
 - answer citation support and fallback rate;
+- memory precision/recall, stale-fact rate, contradiction rate and cross-scope
+  leakage (must be zero);
 - agent task success, cost, p50/p95, tool errors, injection canaries;
 - vault health (duplicates, orphans, dead links, stale notes);
 - restore/backup drill success.
@@ -264,6 +294,7 @@ Track locally, never by default telemetry:
 - sync/encryption (supersede ADR-0006 only with evidence);
 - plugin/extension boundary and permissions;
 - agent tool permissions and write classes (capture vs proposal vs admin);
+- memory storage tiers, scopes and retention (see `docs/agent-memory.md`);
 - import fidelity model;
 - canvas format (only if promoted in 2.0).
 
@@ -283,6 +314,9 @@ Track locally, never by default telemetry:
   `read_note`, `write_note`), no auth, no approval, no `expected_sha` on writes.
 
 ### Modes
+
+The memory contract, scopes, forgetting and evaluation are in
+[`agent-memory.md`](agent-memory.md); the modes below consume it.
 
 1. **Agent consumes engram (default).** Any MCP client gets the vault as tools.
    No coupling; engram remains the source of truth.
@@ -316,6 +350,8 @@ Track locally, never by default telemetry:
 - Canvas in 0.x; only a 2.0 decision with JSON Canvas.
 - Telemetry, phone-home, multi-tenant SaaS, SSO, RBAC.
 - Model training/fine-tuning, video understanding, meeting hardware.
+- Raw transcript storage as memory by default; autonomous writes to existing
+  notes; cross-user or cross-tenant memory.
 
 ## Milestones
 
@@ -324,6 +360,7 @@ Track locally, never by default telemetry:
 - **0.3 - Capture and first run:** C0-C5.
 - **0.4 - Thinking surface:** K1-K5.
 - **0.5 - Agentic layer:** A0-A5.
+- **0.6 - Agent memory:** M0-M9.
 - **1.0 - Trust and single-user scale:** T1-T6.
 
 ## How to update this document
