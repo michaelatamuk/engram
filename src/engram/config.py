@@ -25,6 +25,7 @@ class Settings:
 
     chunk_size: int
     chunk_overlap: int
+    min_score: float | None
 
     token: str
 
@@ -54,6 +55,13 @@ def _flag(name: str, default: bool = True) -> bool:
     return value.strip().lower() not in {"0", "off", "false", "no", "disabled"}
 
 
+def _float_or_none(name: str) -> float | None:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return None
+    return float(raw)
+
+
 def load(home: Path | None = None) -> Settings:
     """Read settings, rooted at ``home`` (ENGRAM_HOME, default: cwd)."""
     base = Path(home).expanduser().resolve() if home else _path("ENGRAM_HOME", Path.cwd())
@@ -71,6 +79,7 @@ def load(home: Path | None = None) -> Settings:
         llm_api_key=_str("ENGRAM_LLM_API_KEY", "ollama"),
         chunk_size=_int("ENGRAM_CHUNK_SIZE", 1200),
         chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
+        min_score=_float_or_none("ENGRAM_MIN_SCORE"),
         token=_str("ENGRAM_TOKEN", ""),
         rerank=_flag("ENGRAM_RERANK"),
         memory=_flag("ENGRAM_MEMORY"),

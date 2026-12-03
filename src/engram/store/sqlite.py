@@ -24,11 +24,6 @@ def connect(db_path: Path) -> sqlite3.Connection:
 def apply_migrations(
     conn: sqlite3.Connection, migrations_dir: Path | None = None
 ) -> list[int]:
-    """Apply versioned SQL files in order. Forward-only, never repeated.
-
-    The baseline schema is version 1. Files are named ``0002_something.sql``
-    and must be safe to run exactly once on an existing database.
-    """
     directory = migrations_dir or _MIGRATIONS_DIR
     current = int(meta_get(conn, "schema_version") or 0)
     if current == 0:
@@ -54,6 +49,19 @@ def apply_migrations(
 
     conn.commit()
     return applied
+
+
+def latest_version(migrations_dir: Path | None = None) -> int:
+    """Highest migration version on disk, at least the baseline."""
+    directory = migrations_dir or _MIGRATIONS_DIR
+    version = BASELINE_VERSION
+    if directory.is_dir():
+        for path in directory.glob("[0-9]*.sql"):
+            try:
+                version = max(version, int(path.name.split("_", 1)[0]))
+            except ValueError:
+                continue
+    return version
 
 
 # ---------------------------------------------------------------- meta
@@ -100,22 +108,38 @@ def find_file(conn: sqlite3.Connection, path: str) -> sqlite3.Row | None:
 
 
 def save_file(
-    conn: sqlite3.Connection, path: str, mtime: float, sha: str
+    conn: sqlite3.Connection,
+    path: str,
+    mtime: float,
+    sha: str,
+    created: str | None = None,
 ) -> tuple[int, bool]:
     """Insert or update a file row. Returns ``(id, created)``."""
     row = find_file(conn, path)
     if row:
         conn.execute(
-            "UPDATE files SET mtime = ?, sha = ? WHERE id = ?", (mtime, sha, row["id"])
+            "UPDATE files SET mtime = ?, sha = ?, created = ? WHERE id = ?",
+            (mtime, sha, created, row["id"]),
         )
         return int(row["id"]), False
 
     cursor = conn.execute(
-        "INSERT INTO files(path, mtime, sha) VALUES (?, ?, ?)", (path, mtime, sha)
+        "INSERT INTO files(path, mtime, sha, created) VALUES (?, ?, ?, ?)",
+        (path, mtime, sha, created),
     )
     if cursor.lastrowid is None:
         raise RuntimeError("sqlite did not return a row id for the new file")
     return int(cursor.lastrowid), True
+
+
+def replace_tags(
+    conn: sqlite3.Connection, file_id: int, tags: tuple[str, ...]
+) -> None:
+    conn.execute("DELETE FROM tags WHERE file_id = ?", (file_id,))
+    for tag in tags:
+        conn.execute(
+            "INSERT OR IGNORE INTO tags(file_id, tag) VALUES (?, ?)", (file_id, tag)
+        )
 
 
 # -------------------------------------------------------------- chunks

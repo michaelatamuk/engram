@@ -1,22 +1,42 @@
-"""File -> plain text. One module per format; heavy parsers are optional."""
+"""File -> text plus the metadata worth indexing."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import html, markdown, pdf
+from .frontmatter import split as split_frontmatter
+from .frontmatter import tags_of
 
 MARKDOWN_SUFFIXES = {".md", ".markdown", ".txt"}
 HTML_SUFFIXES = {".html", ".htm"}
 SUPPORTED = MARKDOWN_SUFFIXES | HTML_SUFFIXES | {".pdf"}
 
 
-def read_file(path: Path) -> str:
+@dataclass(frozen=True, slots=True)
+class Document:
+    text: str
+    tags: tuple[str, ...] = ()
+    created: str | None = None
+
+
+def read_document(path: Path) -> Document:
     suffix = path.suffix.lower()
+
     if suffix in MARKDOWN_SUFFIXES:
-        return markdown.read(path)
+        meta, body = split_frontmatter(markdown.read(path))
+        created = meta.get("created") or meta.get("date")
+        return Document(
+            text=body,
+            tags=tags_of(meta),
+            created=str(created) if created else None,
+        )
+
     if suffix == ".pdf":
-        return pdf.read(path)
+        return Document(text=pdf.read(path))
+
     if suffix in HTML_SUFFIXES:
-        return html.read(path)
-    return ""
+        return Document(text=html.read(path))
+
+    return Document(text="")

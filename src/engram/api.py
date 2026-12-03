@@ -13,7 +13,7 @@ from .core import answer as core_answer
 from .core import chunk as core_chunk
 from .core import search as core_search
 from .core.errors import IndexStale
-from .parse import SUPPORTED, read_file
+from .parse import SUPPORTED, read_document
 from .providers import embeddings, llm
 from .store import sqlite, vectors
 
@@ -59,6 +59,35 @@ def ensure_vault(cfg: Settings) -> Path:
 
 def _model_key(cfg: Settings) -> str:
     return f"{cfg.embed_backend}:{cfg.embed_model}:{cfg.embed_dim}"
+
+
+_CHECKED: set[tuple[str, str]] = set()
+
+
+def _ensure_model(conn, cfg: Settings) -> None:
+    """Search must not silently compare vectors from two different models."""
+    key = (str(cfg.db_path), _model_key(cfg))
+    if key in _CHECKED:
+        return
+    stored = sqlite.meta_get(conn, "embed_model")
+    if stored is not None and stored != _model_key(cfg):
+        raise IndexStale(
+            f"index was built with {stored!r}, config now says {_model_key(cfg)!r}. "
+            "Run `engram ingest --reset`."
+        )
+    _CHECKED.add(key)
+
+
+def _floor(cfg: Settings) -> float:
+    """Minimum vector score when keyword search found nothing.
+
+    The hash stub produces exactly zero for unrelated text, so a small floor
+    removes noise there. Real embeddings have a high baseline similarity and
+    get no floor unless one is configured.
+    """
+    if cfg.min_score is not None:
+        return cfg.min_score
+    return 0.05 if cfg.embed_backend == "hash" else 0.0
 
 
 def _check_model(conn, cfg: Settings) -> None:
@@ -114,8 +143,12 @@ def ingest(
             counters["unchanged"] += 1
             continue
 
-        pieces = core_chunk.split(read_file(path), cfg.chunk_size, cfg.chunk_overlap)
-        file_id, created = sqlite.save_file(conn, rel, mtime, sha)
+        document = read_document(path)
+        pieces = core_chunk.split(document.text, cfg.chunk_size, cfg.chunk_overlap)
+        file_id, created = sqlite.save_file(
+            conn, rel, mtime, sha, document.created
+        )
+        sqlite.replace_tags(conn, file_id, document.tags)
 
         if created:
             created_by_sha[sha] = rel
@@ -147,7 +180,15 @@ def ingest(
     return counters
 
 
-def search(conn, cfg: Settings, query: str, k: int = 5, pool: int = 40) -> list[dict]:
+def search(
+    conn,
+    cfg: Settings,
+    query: str,
+    k: int = 5,
+    pool: int = 40,
+    explain: bool = False,
+) -> list[dict]:
+    _ensure_model(conn, cfg)
     ids, matrix = _cache.load(conn, str(cfg.db_path))
 
     vector_rank: list[int] = []
@@ -162,9 +203,21 @@ def search(conn, cfg: Settings, query: str, k: int = 5, pool: int = 40) -> list[
 
     fts_rank = sqlite.fts_search(conn, core_search.fts_query(query), pool)
 
+    # A query that matches nothing must return nothing, not the least-bad chunk.
+    if not fts_rank:
+        if not vector_rank:
+            return []
+        if max(score_by_id.values(), default=0.0) < _floor(cfg):
+            return []
+
     fused = core_search.rrf_fuse([vector_rank, fts_rank])
     best = core_search.order(fused, pool)
     rows = {row["id"]: row for row in sqlite.load_hits(conn, best)}
+
+    vector_position = {
+        chunk_id: index + 1 for index, chunk_id in enumerate(vector_rank)
+    }
+    fts_position = {chunk_id: index + 1 for index, chunk_id in enumerate(fts_rank)}
 
     results: list[dict] = []
     for chunk_id in best:
@@ -175,17 +228,19 @@ def search(conn, cfg: Settings, query: str, k: int = 5, pool: int = 40) -> list[
         body = row["text"]
         if heading and body.startswith(heading):
             body = body[len(heading):].lstrip()
-        results.append(
-            {
-                "id": chunk_id,
-                "path": row["path"],
-                "heading": heading,
-                "text": row["text"],
-                "cosine": round(score_by_id.get(chunk_id, 0.0), 4),
-                "rrf": round(fused[chunk_id], 5),
-                "snippet": " ".join(body.split())[:280],
-            }
-        )
+        item = {
+            "id": chunk_id,
+            "path": row["path"],
+            "heading": heading,
+            "text": row["text"],
+            "cosine": round(score_by_id.get(chunk_id, 0.0), 4),
+            "rrf": round(fused[chunk_id], 5),
+            "snippet": " ".join(body.split())[:280],
+        }
+        if explain:
+            item["vector_rank"] = vector_position.get(chunk_id)
+            item["fts_rank"] = fts_position.get(chunk_id)
+        results.append(item)
 
     return results[:k]
 
@@ -195,7 +250,11 @@ def answer(conn, cfg: Settings, question: str, k: int = 6) -> dict:
     if not hits:
         return {"answer": core_answer.NO_ANSWER, "sources": []}
 
-    text = llm.chat(core_answer.SYSTEM, core_answer.build_prompt(question, hits), cfg)
+    text = llm.chat(
+        core_answer.SYSTEM,
+        core_answer.build_prompt(question, hits, core_answer.new_nonce()),
+        cfg,
+    )
     return {
         "answer": text,
         "sources": [

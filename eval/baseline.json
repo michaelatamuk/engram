@@ -8,7 +8,7 @@
     "corpus_sha256": "9b07103a117e1a796085bc3806f7104e6cb5b006605a52dfd56f510e3b274cd1",
     "pool": 40,
     "k": 5,
-    "git_sha": "fbae845"
+    "git_sha": "4a0df3d"
   },
   "metrics": {
     "recall@5": 0.86,

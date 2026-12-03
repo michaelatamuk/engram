@@ -25,6 +25,21 @@ class ChunkTest(unittest.TestCase):
         pieces = list(chunk.windows("x" * 300, size=100, overlap=500))
         self.assertEqual(len(pieces), 3)
 
+    def test_code_fence_is_never_split(self):
+        code = "```python\n" + "\n".join(f"x{i} = {i}" for i in range(40)) + "\n```"
+        self.assertGreater(len(code), 100)
+
+        pieces = list(chunk.windows(code, size=100, overlap=0))
+
+        self.assertEqual(len(pieces), 1)
+        self.assertTrue(pieces[0].startswith("```python"))
+        self.assertTrue(pieces[0].rstrip().endswith("```"))
+
+    def test_small_blocks_are_packed_together(self):
+        text = "one\n\ntwo\n\nthree"
+        pieces = list(chunk.windows(text, size=100, overlap=0))
+        self.assertEqual(pieces, ["one\n\ntwo\n\nthree"])
+
 
 if __name__ == "__main__":
     unittest.main()

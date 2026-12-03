@@ -13,6 +13,7 @@ Rules:
    `meta.schema_version`. Never edit a file that has shipped.
 3. **Safe on existing data.** Add columns with defaults, create tables, back
    fill in a separate statement if needed.
-4. **Derived tables do not need migrations.** `files`, `chunks`, `chunks_fts`
-   and `vectors` are recreated by `engram reset`; change `schema.sql` only.
+4. **Schema changes always need a migration.** `schema.sql` is the frozen v1
+   baseline; editing it would leave existing indexes missing columns. Add a
+   file instead, including for derived tables.
 5. **One concern per file**, with a comment saying why the change exists.

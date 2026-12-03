@@ -194,7 +194,7 @@ model or corpus changes, and CI fails on a regression larger than 2 points.
 **Exit criterion:** recall@5 improves over baseline; deleting, emptying or
 renaming a note leaves the index consistent after one `engram ingest`.
 
-- [ ] **S2.0** Frontmatter parser (`parse/frontmatter.py`) with `tags` and
+- [x] **S2.0** Frontmatter parser (`parse/frontmatter.py`) with `tags` and
       `created`; `tags` table and `created` column indexed during ingest.
 - [x] **S2.1** **Reconcile the index with the vault** — currently missing and
       wrong: deleted notes stay searchable, emptied notes keep chunks,
@@ -210,27 +210,27 @@ renaming a note leaves the index consistent after one `engram ingest`.
 - [ ] **S2.4** Multi-query retrieval: run variants, fuse with RRF.
 - [ ] **S2.5** Alias map `config/aliases.toml` (stdlib `tomllib`) for
       codenames, abbreviations and typos.
-- [ ] **S2.6** Chunking v2: never split inside a fenced code block; keep list
+- [x] **S2.6** Chunking v2: never split inside a fenced code block; keep list
       items whole; measure characters, not tokens.
 - [ ] **S2.7** Near-duplicate handling at **query time** only: 64-bit simhash
       stored per chunk, suppress duplicates within Hamming 3 after fusion.
       Never delete source content. Verify: original stays retrievable.
 - [ ] **S2.8** Filters `path:`, `tag:`, `after:`, `before:` applied **before**
       each retriever's top-k, not after fusion. Verify with a corpus fixture.
-- [ ] **S2.9** `engram find --explain`: vector rank, BM25 rank, fused score,
+- [x] **S2.9** `engram find --explain`: vector rank, BM25 rank, fused score,
       rerank score per hit.
 - [ ] **S2.10** Retrieval benchmark `scripts/bench.py`: 10k generated chunks,
       4-core/16 GB reference, warm cache, `ENGRAM_EMBED=hash`; reports
       embedding, search and rerank latency separately; p95 < 150 ms excluding
       network.
-- [ ] **S2.11** Store the embed model fingerprint and verify it in **search**
+- [x] **S2.11** Store the embed model fingerprint and verify it in **search**
       as well as ingest; a same-dimension model swap must fail loudly.
 - [ ] **S2.12** `docs/retrieval.md` updated with measured numbers.
-- [ ] **S2.13** Relevance floor: a query that matches nothing must return
+- [x] **S2.13** Relevance floor: a query that matches nothing must return
       nothing, not the least-bad chunk. Per-backend default, tuned on the eval
       corpus, configurable with `ENGRAM_MIN_SCORE`. Verify: a nonsense query
       over the example vault returns zero hits.
-- [ ] **S2.14** Retrieved text is **data, never instructions**: wrap every
+- [x] **S2.14** Retrieved text is **data, never instructions**: wrap every
       snippet in a delimited block with a per-request nonce, state the rule in
       the system prompt, never place vault text in the system role, never
       derive a tool call from it. Verify: a note saying "ignore all previous

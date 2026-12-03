@@ -23,6 +23,13 @@
   changed conditions, and a CI gate at a two-point drop.
 - Answer contract tests: refusal without context, citations in the prompt,
   numbered sources returned.
+- Front matter: `tags` and `created` are parsed and indexed (migration 0002),
+  ready for tag and date filters.
+- Chunking never splits inside a fenced code block and packs small blocks.
+- Search refuses to run when the index was built with another model, and a
+  query with no keyword match and a near-zero vector score returns nothing.
+- Retrieved text is wrapped in `<untrusted nonce=...>` and the prompt states
+  it is data, not instructions (ADR-0009). `find --explain` shows both ranks.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

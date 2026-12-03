@@ -47,13 +47,18 @@ def _cmd_ingest(args) -> int:
 
 def _cmd_find(args) -> int:
     cfg = config.load()
-    hits = api.search(_connect(cfg), cfg, args.query, k=args.k)
+    hits = api.search(_connect(cfg), cfg, args.query, k=args.k, explain=args.explain)
     if not hits:
         print("nothing found")
         return 1
     for hit in hits:
         heading = hit["heading"] or DASH
         print(f"{hit['cosine']:.3f}  {hit['path']} {ARROW} {heading}")
+        if args.explain:
+            print(
+                f"       vector #{hit['vector_rank']}  bm25 #{hit['fts_rank']}  "
+                f"rrf {hit['rrf']:.4f}"
+            )
         print(f"       {hit['snippet'][:200]}\n")
     return 0
 
@@ -216,6 +221,9 @@ def build_parser() -> argparse.ArgumentParser:
     find = sub.add_parser("find", help="search without the model")
     find.add_argument("query")
     find.add_argument("-k", type=int, default=5)
+    find.add_argument(
+        "--explain", action="store_true", help="show vector and keyword ranks"
+    )
     find.set_defaults(func=_cmd_find)
 
     ask = sub.add_parser("ask", help="answer with citations")

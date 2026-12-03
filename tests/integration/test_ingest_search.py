@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from engram import api, config
+from engram.core.errors import IndexStale
 from engram.store import sqlite
 
 
@@ -108,6 +109,22 @@ class IngestSearchTest(unittest.TestCase):
         api.ingest(self.conn, self.cfg)
         with self.assertRaises(RuntimeError):
             api.ingest(self.conn, replace(self.cfg, embed_dim=128))
+
+    def test_search_refuses_vectors_from_another_model(self):
+        api.ingest(self.conn, self.cfg)
+        with self.assertRaises(IndexStale):
+            api.search(self.conn, replace(self.cfg, embed_dim=128), "Kafka")
+
+    def test_a_query_that_matches_nothing_returns_nothing(self):
+        api.ingest(self.conn, self.cfg)
+        self.assertEqual(api.search(self.conn, self.cfg, "zanzibar quokka"), [])
+
+    def test_explain_reports_both_ranks(self):
+        api.ingest(self.conn, self.cfg)
+        hits = api.search(self.conn, self.cfg, "Kafka operational cost", explain=True)
+        self.assertIn("vector_rank", hits[0])
+        self.assertIn("fts_rank", hits[0])
+        self.assertGreaterEqual(hits[0]["vector_rank"], 1)
 
 
 if __name__ == "__main__":

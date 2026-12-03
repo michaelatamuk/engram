@@ -1,8 +1,8 @@
-"""Markdown -> chunks, split on headings and then on size.
+"""Markdown -> chunks, split on headings and on block boundaries.
 
-Heading-aware splitting matters more than the exact chunk size: a chunk that
-carries its section path ("Deploy > Rollback") retrieves far better than an
-anonymous 512-token window.
+Two rules matter more than the exact size: a chunk carries its section path,
+and nothing is ever cut inside a fenced code block. Small blocks are packed
+together so a section of one-line items does not become a pile of fragments.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 _FRONT_MATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.S)
+_FENCE_PREFIXES = ("```", "~~~")
 
 SEPARATOR = " \u203a "
 
@@ -52,15 +53,51 @@ def _sections(md: str):
         yield heading, body
 
 
-def windows(text: str, size: int, overlap: int):
-    if len(text) <= size:
-        yield text
-        return
+def blocks(text: str) -> list[str]:
+    """Paragraphs, list runs and whole fenced code blocks."""
+    out: list[str] = []
+    buf: list[str] = []
+    fence: str | None = None
 
-    # A nonsensical overlap must not turn into a one-character step.
+    for line in text.splitlines():
+        stripped = line.strip()
+
+        if fence is not None:
+            buf.append(line)
+            if stripped.startswith(fence):
+                out.append("\n".join(buf))
+                buf = []
+                fence = None
+            continue
+
+        if stripped.startswith(_FENCE_PREFIXES):
+            if buf:
+                out.append("\n".join(buf))
+                buf = []
+            fence = stripped[:3]
+            buf.append(line)
+            continue
+
+        if not stripped:
+            if buf:
+                out.append("\n".join(buf))
+                buf = []
+            continue
+
+        buf.append(line)
+
+    if buf:
+        out.append("\n".join(buf))
+    return out
+
+
+def _is_fence(block: str) -> bool:
+    return block.lstrip().startswith(_FENCE_PREFIXES)
+
+
+def _split_text(text: str, size: int, overlap: int):
     if overlap < 0 or overlap >= size:
         overlap = 0
-
     step = size - overlap
     for start in range(0, len(text), step):
         piece = text[start : start + size]
@@ -68,6 +105,29 @@ def windows(text: str, size: int, overlap: int):
             yield piece
         if start + size >= len(text):
             break
+
+
+def windows(text: str, size: int, overlap: int):
+    """Pack blocks up to `size`; hard-split only text, never code."""
+    buffer = ""
+
+    for block in blocks(text):
+        candidate = f"{buffer}\n\n{block}" if buffer else block
+        if len(candidate) <= size:
+            buffer = candidate
+            continue
+
+        if buffer:
+            yield buffer
+
+        if len(block) <= size or _is_fence(block):
+            buffer = block
+        else:
+            yield from _split_text(block, size, overlap)
+            buffer = ""
+
+    if buffer:
+        yield buffer
 
 
 def split(md: str, size: int = 1200, overlap: int = 200) -> list[Chunk]:
