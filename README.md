@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="342 Python tests" src="https://img.shields.io/badge/tests-342%20Python%20%2B%2019%20Vitest-2ea043">
+  <img alt="353 Python tests" src="https://img.shields.io/badge/tests-353%20Python%20%2B%2019%20Vitest-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -262,7 +262,7 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 ## Develop
 
 ```bash
-python -m unittest discover -s tests -t . -v   # 342 tests
+python -m unittest discover -s tests -t . -v   # 353 tests
 npm --prefix web run typecheck
 npm --prefix web run test                      # 19 Vitest
 npm --prefix web run e2e                       # Playwright: flow, PDF, axe, mobile
