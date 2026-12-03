@@ -6,7 +6,7 @@ import type { Hit } from "../api/types";
 import { AnswerPanel } from "../components/answer";
 import { Highlight } from "../components/highlight";
 import { SourcePanel } from "../components/source";
-import { navigate, route, searchResults, selected, source } from "../store";
+import { navigate, rememberQuery, route, searchResults, selected, source } from "../store";
 
 export function SearchView({ query }: { query: string }) {
   const text = useSignal(query);
@@ -59,6 +59,10 @@ export function SearchView({ query }: { query: string }) {
     document.querySelector(".hit.selected")?.scrollIntoView({ block: "nearest" });
   }, [selected.value]);
 
+  const filters = query
+    .split(/\s+/)
+    .filter((token) => /^(path|tag|after|before):/.test(token));
+
   return (
     <>
       <div>
@@ -67,7 +71,10 @@ export function SearchView({ query }: { query: string }) {
           onSubmit={(event) => {
             event.preventDefault();
             const value = text.value.trim();
-            if (value) navigate({ name: "search", q: value });
+            if (value) {
+              rememberQuery(value);
+              navigate({ name: "search", q: value });
+            }
           }}
         >
           <input
@@ -100,6 +107,28 @@ export function SearchView({ query }: { query: string }) {
         </form>
 
         <AnswerPanel question={query} request={askCount.value} />
+
+        {filters.length > 0 ? (
+          <div class="chips">
+            {filters.map((token) => (
+              <button
+                class="chip filter"
+                type="button"
+                key={token}
+                title="Remove this filter"
+                onClick={() => {
+                  const rest = query
+                    .split(/\s+/)
+                    .filter((part) => part !== token)
+                    .join(" ");
+                  navigate({ name: "search", q: rest });
+                }}
+              >
+                {token} ×
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <p class="visually-hidden" aria-live="polite">
           {loading.value ? "Searching" : `${items.value?.length ?? 0} passages`}

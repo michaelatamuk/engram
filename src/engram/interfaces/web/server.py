@@ -128,7 +128,9 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.settimeout(30)
 
             with closing(sqlite.connect(cfg.db_path)) as conn:
-                for event in api.answer_stream(conn, cfg, question):
+                for event in api.answer_stream(
+                    conn, cfg, question, history=body.get("history")
+                ):
                     payload = (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
                     self.wfile.write(f"{len(payload):X}\r\n".encode("ascii"))
                     self.wfile.write(payload + b"\r\n")

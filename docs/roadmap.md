@@ -420,7 +420,7 @@ over `fetch` with the token; every citation opens its exact passage.
 - [x] **S8.1** Instant search with 120 ms debounce and `AbortController`.
 - [x] **S8.2** Result card: breadcrumb, heading, snippet with matched terms
       highlighted via safe DOM APIs (never `innerHTML` from content).
-- [ ] **S8.3** Filter chips bound to the query syntax.
+- [x] **S8.3** Filter chips bound to the query syntax.
 - [x] **S8.4** Streaming via `fetch()` + `ReadableStream` — **not**
       `EventSource`, which cannot send Basic auth. Heartbeat, `no-cache`,
       `X-Accel-Buffering: no`; works with `ENGRAM_TOKEN` set.
@@ -432,13 +432,13 @@ over `fetch` with the token; every citation opens its exact passage.
 - [x] **S8.7** Fixed source panel beside the answer (no resizable divider).
 - [x] **S8.8** Distinct states: no results ≠ no answer ≠ model unavailable.
 - [x] **S8.9** Copy answer with citations as markdown.
-- [ ] **S8.10** Save answer as a note through `POST /api/notes`.
-- [ ] **S8.11** Query history and recent notes in the palette.
+- [x] **S8.10** Save answer as a note through `POST /api/notes`.
+- [x] **S8.11** Query history and recent notes in the palette.
 - [x] **S8.12** `aria-live="polite"` on the answer; announce completion only.
-- [ ] **S8.13** Multi-turn ask: follow-ups keep the prior sources and thread.
-- [ ] **S8.14** Scoped ask: current note, current tag or selected results;
+- [x] **S8.13** Multi-turn ask: follow-ups keep the prior sources and thread.
+- [x] **S8.14** Scoped ask: current note, current tag or selected results;
       sources stay inside the scope.
-- [ ] **S8.15** Answer feedback ("useful / not useful") stored with sources;
+- [x] **S8.15** Answer feedback ("useful / not useful") stored with sources;
       export creates a `questions.real.yaml` entry.
 - [ ] **S8.16** Faithfulness: every sentence carries a citation; an optional
       verifier pass flags unsupported sentences; the UI marks them instead of

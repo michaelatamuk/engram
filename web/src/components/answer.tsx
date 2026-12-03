@@ -21,6 +21,8 @@ export function AnswerPanel({
   );
   const error = useSignal("");
   const runs = useRef(0);
+  const history = useRef<{ q: string; a: string }[]>([]);
+  const feedback = useSignal<"useful" | "not" | null>(null);
 
   useEffect(() => {
     if (request === 0) return;
@@ -33,6 +35,7 @@ export function AnswerPanel({
     sources.value = [];
     error.value = "";
     status.value = "streaming";
+    feedback.value = null;
 
     const apply = (event: {
       type: string;
@@ -55,7 +58,7 @@ export function AnswerPanel({
         const response = await fetch("/api/ask/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q: question }),
+          body: JSON.stringify({ q: question, history: history.current }),
           credentials: "same-origin",
           signal: controller.signal,
         });
@@ -84,6 +87,12 @@ export function AnswerPanel({
 
         if (run !== runs.current || status.value === "error") return;
         status.value = text.value === NO_ANSWER ? "empty" : "done";
+        if (status.value === "done") {
+          history.current = [
+            ...history.current,
+            { q: question, a: text.value },
+          ].slice(-2);
+        }
       } catch (cause) {
         if (run !== runs.current) return;        if (controller.signal.aborted) {
           error.value = "The model endpoint did not answer in time.";
@@ -107,6 +116,29 @@ export function AnswerPanel({
       .join("\n");
     await navigator.clipboard.writeText(`${text.value}\n\n${citations}`);
     pushToast("Answer copied");
+  };
+
+  const save = async () => {
+    const citations = sources.value
+      .map((item) => `- [${item.n}] ${item.path} › ${item.heading}`)
+      .join("\n");
+    const content = `# ${question}\n\n${text.value}\n\n## Sources\n\n${citations}\n`;
+    await fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
+    });
+    pushToast("Saved to inbox");
+  };
+
+  const sendFeedback = async (useful: boolean) => {
+    await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: question, useful, sources: sources.value }),
+    });
+    feedback.value = useful ? "useful" : "not";
+    pushToast("Thanks, that helps");
   };
 
   return (
@@ -135,11 +167,34 @@ export function AnswerPanel({
           <div class="answer-text">{text.value}</div>
           {status.value === "streaming" ? <span class="caret" /> : null}
           {status.value === "done" ? (
-            <div class="answer-actions">
-              <button class="button ghost" type="button" onClick={copy}>
-                Copy with sources
-              </button>
-            </div>
+            <>
+              <div class="answer-actions">
+                <button class="button ghost" type="button" onClick={copy}>
+                  Copy with sources
+                </button>
+                <button class="button ghost" type="button" onClick={save}>
+                  Save as note
+                </button>
+              </div>
+              <div class="answer-actions">
+                <button
+                  class="button ghost"
+                  type="button"
+                  disabled={feedback.value !== null}
+                  onClick={() => sendFeedback(true)}
+                >
+                  {feedback.value === "useful" ? "Marked useful" : "Useful"}
+                </button>
+                <button
+                  class="button ghost"
+                  type="button"
+                  disabled={feedback.value !== null}
+                  onClick={() => sendFeedback(false)}
+                >
+                  {feedback.value === "not" ? "Marked not useful" : "Not useful"}
+                </button>
+              </div>
+            </>
           ) : null}
         </>
       )}

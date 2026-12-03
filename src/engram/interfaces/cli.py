@@ -518,6 +518,10 @@ def build_parser() -> argparse.ArgumentParser:
     contra.add_argument("--eval", default=None, help="score against a labelled file")
     contra.set_defaults(func=_cmd_contradictions)
 
+    feedback = sub.add_parser("feedback", help="useful answers as candidate eval questions")
+    feedback.add_argument("--export", default=None, help="write a YAML question file")
+    feedback.set_defaults(func=_cmd_feedback)
+
     dig = sub.add_parser("digest", help="what to look at today")
     dig.add_argument("--write", action="store_true", help="write notes/digest/<date>.md")
     dig.add_argument("--json", action="store_true")
@@ -617,6 +621,26 @@ def _cmd_contradictions(args) -> int:
         print(item["entity"])
         print(f"  A: {item['a']['path']}  {item['a']['snippet'][:100]}")
         print(f"  B: {item['b']['path']}  {item['b']['snippet'][:100]}")
+    return 0
+
+
+def _cmd_feedback(args) -> int:
+    import yaml
+
+    cfg = config.load()
+    rows = api.feedback_questions(_connect(cfg))
+
+    if args.export:
+        payload = [{"q": row["q"], "expect": row["expect"]} for row in rows]
+        Path(args.export).write_text(
+            yaml.safe_dump(payload, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        print(f"{len(payload)} questions written to {args.export}")
+        return 0
+
+    for row in rows:
+        print(f"{row['q']}  ->  {row['expect']}")
     return 0
 
 

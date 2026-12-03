@@ -503,7 +503,13 @@ def matches(conn, cfg: Settings, query: str) -> dict:
     }
 
 
-def answer(conn, cfg: Settings, question: str, k: int = 6) -> dict:
+def answer(
+    conn,
+    cfg: Settings,
+    question: str,
+    k: int = 6,
+    history: list[dict] | None = None,
+) -> dict:
     hits = _search(conn, cfg, question, k=k)
     try:
         sqlite.log_query(conn, _now(), question, "answer", len(hits))
@@ -516,7 +522,7 @@ def answer(conn, cfg: Settings, question: str, k: int = 6) -> dict:
 
     text = llm.chat(
         core_answer.SYSTEM,
-        core_answer.build_prompt(question, hits, core_answer.new_nonce()),
+        core_answer.build_prompt(question, hits, core_answer.new_nonce(), history),
         cfg,
     )
     return {
@@ -1506,7 +1512,13 @@ def job(job_id: str) -> dict | None:
 
 
 # ------------------------------------------------------------ streaming
-def answer_stream(conn, cfg: Settings, question: str, k: int = 6):
+def answer_stream(
+    conn,
+    cfg: Settings,
+    question: str,
+    k: int = 6,
+    history: list[dict] | None = None,
+):
     """Yield NDJSON-ready events: sources, deltas, then done or error."""
     hits = _search(conn, cfg, question, k=k)
 
@@ -1535,7 +1547,9 @@ def answer_stream(conn, cfg: Settings, question: str, k: int = 6):
         yield {"type": "done"}
         return
 
-    prompt = core_answer.build_prompt(question, hits, core_answer.new_nonce())
+    prompt = core_answer.build_prompt(
+        question, hits, core_answer.new_nonce(), history
+    )
     try:
         for delta in llm.chat_stream(core_answer.SYSTEM, prompt, cfg):
             yield {"type": "delta", "text": delta}
@@ -1544,3 +1558,24 @@ def answer_stream(conn, cfg: Settings, question: str, k: int = 6):
         return
 
     yield {"type": "done"}
+
+
+# ------------------------------------------------------------ feedback
+def record_feedback(conn, question: str, useful: bool, sources: list) -> None:
+    sqlite.add_feedback(
+        conn, _now(), question, useful, json.dumps(sources, ensure_ascii=False)
+    )
+    conn.commit()
+
+
+def feedback_questions(conn) -> list[dict]:
+    """Useful answers become candidate real eval questions."""
+    questions: list[dict] = []
+    for row in sqlite.useful_questions(conn):
+        sources = json.loads(row["sources"]) or []
+        if not sources:
+            continue
+        questions.append(
+            {"q": row["question"], "expect": str(sources[0].get("path", ""))}
+        )
+    return questions

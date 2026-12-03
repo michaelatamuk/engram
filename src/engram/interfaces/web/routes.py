@@ -75,9 +75,43 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
             return 400, {"error": "empty question"}
         with closing(_conn(cfg)) as conn:
             try:
-                return 200, api.answer(conn, cfg, question)
+                return 200, api.answer(
+                    conn, cfg, question, history=body.get("history")
+                )
             except RuntimeError as exc:
                 return 200, {"error": str(exc)}
+
+    if path == "/api/notes":
+        content = str(body.get("content") or "").strip()
+        if not content:
+            return 400, {"error": "empty content"}
+        target = body.get("path")
+        if target:
+            try:
+                return 200, api.write_note(
+                    cfg, str(target), content, body.get("expected_sha")
+                )
+            except RuntimeError as exc:
+                return 409, {"error": str(exc)}
+        return 200, api.add_capture(
+            cfg,
+            content,
+            source="answer",
+            tags=tuple(body.get("tags") or ()),
+        )
+
+    if path == "/api/feedback":
+        question = str(body.get("q") or "").strip()
+        if not question:
+            return 400, {"error": "empty question"}
+        with closing(_conn(cfg)) as conn:
+            api.record_feedback(
+                conn,
+                question,
+                bool(body.get("useful")),
+                body.get("sources") or [],
+            )
+        return 200, {"ok": True}
 
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)

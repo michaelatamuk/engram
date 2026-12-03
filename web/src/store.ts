@@ -58,3 +58,15 @@ export const source = signal<{
   start: number | null;
   end: number | null;
 } | null>(null);
+
+const HISTORY_KEY = "engram-queries";
+export const recentQueries = signal<string[]>(
+  JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as string[],
+);
+
+export function rememberQuery(query: string): void {
+  const value = query.trim();
+  if (value.length < 2) return;
+  recentQueries.value = [value, ...recentQueries.value.filter((item) => item !== value)].slice(0, 8);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(recentQueries.value));
+}

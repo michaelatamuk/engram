@@ -614,3 +614,25 @@ def touch_saved_search(conn: sqlite3.Connection, search_id: int, ts: str) -> Non
     conn.execute(
         "UPDATE saved_searches SET last_run = ? WHERE id = ?", (ts, search_id)
     )
+
+
+# ------------------------------------------------------------ feedback
+def add_feedback(
+    conn: sqlite3.Connection,
+    ts: str,
+    question: str,
+    useful: bool,
+    sources: str,
+) -> None:
+    conn.execute(
+        "INSERT INTO feedback(ts, question, useful, sources) VALUES (?, ?, ?, ?)",
+        (ts, question, 1 if useful else 0, sources),
+    )
+
+
+def useful_questions(conn: sqlite3.Connection, limit: int = 200) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT question, sources FROM feedback WHERE useful = 1 "
+        "ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()

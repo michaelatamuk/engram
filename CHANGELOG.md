@@ -107,6 +107,12 @@
   the note with the exact passage highlighted in the source panel.
 - Search updates as you type (200 ms debounce, `replaceState`, request
   abortion), so the URL follows without filling the history.
+- Answers can be saved with `POST /api/notes` (through the same write path),
+  rated with `POST /api/feedback` (stored in a `feedback` table), and exported
+  as candidate eval questions with `engram feedback --export`. Follow-up
+  questions carry the last two turns as context. Filter chips show
+  `path:`/`tag:`/`after:` tokens and remove them on click. The palette offers
+  recent searches.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { api } from "../api/client";
 import type { Hit } from "../api/types";
 import { navigate, paletteOpen, helpOpen, pushToast, toggleTheme } from "../store";
+import { recentQueries } from "../store";
 
 type Item = {
   label: string;
@@ -97,8 +98,16 @@ export function Palette() {
   }
 
   const actions = ACTIONS.filter((action) => matches(action.label, query.value));
+  const recent = query.value
+    ? []
+    : recentQueries.value.slice(0, 5).map((item) => ({
+        label: item,
+        detail: "recent search",
+        run: () => navigate({ name: "search", q: item }),
+      }));
   const items: Item[] = [
     ...actions,
+    ...recent,
     ...hits.value.map((hit) => ({
       label: hit.heading || hit.path,
       detail: hit.path,
