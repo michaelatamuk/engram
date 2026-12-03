@@ -139,6 +139,8 @@ def run(cfg: Settings) -> list[Check]:
         )
     )
     checks.append(Check("features", OK, features))
+    if cfg.rerank:
+        checks.append(Check("reranker", OK, cfg.rerank_backend))
 
     return checks
 

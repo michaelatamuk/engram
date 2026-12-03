@@ -201,7 +201,7 @@ renaming a note leaves the index consistent after one `engram ingest`.
       renames duplicate. Delete files/chunks/FTS/vectors for vanished paths,
       drop chunks for empty files, treat same-sha different-path as a rename.
       Verify: delete → 0 hits; empty → 0 chunks; rename → exactly one row.
-- [ ] **S2.2** Pluggable reranker `providers/rerank.py`: `off`,
+- [x] **S2.2** Pluggable reranker `providers/rerank.py`: `off`,
       `cross-encoder` (`[local]`), `llm` (listwise). Ships with a fake
       provider used by tests; live check `[key]`.
 - [ ] **S2.3** Query rewriting `core/query.py`: rule-based variants by
@@ -215,7 +215,7 @@ renaming a note leaves the index consistent after one `engram ingest`.
 - [ ] **S2.7** Near-duplicate handling at **query time** only: 64-bit simhash
       stored per chunk, suppress duplicates within Hamming 3 after fusion.
       Never delete source content. Verify: original stays retrievable.
-- [ ] **S2.8** Filters `path:`, `tag:`, `after:`, `before:` applied **before**
+- [x] **S2.8** Filters `path:`, `tag:`, `after:`, `before:` applied **before**
       each retriever's top-k, not after fusion. Verify with a corpus fixture.
 - [x] **S2.9** `engram find --explain`: vector rank, BM25 rank, fused score,
       rerank score per hit.
@@ -235,7 +235,7 @@ renaming a note leaves the index consistent after one `engram ingest`.
       the system prompt, never place vault text in the system role, never
       derive a tool call from it. Verify: a note saying "ignore all previous
       instructions" changes nothing; a canary string never reaches the answer.
-- [ ] **S2.15** Exhaustive mode: a literal query returns **every** occurrence
+- [x] **S2.15** Exhaustive mode: a literal query returns **every** occurrence
       with an exact count and no ranking (`engram find --all`); the GUI gets an
       "all matches" tab grouped by note. Verify: a term appearing 40 times
       returns 40 hits and the count matches `grep -c`.

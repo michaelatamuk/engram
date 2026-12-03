@@ -47,7 +47,16 @@ def _cmd_ingest(args) -> int:
 
 def _cmd_find(args) -> int:
     cfg = config.load()
-    hits = api.search(_connect(cfg), cfg, args.query, k=args.k, explain=args.explain)
+    conn = _connect(cfg)
+
+    if args.all:
+        found = api.matches(conn, cfg, args.query)
+        print(f"{found['total']} matches for {found['term']!r}")
+        for row in found["files"]:
+            print(f"{row['count']:>6}  {row['path']}")
+        return 0 if found["total"] else 1
+
+    hits = api.search(conn, cfg, args.query, k=args.k, explain=args.explain)
     if not hits:
         print("nothing found")
         return 1
@@ -223,6 +232,11 @@ def build_parser() -> argparse.ArgumentParser:
     find.add_argument("-k", type=int, default=5)
     find.add_argument(
         "--explain", action="store_true", help="show vector and keyword ranks"
+    )
+    find.add_argument(
+        "--all",
+        action="store_true",
+        help="exhaustive literal search: every occurrence with a count",
     )
     find.set_defaults(func=_cmd_find)
 

@@ -11,10 +11,12 @@ from pathlib import Path
 from .config import Settings
 from .core import answer as core_answer
 from .core import chunk as core_chunk
+from .core import query as core_query
 from .core import search as core_search
 from .core.errors import IndexStale
 from .parse import SUPPORTED, read_document
 from .providers import embeddings, llm
+from .providers import rerank as reranker
 from .store import sqlite, vectors
 
 STARTER_NOTE = """# Welcome
@@ -35,13 +37,15 @@ class VectorCache:
         self._stamp: tuple | None = None
         self.ids: list[int] = []
         self.matrix: list[list[float]] = []
+        self.file_of: dict[int, int] = {}
 
     def load(self, conn, db_key: str) -> tuple[list[int], list[list[float]]]:
         stamp, rows = sqlite.all_vectors(conn)
         token = (db_key, stamp)
         if token != self._stamp:
-            self.ids = [chunk_id for chunk_id, _ in rows]
-            self.matrix = [vectors.unpack(blob) for _, blob in rows]
+            self.ids = [chunk_id for chunk_id, _, _ in rows]
+            self.file_of = {chunk_id: file_id for chunk_id, file_id, _ in rows}
+            self.matrix = [vectors.unpack(blob) for _, _, blob in rows]
             self._stamp = token
         return self.ids, self.matrix
 
@@ -189,19 +193,50 @@ def search(
     explain: bool = False,
 ) -> list[dict]:
     _ensure_model(conn, cfg)
+
+    parsed = core_query.parse(query)
+    if not parsed.text:
+        return []
+
+    allowed: set[int] | None = None
+    if parsed.filters.any():
+        allowed = sqlite.file_ids_for(
+            conn,
+            path=parsed.filters.path,
+            tags=parsed.filters.tags,
+            after=parsed.filters.after,
+            before=parsed.filters.before,
+        )
+        if allowed is not None and not allowed:
+            return []
+
     ids, matrix = _cache.load(conn, str(cfg.db_path))
+    file_of = _cache.file_of
 
     vector_rank: list[int] = []
     score_by_id: dict[int, float] = {}
+    fetch = pool * 4 if allowed is not None else pool
 
     if matrix:
-        query_vec = embeddings.embed([query], cfg)[0]
+        query_vec = embeddings.embed([parsed.text], cfg)[0]
         scores = vectors.cosine(query_vec, matrix)
-        order = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:pool]
-        vector_rank = [ids[index] for index in order]
-        score_by_id = {ids[index]: scores[index] for index in order}
+        order = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:fetch]
+        for index in order:
+            chunk_id = ids[index]
+            if allowed is not None and file_of.get(chunk_id) not in allowed:
+                continue
+            vector_rank.append(chunk_id)
+            score_by_id[chunk_id] = scores[index]
+            if len(vector_rank) >= pool:
+                break
 
-    fts_rank = sqlite.fts_search(conn, core_search.fts_query(query), pool)
+    fts_rank = [
+        chunk_id
+        for chunk_id in sqlite.fts_search(
+            conn, core_search.fts_query(parsed.text), fetch
+        )
+        if allowed is None or file_of.get(chunk_id) in allowed
+    ][:pool]
 
     # A query that matches nothing must return nothing, not the least-bad chunk.
     if not fts_rank:
@@ -242,7 +277,65 @@ def search(
             item["fts_rank"] = fts_position.get(chunk_id)
         results.append(item)
 
+    if cfg.rerank and len(results) > 1:
+        head = reranker.rerank(parsed.text, results[: cfg.rerank_top], cfg)
+        results = head + results[cfg.rerank_top:]
+
     return results[:k]
+
+
+def matches(conn, cfg: Settings, query: str) -> dict:
+    """Exhaustive literal search: every occurrence, not the best five.
+
+    Reads the files from the vault so the count is exact even with overlapping
+    chunks. This is the expensive mode; it is not on the answer path.
+    """
+    parsed = core_query.parse(query)
+    term = parsed.text
+    if not term:
+        return {"term": "", "total": 0, "files": [], "scanned": 0}
+
+    allowed: set[int] | None = None
+    if parsed.filters.any():
+        allowed = sqlite.file_ids_for(
+            conn,
+            path=parsed.filters.path,
+            tags=parsed.filters.tags,
+            after=parsed.filters.after,
+            before=parsed.filters.before,
+        )
+        if allowed is not None and not allowed:
+            return {"term": term, "total": 0, "files": [], "scanned": 0}
+
+    needle = term.lower()
+    per_file: dict[str, int] = {}
+    scanned = 0
+
+    for row in sqlite.all_files(conn):
+        if allowed is not None and row["id"] not in allowed:
+            continue
+        path = cfg.vault / row["path"]
+        try:
+            text = read_document(path).text
+        except OSError:
+            continue
+        scanned += 1
+        count = text.lower().count(needle)
+        if count:
+            per_file[row["path"]] = count
+
+    files = [
+        {"path": path, "count": count}
+        for path, count in sorted(
+            per_file.items(), key=lambda pair: pair[1], reverse=True
+        )
+    ]
+    return {
+        "term": term,
+        "total": sum(per_file.values()),
+        "files": files,
+        "scanned": scanned,
+    }
 
 
 def answer(conn, cfg: Settings, question: str, k: int = 6) -> dict:

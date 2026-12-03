@@ -31,6 +31,9 @@ class Settings:
 
     # Kill switches (ADR-0008 territory): a feature can always be turned off.
     rerank: bool
+    rerank_backend: str
+    rerank_model: str
+    rerank_top: int
     memory: bool
     graph: bool
     pwa: bool
@@ -62,9 +65,23 @@ def _float_or_none(name: str) -> float | None:
     return float(raw)
 
 
+def _rerank() -> tuple[bool, str]:
+    """`ENGRAM_RERANK` is both a kill switch and a backend selector.
+
+    off | on (= llm) | fake | cross-encoder | llm
+    """
+    raw = (os.getenv("ENGRAM_RERANK") or "off").strip().lower()
+    if raw in {"", "0", "off", "false", "no", "disabled"}:
+        return False, "off"
+    if raw in {"1", "on", "true", "yes"}:
+        return True, "llm"
+    return True, raw
+
+
 def load(home: Path | None = None) -> Settings:
     """Read settings, rooted at ``home`` (ENGRAM_HOME, default: cwd)."""
     base = Path(home).expanduser().resolve() if home else _path("ENGRAM_HOME", Path.cwd())
+    rerank_on, rerank_backend = _rerank()
     return Settings(
         home=base,
         vault=_path("ENGRAM_VAULT", base / "vault"),
@@ -81,7 +98,10 @@ def load(home: Path | None = None) -> Settings:
         chunk_overlap=_int("ENGRAM_CHUNK_OVERLAP", 200),
         min_score=_float_or_none("ENGRAM_MIN_SCORE"),
         token=_str("ENGRAM_TOKEN", ""),
-        rerank=_flag("ENGRAM_RERANK"),
+        rerank=rerank_on,
+        rerank_backend=rerank_backend,
+        rerank_model=_str("ENGRAM_RERANK_MODEL", "BAAI/bge-reranker-v2-m3"),
+        rerank_top=_int("ENGRAM_RERANK_TOP", 20),
         memory=_flag("ENGRAM_MEMORY"),
         graph=_flag("ENGRAM_GRAPH"),
         pwa=_flag("ENGRAM_PWA"),

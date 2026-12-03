@@ -217,10 +217,76 @@ def put_vector(
 
 def all_vectors(
     conn: sqlite3.Connection,
-) -> tuple[tuple[int, int], list[tuple[int, bytes]]]:
+) -> tuple[tuple[int, int], list[tuple[int, int, bytes]]]:
     """Every stored vector plus a cheap stamp for cache invalidation."""
     count, top = conn.execute(
         "SELECT COUNT(*), COALESCE(MAX(chunk_id), 0) FROM vectors"
     ).fetchone()
-    rows = conn.execute("SELECT chunk_id, data FROM vectors ORDER BY chunk_id").fetchall()
-    return (count, top), [(row[0], row[1]) for row in rows]
+    rows = conn.execute(
+        """
+        SELECT v.chunk_id, c.file_id, v.data
+        FROM vectors v
+        JOIN chunks c ON c.id = v.chunk_id
+        ORDER BY v.chunk_id
+        """
+    ).fetchall()
+    return (count, top), [(row[0], row[1], row[2]) for row in rows]
+
+
+def file_ids_for(
+    conn: sqlite3.Connection,
+    path: str | None = None,
+    tags: tuple[str, ...] = (),
+    after: str | None = None,
+    before: str | None = None,
+) -> set[int] | None:
+    """Files matching structured filters, or None when there are none."""
+    clauses: list[str] = []
+    params: list[object] = []
+
+    if path:
+        clauses.append("path LIKE ?")
+        params.append(f"%{path}%")
+    if after:
+        clauses.append("COALESCE(created, '') >= ?")
+        params.append(after)
+    if before:
+        clauses.append("COALESCE(created, '') <= ?")
+        params.append(before)
+    for tag in tags:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM tags t WHERE t.file_id = files.id AND t.tag = ?)"
+        )
+        params.append(tag)
+
+    if not clauses:
+        return None
+
+    sql = "SELECT id FROM files WHERE " + " AND ".join(clauses)
+    return {row[0] for row in conn.execute(sql, params)}
+
+
+def chunks_with_term(
+    conn: sqlite3.Connection,
+    term: str,
+    file_ids: set[int] | None = None,
+    limit: int = 5000,
+) -> list[sqlite3.Row]:
+    """Chunks containing the literal term, for exhaustive match counting."""
+    sql = """
+        SELECT c.id, c.heading, c.text, f.path
+        FROM chunks c
+        JOIN files f ON f.id = c.file_id
+        WHERE instr(lower(c.text), lower(?)) > 0
+    """
+    params: list[object] = [term]
+
+    if file_ids is not None:
+        if not file_ids:
+            return []
+        sql += f" AND c.file_id IN ({','.join('?' * len(file_ids))})"
+        params.extend(file_ids)
+
+    sql += " ORDER BY f.path, c.ord LIMIT ?"
+    params.append(limit)
+    return conn.execute(sql, params).fetchall()

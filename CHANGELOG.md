@@ -30,6 +30,11 @@
   query with no keyword match and a near-zero vector score returns nothing.
 - Retrieved text is wrapped in `<untrusted nonce=...>` and the prompt states
   it is data, not instructions (ADR-0009). `find --explain` shows both ranks.
+- Query filters `path:`, `tag:`, `after:` and `before:` are applied before
+  retrieval, not after fusion.
+- Pluggable reranker (`off`, `fake`, `cross-encoder`, `llm`), off by default
+  so a search never costs a model call unless configured.
+- `engram find --all` counts every literal occurrence per file.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 
