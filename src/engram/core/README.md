@@ -11,6 +11,8 @@ core/
     chunk.py
     entities.py
     links.py
+    properties.py     # reserved keys, flat values, typed coercion
+    slug.py           # filename-safe slugs
     tasks.py
   retrieval/         # query -> ranked ids
     query.py         # filters, variants, FTS quoting

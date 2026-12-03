@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `engram.application` is now the real use-case layer: indexing, notes,
+  properties, search, digest, backup/export, settings/health and reading live
+  in focused modules under `application/`, and `application/reading.py` became
+  a package. `api.py` re-exports every moved name, so imports through the
+  facade are unchanged. `import-linter` now enforces that `application` does
+  not import `api`, and the old lazy `api` imports are gone. Pure helpers
+  moved to `core/text/slug.py` and `core/text/properties.py`.
 - `core` is split by domain: `text/` (chunk, entities, links, tasks),
   `retrieval/` (query, ranking, simhash, metrics) and `prompting/` (prompt).
   `search.py` became `retrieval/ranking.py`, `answer.py` became

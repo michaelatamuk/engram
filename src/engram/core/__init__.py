@@ -22,7 +22,7 @@ from __future__ import annotations
 from . import errors
 from .prompting import prompt
 from .retrieval import metrics, query, ranking, simhash
-from .text import chunk, entities, links, tasks
+from .text import chunk, entities, links, properties, slug, tasks
 
 __all__ = [
     "chunk",
@@ -31,8 +31,10 @@ __all__ = [
     "links",
     "metrics",
     "prompt",
+    "properties",
     "query",
     "ranking",
     "simhash",
+    "slug",
     "tasks",
 ]

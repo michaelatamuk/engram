@@ -1,6 +1,7 @@
-"""Use cases: the seam where core logic meets storage and providers.
+"""Public facade for the application use cases.
 
-Interfaces (CLI, web, MCP) call these functions and nothing else.
+Interfaces (CLI, web, MCP) import from here. The implementation lives in
+``engram.application`` and is re-exported so older import paths keep working.
 """
 
 from __future__ import annotations
@@ -12,541 +13,75 @@ import threading
 import urllib.error
 import urllib.request
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import yaml
 
-from . import aliases as alias_map
+from .application.clock import now
+from .application.index import entity_names as _entity_names
+from .application.index import index_highlight as _index_highlight
+from .application.index import ingest, reanchor_highlights
+from .application.index import record_entities as _record_entities
+from .application.notes import delete_note, resolve_note, write_note
+from .application.search import _cache, _search
+from .application.search import take_model_call as _take_model_call
 from .config import Settings
 from .core import chunk as core_chunk
-from .core import entities as core_entities
 from .core import links as core_links
 from .core import prompt as core_prompt
-from .core import query as core_query
 from .core import simhash as core_simhash
-from .core import tasks as core_tasks
-from .core.errors import Conflict, EngramError, IndexStale
-from .core.retrieval import ranking as core_ranking
+from .core.errors import Conflict, EngramError, IndexStale  # noqa: F401
+from .core.text.properties import PROPERTY_TYPES, RESERVED_META, coerce_property  # noqa: F401
+from .core.text.slug import slugify
 from .log import get
-from .parse import SUPPORTED, Document, frontmatter, read_document
+from .parse import SUPPORTED, Document, frontmatter, read_document  # noqa: F401
 from .parse import url as url_reader
 from .parse.importers import enex as enex_importer
 from .parse.importers import tree as tree_importer
-from .providers import embeddings, llm
-from .providers import rerank as reranker
+from .providers import llm
 from .store import sqlite, vectors
 
 log = get("api")
-_MODEL_STATE = threading.local()
+_now = now
+_slug = slugify
 
 
-def _start_model_query(cfg: Settings) -> None:
-    _MODEL_STATE.used = 0
-    _MODEL_STATE.limit = cfg.model_calls_per_query
 
 
-def _take_model_call() -> bool:
-    used = int(getattr(_MODEL_STATE, "used", 0))
-    limit = int(getattr(_MODEL_STATE, "limit", 3))
-    if used >= limit:
-        return False
-    _MODEL_STATE.used = used + 1
-    return True
 
-EXCLUDED_PARTS = {".engram-trash", ".git", ".obsidian", "node_modules", ".venv"}
 
-STARTER_NOTE = """# Welcome
 
-This vault is empty. Write `.md` files here, then run:
 
-```bash
-engram ingest
-engram find "something you wrote"
-```
-"""
 
 
-def _as_matrix(rows: list[list[float]]) -> Any:
-    """Keep vectors as one array so a query does not rebuild it every time."""
-    try:
-        import numpy as np
-    except ImportError:
-        return rows
-    return np.asarray(rows, dtype="float32")
 
-
-class VectorCache:
-    """All vectors in memory, invalidated by a cheap (db, count, top-id) stamp."""
-    def __init__(self) -> None:
-        self._stamp: tuple | None = None
-        self.ids: list[int] = []
-        self.matrix: Any = []
-        self.file_of: dict[int, int] = {}
-
-    def load(self, conn, db_key: str) -> tuple[list[int], Any]:
-        stamp, rows = sqlite.all_vectors(conn)
-        token = (db_key, stamp)
-        if token != self._stamp:
-            self.ids = [chunk_id for chunk_id, _, _ in rows]
-            self.file_of = {chunk_id: file_id for chunk_id, file_id, _ in rows}
-            self.matrix = _as_matrix([vectors.unpack(blob) for _, _, blob in rows])
-            self._stamp = token
-        return self.ids, self.matrix
-
-
-_cache = VectorCache()
-
-
-def ensure_vault(cfg: Settings) -> Path:
-    vault = cfg.vault
-    if not vault.exists():
-        vault.mkdir(parents=True, exist_ok=True)
-        (vault / "README.md").write_text(STARTER_NOTE, encoding="utf-8")
-    return vault
-
-
-def _model_key(cfg: Settings) -> str:
-    return f"{cfg.embed_backend}:{cfg.embed_model}:{cfg.embed_dim}"
-
-
-_CHECKED: set[tuple[str, str]] = set()
-
-
-def _ensure_model(conn, cfg: Settings) -> None:
-    """Search must not silently compare vectors from two different models."""
-    key = (str(cfg.db_path), _model_key(cfg))
-    if key in _CHECKED:
-        return
-    stored = sqlite.meta_get(conn, "embed_model")
-    if stored is not None and stored != _model_key(cfg):
-        raise IndexStale(
-            f"index was built with {stored!r}, config now says {_model_key(cfg)!r}. "
-            "Run `engram ingest --reset`."
-        )
-    _CHECKED.add(key)
-
-
-def _floor(cfg: Settings) -> float:
-    """Minimum vector score when keyword search found nothing.
-
-    The hash stub produces exactly zero for unrelated text, so a small floor
-    removes noise there. Real embeddings have a high baseline similarity and
-    get no floor unless one is configured.
-    """
-    if cfg.min_score is not None:
-        return cfg.min_score
-    return 0.05 if cfg.embed_backend == "hash" else 0.0
-
-
-def _check_model(conn, cfg: Settings) -> None:
-    stored = sqlite.meta_get(conn, "embed_model")
-    current = _model_key(cfg)
-    if stored is None:
-        sqlite.meta_set(conn, "embed_model", current)
-        return
-    if stored != current:
-        raise IndexStale(
-            f"index was built with {stored!r}, config now says {current!r}. "
-            "Run `engram ingest --reset`."
-        )
-
-
-_INGEST_LOCK = threading.Lock()
-
-
-def ingest(
-    conn, cfg: Settings, full: bool = False, reconcile: bool = True
-) -> dict[str, int]:
-    """Serialise ingest: the watcher and a manual run must not interleave."""
-    with _INGEST_LOCK:
-        return _ingest(conn, cfg, full, reconcile)
-
-
-def _index_path(
-    conn,
-    cfg: Settings,
-    path: Path,
-    vault: Path,
-    counters: dict[str, int],
-    created_by_sha: dict[str, str],
-    full: bool = False,
-) -> str | None:
-    """Index one file. The full reconcile remains a separate pass."""
-    if not path.is_file() or path.suffix.lower() not in SUPPORTED:
-        return None
-
-    path = path.resolve()
-    vault = vault.resolve()
-    parts = path.relative_to(vault).parts
-    if any(part in EXCLUDED_PARTS for part in parts):
-        return None
-    rel = str(path.relative_to(vault)).replace("\\", "/")
-
-    raw = path.read_bytes()
-    sha = hashlib.sha256(raw).hexdigest()
-    mtime = path.stat().st_mtime
-
-    row = sqlite.find_file(conn, rel)
-    if row and row["sha"] == sha and not full:
-        counters["unchanged"] += 1
-        return rel
-
-    document = read_document(path)
-    pieces = core_chunk.split(document.text, cfg.chunk_size, cfg.chunk_overlap)
-    file_id, created = sqlite.save_file(conn, rel, mtime, sha, document.created)
-    sqlite.replace_tags(conn, file_id, document.tags)
-    sqlite.replace_properties(conn, rel, _property_rows(document.meta))
-    reanchor_highlights(conn, rel, document.text)
-    _record_entities(conn, cfg, rel, document)
-    _record_event(conn, "note.added" if created else "note.updated", rel)
-
-    parsed_links = core_links.parse(document.text)
-    sqlite.replace_links(
-        conn,
-        rel,
-        [
-            (core_links.normalise(link.target), link.anchor, link.alias)
-            for link in parsed_links
-        ],
-    )
-    sqlite.add_revision(
-        conn, rel, sha, raw.decode("utf-8", errors="replace"), _now()
-    )
-    sqlite.prune_revisions(conn, rel, cfg.revisions_keep)
-
-    if created:
-        created_by_sha[sha] = rel
-    else:
-        sqlite.drop_chunks(conn, file_id)
-
-    if not pieces:
-        counters["emptied"] += 1
-        return rel
-
-    counters["new" if created else "updated"] += 1
-
-    encoded = embeddings.embed([piece.text for piece in pieces], cfg)
-    cursor = 0
-    for order, (piece, vector) in enumerate(zip(pieces, encoded, strict=True)):
-        body = core_chunk.body_of(piece)
-        start = document.text.find(body, cursor)
-        if start < 0:
-            start = document.text.find(body)
-        if start < 0:
-            start_off: int | None = None
-            end_off: int | None = None
-        else:
-            start_off = start
-            end_off = start + len(body)
-            cursor = start + 1
-
-        chunk_id = sqlite.add_chunk(
-            conn,
-            file_id,
-            order,
-            piece.heading,
-            piece.text,
-            core_simhash.to_signed(core_simhash.simhash(core_chunk.body_of(piece))),
-            start_off,
-            end_off,
-        )
-        sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
-        counters["chunks"] += 1
-
-    for highlight_row in sqlite.highlights_for(conn, rel):
-        _index_highlight(
-            conn,
-            cfg,
-            rel,
-            int(highlight_row["id"]),
-            highlight_row["quote"],
-            highlight_row["comment"],
-        )
-    return rel
-
-
-def _ingest(
-    conn, cfg: Settings, full: bool = False, reconcile: bool = True
-) -> dict[str, int]:
-    """Bring the index in line with the vault.
-
-    The index mirrors the vault: anything that disappeared, was emptied or was
-    renamed must stop being searchable. Without this, deleted notes stay
-    retrievable forever and renames duplicate.
-    """
-    _check_model(conn, cfg)
-    vault = ensure_vault(cfg)
-
-    counters = {
-        "new": 0,
-        "updated": 0,
-        "unchanged": 0,
-        "emptied": 0,
-        "removed": 0,
-        "renamed": 0,
-        "chunks": 0,
-    }
-    seen: set[str] = set()
-    created_by_sha: dict[str, str] = {}
-
-    for path in sorted(vault.rglob("*")):
-        rel = _index_path(
-            conn, cfg, path, vault, counters, created_by_sha, full=full
-        )
-        if rel is not None:
-            seen.add(rel)
-
-    if reconcile:
-        for row in sqlite.all_files(conn):
-            if row["path"] in seen:
-                continue
-            sqlite.delete_file(conn, int(row["id"]))
-            sqlite.orphan_highlights(conn, row["path"])
-            sqlite.replace_mentions(conn, row["path"], [])
-            _record_event(conn, "note.removed", row["path"])
-            # Same bytes under a new name is a rename, not a deletion.
-            key = "renamed" if row["sha"] in created_by_sha else "removed"
-            if key == "renamed":
-                sqlite.rename_link_target(
-                    conn,
-                    core_links.normalise(row["path"]),
-                    core_links.normalise(created_by_sha[row["sha"]]),
-                )
-            counters[key] += 1
-
-    conn.commit()
-    return counters
-
-
-def _search_variants(text: str, cfg: Settings) -> list[str]:
-    """Rule-based by default; a model may propose variants when asked."""
-    if cfg.rewrite == "off":
-        return [text]
-
-    mapping = alias_map.load(cfg.aliases)
-    if cfg.rewrite == "llm" and _take_model_call():
-        try:
-            answer = llm.chat(
-                "Turn the question into up to three short search queries. "
-                "One per line, no numbering, no commentary.",
-                text,
-                cfg,
-                purpose="rewrite",
-            )
-            lines = [
-                line.strip(" -•\t0123456789.")
-                for line in answer.splitlines()
-                if line.strip()
-            ]
-            lines = [line for line in lines if line][:3]
-            if lines:
-                return lines
-        except Exception as exc:  # noqa: BLE001 - fall back to the rules
-            log.warning("query rewriting failed (%s), using rules", exc)
-
-    return core_query.variants(text, mapping)
-
-
-def search(
-    conn,
-    cfg: Settings,
-    query: str,
-    k: int = 5,
-    pool: int = 40,
-    explain: bool = False,
-) -> list[dict]:
-    results = _search(conn, cfg, query, k, pool, explain)
-    try:
-        sqlite.log_query(conn, _now(), query, "search", len(results))
-        conn.commit()
-    except Exception as exc:  # noqa: BLE001 - logging must not break search
-        log.warning("could not log the query: %s", exc)
-    return results
-
-
-def _search(
-    conn,
-    cfg: Settings,
-    query: str,
-    k: int = 5,
-    pool: int = 40,
-    explain: bool = False,
-) -> list[dict]:
-    _ensure_model(conn, cfg)
-    _start_model_query(cfg)
-
-    parsed = core_query.parse(query)
-    if not parsed.text:
-        return []
-
-    allowed: set[int] | None = None
-    if parsed.filters.any():
-        allowed = sqlite.file_ids_for(
-            conn,
-            path=parsed.filters.path,
-            tags=parsed.filters.tags,
-            after=parsed.filters.after,
-            before=parsed.filters.before,
-        )
-        if allowed is not None and not allowed:
-            return []
-
-    ids, matrix = _cache.load(conn, str(cfg.db_path))
-    file_of = _cache.file_of
-
-    variants = _search_variants(parsed.text, cfg)
-    vector_rankings: list[list[int]] = []
-    fts_rankings: list[list[int]] = []
-    score_by_id: dict[int, float] = {}
-    best_score = 0.0
-    fetch = pool * 4 if allowed is not None else pool
-
-    for variant in variants:
-        if len(matrix) > 0:
-            query_vec = embeddings.embed([variant], cfg)[0]
-            scores = vectors.cosine(query_vec, matrix)
-            order = sorted(
-                range(len(scores)), key=scores.__getitem__, reverse=True
-            )[:fetch]
-
-            ranking: list[int] = []
-            for index in order:
-                chunk_id = ids[index]
-                if allowed is not None and file_of.get(chunk_id) not in allowed:
-                    continue
-                ranking.append(chunk_id)
-                score_by_id.setdefault(chunk_id, scores[index])
-                best_score = max(best_score, scores[index])
-                if len(ranking) >= pool:
-                    break
-            vector_rankings.append(ranking)
-
-        fts_rankings.append(
-            [
-                chunk_id
-                for chunk_id in sqlite.fts_search(
-                    conn, core_query.fts_query(variant), fetch
-                )
-                if allowed is None or file_of.get(chunk_id) in allowed
-            ][:pool]
-        )
-
-    # A query that matches nothing must return nothing, not the least-bad chunk.
-    if not any(fts_rankings):
-        if not score_by_id:
-            return []
-        if best_score < _floor(cfg):
-            return []
-
-    fused = core_ranking.rrf_fuse(vector_rankings + fts_rankings)
-    best = core_ranking.top_k(fused, pool)
-    rows = {row["id"]: row for row in sqlite.load_hits(conn, best)}
-
-    vector_rank = vector_rankings[0] if vector_rankings else []
-    fts_rank = fts_rankings[0] if fts_rankings else []
-
-    vector_position = {
-        chunk_id: index + 1 for index, chunk_id in enumerate(vector_rank)
-    }
-    fts_position = {chunk_id: index + 1 for index, chunk_id in enumerate(fts_rank)}
-
-    results: list[dict] = []
-    for chunk_id in best:
-        row = rows.get(chunk_id)
-        if row is None:
-            continue
-        heading = row["heading"] or ""
-        body = row["text"]
-        if heading and body.startswith(heading):
-            body = body[len(heading):].lstrip()
-        item = {
-            "id": chunk_id,
-            "path": row["path"],
-            "heading": heading,
-            "text": row["text"],
-            "cosine": round(score_by_id.get(chunk_id, 0.0), 4),
-            "rrf": round(fused[chunk_id], 5),
-            "snippet": " ".join(body.split())[:280],
-            "simhash": row["simhash"],
-            "start": row["start_off"],
-            "end": row["end_off"],
-        }
-        if explain:
-            item["vector_rank"] = vector_position.get(chunk_id)
-            item["fts_rank"] = fts_position.get(chunk_id)
-        results.append(item)
-
-    # Near-identical passages are one result, not five.
-    results = core_simhash.dedupe(results, distance=3)
-
-    if cfg.salience and len(results) > 1:
-        weights = sqlite.path_salience(conn)
-        results.sort(
-            key=lambda item: item["rrf"] + 0.002 * weights.get(item["path"], 0.0),
-            reverse=True,
-        )
-
-    if cfg.rerank and len(results) > 1 and _take_model_call():
-        head = reranker.rerank(parsed.text, results[: cfg.rerank_top], cfg)
-        results = head + results[cfg.rerank_top:]
-
-    return results[:k]
-
-
-def matches(conn, cfg: Settings, query: str) -> dict:
-    """Exhaustive literal search: every occurrence, not the best five.
-
-    Reads the files from the vault so the count is exact even with overlapping
-    chunks. This is the expensive mode; it is not on the answer path.
-    """
-    parsed = core_query.parse(query)
-    term = parsed.text
-    if not term:
-        return {"term": "", "total": 0, "files": [], "scanned": 0}
-
-    allowed: set[int] | None = None
-    if parsed.filters.any():
-        allowed = sqlite.file_ids_for(
-            conn,
-            path=parsed.filters.path,
-            tags=parsed.filters.tags,
-            after=parsed.filters.after,
-            before=parsed.filters.before,
-        )
-        if allowed is not None and not allowed:
-            return {"term": term, "total": 0, "files": [], "scanned": 0}
-
-    needle = term.lower()
-    per_file: dict[str, int] = {}
-    scanned = 0
-
-    for row in sqlite.all_files(conn):
-        if allowed is not None and row["id"] not in allowed:
-            continue
-        path = cfg.vault / row["path"]
-        try:
-            text = read_document(path).text
-        except OSError:
-            continue
-        scanned += 1
-        count = text.lower().count(needle)
-        if count:
-            per_file[row["path"]] = count
-
-    files = [
-        {"path": path, "count": count}
-        for path, count in sorted(
-            per_file.items(), key=lambda pair: pair[1], reverse=True
-        )
-    ]
-    return {
-        "term": term,
-        "total": sum(per_file.values()),
-        "files": files,
-        "scanned": scanned,
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 def _answer_system(cfg: Settings) -> str:
@@ -623,77 +158,16 @@ def stats(conn, cfg: Settings) -> dict:
     return data
 
 
-ENTITY_PROMPT = """List the named entities in the passage: people, teams, projects,
-products and systems. One per line, lowercase, no numbering, no commentary.
-Skip generic words and sentence starts."""
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def _entity_names(cfg: Settings, document) -> list[str]:
-    if cfg.entities == "llm" and cfg.memory:
-        try:
-            answer = llm.chat(
-                ENTITY_PROMPT, document.text[:4000], cfg, purpose="entities"
-            )
-            names = [
-                line.strip(" -•\t.").lower()
-                for line in answer.splitlines()
-                if line.strip()
-            ]
-            names = [name for name in names if 2 < len(name) < 60][:12]
-            if names:
-                return sorted(set(names))
-        except Exception as exc:  # noqa: BLE001 - fall back to the rules
-            log.warning("entity extraction failed (%s), using rules", exc)
-
-    return core_entities.extract(
-        document.text, document.tags, alias_map.load(cfg.aliases)
-    )
 
 
-def _refresh_salience(conn, entity_id: int) -> None:
-    rows = conn.execute(
-        "SELECT created FROM mentions WHERE entity_id = ?", (entity_id,)
-    ).fetchall()
-    dates = sorted(str(row[0])[:10] for row in rows if row[0])
-
-    recency = 1.0
-    if dates:
-        try:
-            days = (date.today() - date.fromisoformat(dates[-1])).days
-        except ValueError:
-            days = 0
-        recency = 0.5 ** (max(days, 0) / 90)
-
-    pinned = sqlite.entity_pinned(conn, entity_id)
-    value = recency * len(rows) * (2.0 if pinned else 1.0)
-    sqlite.set_salience(conn, entity_id, round(value, 4))
 
 
-def _record_entities(conn, cfg: Settings, rel: str, document) -> int:
-    if not cfg.memory:
-        return 0
-
-    names = _entity_names(cfg, document)
-    snippet = " ".join(document.text.split())[:200]
-    created = (document.created or _now())[:10]
-
-    entries: list[tuple[int, str, str | None]] = []
-    for name in names:
-        entity_id = sqlite.upsert_entity(conn, name, name)
-        entries.append((entity_id, snippet, created))
-
-    sqlite.replace_mentions(conn, rel, entries)
-    for entity_id, _, _ in entries:
-        _refresh_salience(conn, entity_id)
-    return len(entries)
 
 
-def _record_event(conn, kind: str, ref: str, payload: dict | None = None) -> None:
-    sqlite.add_event(conn, _now(), kind, ref, json.dumps(payload or {}))
 
 
 def memory(conn, cfg: Settings, name: str) -> dict | None:
@@ -751,12 +225,6 @@ def rebuild_entities(conn, cfg: Settings) -> dict[str, int]:
     }
 
 
-_SLUG = re.compile(r"[^a-z0-9]+")
-
-
-def _slug(text: str, limit: int = 48) -> str:
-    slug = _SLUG.sub("-", text.lower()).strip("-")
-    return slug[:limit].strip("-") or "capture"
 
 
 def _front_matter(created: str, source: str, tags: tuple[str, ...]) -> str:
@@ -909,126 +377,18 @@ def evaluate_entities(cfg: Settings, path: Path) -> dict:
 
 
 # --------------------------------------------------------------- notes
-def resolve_note(cfg: Settings, rel: str) -> Path:
-    root = cfg.vault.resolve()
-    target = (cfg.vault / rel).resolve()
-    if target != root and root not in target.parents:
-        raise EngramError(f"path is outside the vault: {rel}")
-    return target
 
 
-def write_note(
-    cfg: Settings,
-    rel: str,
-    content: str,
-    expected_sha: str | None = None,
-) -> dict:
-    """The single write path: atomic write, revision, reindex, sha precondition."""
-    target = resolve_note(cfg, rel)
-
-    if expected_sha is not None:
-        if not target.is_file():
-            raise Conflict(f"{rel} no longer exists")
-        current = hashlib.sha256(target.read_bytes()).hexdigest()
-        if current != expected_sha:
-            raise Conflict(f"{rel} changed since it was read")
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + ".tmp")
-    temporary.write_text(content, encoding="utf-8")
-    temporary.replace(target)
-
-    sha = hashlib.sha256(target.read_bytes()).hexdigest()
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        counters = {
-            "new": 0,
-            "updated": 0,
-            "unchanged": 0,
-            "emptied": 0,
-            "removed": 0,
-            "renamed": 0,
-            "chunks": 0,
-        }
-        with _INGEST_LOCK:
-            _index_path(
-                conn, cfg, target, cfg.vault, counters, {}, full=True
-            )
-            conn.commit()
-    finally:
-        conn.close()
-    return {"path": rel, "sha": sha}
 
 
-def delete_note(cfg: Settings, rel: str) -> dict:
-    target = resolve_note(cfg, rel)
-    if not target.is_file():
-        raise EngramError(f"not found: {rel}")
-
-    trash = cfg.vault / ".engram-trash"
-    trash.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-    name = f"{stamp}__{rel.replace('/', '__')}"
-    target.replace(trash / name)
-
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        ingest(conn, cfg)
-    finally:
-        conn.close()
-    return {"trashed": name}
 
 
-def trashed(cfg: Settings) -> list[str]:
-    trash = cfg.vault / ".engram-trash"
-    if not trash.is_dir():
-        return []
-    return sorted(path.name for path in trash.glob("*"))
 
 
-def undelete(cfg: Settings, name: str) -> dict:
-    trash = cfg.vault / ".engram-trash"
-    matches = sorted(trash.glob(f"*{name}*")) if trash.is_dir() else []
-    if not matches:
-        raise EngramError(f"nothing in the trash matches {name!r}")
-
-    source = matches[0]
-    _, _, encoded = source.name.partition("__")
-    rel = encoded.replace("__", "/")
-
-    target = resolve_note(cfg, rel)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    source.replace(target)
-
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        ingest(conn, cfg)
-    finally:
-        conn.close()
-    return {"path": rel}
 
 
-def history(cfg: Settings, rel: str) -> list[dict]:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        return [
-            {"sha": row["sha"], "created": row["created"]}
-            for row in sqlite.revisions(conn, rel)
-        ]
-    finally:
-        conn.close()
 
 
-def restore_revision(cfg: Settings, rel: str, sha: str) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        content = sqlite.revision_content(conn, rel, sha)
-    finally:
-        conn.close()
-
-    if content is None:
-        raise EngramError(f"no revision {sha!r} for {rel}")
-    return write_note(cfg, rel, content)
 
 
 def backlinks(conn, rel: str) -> list[dict]:
@@ -1294,7 +654,6 @@ def evaluate_contradictions(cfg: Settings, path: Path) -> dict:
 
 
 # ----------------------------------------------------------- resurfacing
-DIGEST_DIR = "notes/digest/"
 
 
 def note_viewed(conn, path: str) -> None:
@@ -1364,190 +723,22 @@ def related(conn, cfg: Settings, rel: str, k: int = 5) -> list[dict]:
     return scored[:k]
 
 
-def _digest_paths(conn) -> list[str]:
-    return [
-        row["path"]
-        for row in sqlite.all_files(conn)
-        if not row["path"].startswith(DIGEST_DIR)
-    ]
 
 
-def _open_tasks(conn, cfg: Settings, limit: int = 20) -> list[dict]:
-    found: list[dict] = []
-    for path in _digest_paths(conn):
-        try:
-            document = read_document(cfg.vault / path)
-        except OSError:
-            continue
-        for task in core_tasks.open_tasks(document.text):
-            found.append({"path": path, "task": task})
-            if len(found) >= limit:
-                return found
-    return found
 
 
-def _on_this_day(conn, now: datetime) -> list[dict]:
-    marker = now.strftime("-%m-%d")
-    rows = conn.execute(
-        "SELECT path, created FROM files WHERE created LIKE ? AND created NOT LIKE ?",
-        (f"%{marker}%", f"{now.year}%"),
-    ).fetchall()
-    return [{"path": row["path"], "created": row["created"]} for row in rows]
 
 
-def _active_projects(cfg: Settings, recent: list[dict]) -> list[dict]:
-    seen: dict[str, set[str]] = {}
-    for event in recent:
-        path = event["ref"]
-        try:
-            meta, _ = frontmatter.split(
-                (cfg.vault / path).read_text(encoding="utf-8", errors="replace")
-            )
-        except OSError:
-            continue
-        project = meta.get("project")
-        if project:
-            seen.setdefault(str(project), set()).add(path)
-
-    ordered = sorted(seen.items(), key=lambda pair: len(pair[1]), reverse=True)
-    return [{"project": name, "notes": len(paths)} for name, paths in ordered]
 
 
-def _serendipity(conn, now: datetime) -> str | None:
-    paths = [path for path in _digest_paths(conn) if not path.startswith("inbox/")]
-    if not paths:
-        paths = _digest_paths(conn)
-    if not paths:
-        return None
-
-    recent = (now - timedelta(days=14)).isoformat(timespec="seconds")
-    viewed = sqlite.viewed_paths(conn, recent)
-    candidates = [path for path in paths if path not in viewed] or paths
-    index = (
-        int(hashlib.sha256(now.date().isoformat().encode("utf-8")).hexdigest(), 16)
-        % len(candidates)
-    )
-    return sorted(candidates)[index]
 
 
-def _saved_matches(conn, cfg: Settings) -> list[dict]:
-    found: list[dict] = []
-    now = datetime.now(UTC)
-    for row in sqlite.saved_searches(conn):
-        hits = _search(conn, cfg, row["query"], k=3)
-        last_run = row["last_run"]
-        stale = True
-        if last_run:
-            try:
-                stale = (now - datetime.fromisoformat(last_run)).days >= 7
-            except ValueError:
-                stale = True
-        found.append(
-            {
-                "name": row["name"],
-                "query": row["query"],
-                "count": len(hits),
-                "top": hits[0]["path"] if hits else None,
-                "stale": stale,
-            }
-        )
-        sqlite.touch_saved_search(conn, row["id"], _now())
-    conn.commit()
-    return found
 
 
-def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
-    now = now or datetime.now(UTC)
-    week = (now - timedelta(days=7)).isoformat(timespec="seconds")
-    month = (now - timedelta(days=30)).isoformat(timespec="seconds")
-
-    recent = [dict(row) for row in sqlite.events_since(conn, week)][:20]
-    review_items: list[dict] = []
-    for item in due_reviews(conn, now.isoformat(timespec="seconds"), 20):
-        key = f"review:{item['id']}"
-        if sqlite.digest_seen(conn, now.date().isoformat(), key):
-            continue
-        sqlite.mark_digest_seen(conn, now.date().isoformat(), key)
-        review_items.append(item)
-
-    saved_items: list[dict] = []
-    for item in _saved_matches(conn, cfg):
-        key = f"search:{item['name']}"
-        if sqlite.digest_seen(conn, now.date().isoformat(), key):
-            continue
-        sqlite.mark_digest_seen(conn, now.date().isoformat(), key)
-        saved_items.append(item)
-    conn.commit()
-
-    return {
-        "date": now.date().isoformat(),
-        "recent": recent,
-        "tasks": _open_tasks(conn, cfg),
-        "on_this_day": _on_this_day(conn, now),
-        "projects": _active_projects(cfg, recent),
-        "zero_results": [
-            dict(row) for row in sqlite.zero_result_queries(conn, month)
-        ],
-        "serendipity": _serendipity(conn, now),
-        "saved": saved_items,
-        "reviews": review_items,
-    }
 
 
-def render_digest(data: dict) -> str:
-    lines = [f"# Digest {data['date']}", ""]
-
-    def section(title: str, items: list[str]) -> None:
-        if not items:
-            return
-        lines.append(f"## {title}")
-        lines.extend(items)
-        lines.append("")
-
-    section(
-        "Changed recently",
-        [f"- {item['ts'][:10]} {item['kind']} {item['ref']}" for item in data["recent"]],
-    )
-    section(
-        "Open tasks",
-        [f"- [ ] {item['task']} ({item['path']})" for item in data["tasks"]],
-    )
-    section(
-        "On this day",
-        [f"- {item['created'][:10]} {item['path']}" for item in data["on_this_day"]],
-    )
-    section(
-        "Projects in motion",
-        [f"- {item['project']} ({item['notes']} notes)" for item in data["projects"]],
-    )
-    section(
-        "Questions with no answer",
-        [f"- \"{item['text']}\" ({item['attempts']}x)" for item in data["zero_results"]],
-    )
-    if data["serendipity"]:
-        section("Worth revisiting", [f"- {data['serendipity']}"])
-    section(
-        "Saved searches",
-        [
-            f"- {item['name']}: {item['count']} results"
-            + (f", top {item['top']}" if item["top"] else "")
-            + (" · stale" if item.get("stale") else "")
-            for item in data["saved"]
-        ],
-    )
-    section(
-        "Reviews due",
-        [
-            f"- “{item['quote']}” ({item['path']})"
-            for item in data.get("reviews", [])
-        ],
-    )
-
-    return "\n".join(lines).rstrip() + "\n"
 
 
-def write_digest(cfg: Settings, data: dict) -> dict:
-    return write_note(cfg, f"{DIGEST_DIR}{data['date']}.md", render_digest(data))
 
 
 def add_saved_search(
@@ -1801,50 +992,11 @@ def extract_table(cfg: Settings, paths: list[str], columns: list[str]) -> dict:
     return {"columns": columns, "rows": rows}
 
 
-def rename_note(cfg: Settings, old: str, new: str) -> dict:
-    """Move a note and reindex. Rename detection rewrites inbound links."""
-    source = resolve_note(cfg, old)
-    if not source.is_file():
-        raise EngramError(f"not found: {old}")
-
-    target = resolve_note(cfg, new)
-    if target.exists():
-        raise EngramError(f"target already exists: {new}")
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    source.replace(target)
-
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        ingest(conn, cfg)
-    finally:
-        conn.close()
-    return {"path": new}
 
 
 # ---------------------------------------------------------------- tags
-def tags(conn) -> list[dict]:
-    rows = conn.execute(
-        "SELECT tag, COUNT(*) AS total FROM tags "
-        "GROUP BY tag ORDER BY total DESC, tag ASC"
-    ).fetchall()
-    return [{"tag": row["tag"], "count": row["total"]} for row in rows]
 
 
-def set_tags(cfg: Settings, rel: str, new_tags: list[str]) -> dict:
-    """Rewrite the note's front matter tags through the write path."""
-    target = resolve_note(cfg, rel)
-    if not target.is_file():
-        raise EngramError(f"not found: {rel}")
-
-    meta, body = frontmatter.split(
-        target.read_text(encoding="utf-8", errors="replace")
-    )
-    meta["tags"] = sorted({tag.strip().lower() for tag in new_tags if tag.strip()})
-
-    front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
-    content = f"---\n{front}\n---\n{body}"
-    return write_note(cfg, rel, content)
 
 
 # ------------------------------------------------------------ timeline
@@ -1902,69 +1054,8 @@ def graph(conn, cfg: Settings, limit: int = 1500) -> dict:
 
 
 # ------------------------------------------------------------ highlights
-def reanchor_highlights(conn, rel: str, body: str) -> None:
-    """Move highlight offsets after an edit; never delete an orphan."""
-    for row in sqlite.highlights_for(conn, rel):
-        quote = row["quote"]
-        old = row["start_off"]
-        positions: list[int] = []
-        cursor = 0
-        while True:
-            found = body.find(quote, cursor)
-            if found < 0:
-                break
-            positions.append(found)
-            cursor = found + 1
-
-        chosen: int | None = None
-        if old is not None and old in positions:
-            chosen = old
-        elif len(positions) == 1:
-            chosen = positions[0]
-        elif old is not None:
-            near = [p for p in positions if abs(p - old) <= 80]
-            if len(near) == 1:
-                chosen = near[0]
-
-        if chosen is None:
-            sqlite.update_highlight_anchor(conn, int(row["id"]), None, None, True)
-        else:
-            sqlite.update_highlight_anchor(
-                conn, int(row["id"]), chosen, chosen + len(quote), False
-            )
 
 
-def _index_highlight(
-    conn,
-    cfg: Settings,
-    rel: str,
-    highlight_id: int,
-    quote: str,
-    comment: str = "",
-) -> None:
-    """Highlights are ordinary chunks, so search and citations see them."""
-    row = sqlite.find_file(conn, rel)
-    if row is None:
-        return
-    existing = sqlite.chunk_for_highlight(conn, highlight_id)
-    if existing is not None:
-        sqlite.delete_chunk(conn, int(existing["id"]))
-    text = f"Highlight from {rel}: {quote.strip()}"
-    if comment.strip():
-        text += f"\n{comment.strip()}"
-    vector = embeddings.embed([text], cfg)[0]
-    chunk_id = sqlite.add_chunk(
-        conn,
-        int(row["id"]),
-        100_000 + highlight_id,
-        "Highlight",
-        text,
-        core_simhash.to_signed(core_simhash.simhash(text)),
-        None,
-        None,
-        highlight_id=highlight_id,
-    )
-    sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
 
 
 def add_highlight(
@@ -2101,398 +1192,27 @@ def neighbourhood(
 
 
 # --------------------------------------------------------- bulk actions
-def _remember_undo(cfg: Settings, entries: list[dict]) -> str:
-    token = uuid.uuid4().hex[:12]
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        with sqlite.writing(conn):
-            sqlite.add_undo_batch(conn, token, entries, _now())
-    finally:
-        conn.close()
-    return token
 
 
-def bulk_notes(
-    cfg: Settings, action: str, paths: list[str], value: str = ""
-) -> dict:
-    """Tag, move or trash many notes, keeping an exact snapshot for undo."""
-    if action not in {"tag", "move", "delete"}:
-        raise EngramError(f"unknown bulk action: {action}")
-    if not paths:
-        raise EngramError("nothing selected")
-
-    entries: list[dict] = []
-    for rel in paths[:50]:
-        target = resolve_note(cfg, rel)
-        if not target.is_file():
-            continue
-
-        content = target.read_text(encoding="utf-8", errors="replace")
-        entry: dict = {"path": rel, "content": content}
-        touched = False
-
-        if action == "tag":
-            tag = value.strip().lower()
-            if not tag:
-                raise EngramError("a tag is required")
-            meta, _ = frontmatter.split(content)
-            existing = list(frontmatter.tags_of(meta))
-            if tag not in existing:
-                set_tags(cfg, rel, [*existing, tag])
-                touched = True
-
-        elif action == "move":
-            folder = value.strip().strip("/")
-            destination = (
-                f"{folder}/{Path(rel).name}" if folder else Path(rel).name
-            )
-            if destination != rel:
-                dest_target = resolve_note(cfg, destination)
-                if dest_target.exists():
-                    raise Conflict(f"already exists: {destination}")
-                dest_target.parent.mkdir(parents=True, exist_ok=True)
-                target.replace(dest_target)
-                entry["moved_to"] = destination
-                touched = True
-
-        else:
-            result = delete_note(cfg, rel)
-            entry["trashed"] = result["trashed"]
-            touched = True
-
-        if touched:
-            entries.append(entry)
-
-    if action == "move" and entries:
-        conn = sqlite.connect(cfg.db_path)
-        try:
-            ingest(conn, cfg)
-        finally:
-            conn.close()
-
-    return {"changed": len(entries), "undo": _remember_undo(cfg, entries)}
 
 
-def undo_bulk(cfg: Settings, token: str) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        with sqlite.writing(conn):
-            entries = sqlite.take_undo_batch(conn, token)
-    finally:
-        conn.close()
-    if entries is None:
-        raise EngramError("that undo is no longer available")
-
-    restored = 0
-    trash = cfg.vault / ".engram-trash"
-    for entry in entries:
-        if entry.get("moved_to"):
-            current = resolve_note(cfg, entry["moved_to"])
-            if current.is_file():
-                current.unlink()
-        if entry.get("trashed"):
-            leftover = trash / entry["trashed"]
-            if leftover.is_file():
-                leftover.unlink()
-        write_note(cfg, entry["path"], entry["content"])
-        restored += 1
-
-    return {"restored": restored}
 
 
 # ---------------------------------------------------- typed properties
-PROPERTY_TYPES = (
-    "text",
-    "number",
-    "date",
-    "select",
-    "multi-select",
-    "checkbox",
-    "url",
-    "person",
-)
-RESERVED_META = {"tags", "tag", "created", "date"}
 
 
-def schema_path(cfg: Settings) -> Path:
-    return cfg.vault / ".engram" / "properties.json"
 
 
-def property_schema(cfg: Settings) -> list[dict]:
-    path = schema_path(cfg)
-    if not path.is_file():
-        return []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return []
-    items = data.get("properties") if isinstance(data, dict) else None
-    if not isinstance(items, list):
-        return []
-
-    clean: list[dict] = []
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        name = str(item.get("name") or "").strip()
-        kind = str(item.get("type") or "text")
-        if not name or kind not in PROPERTY_TYPES:
-            continue
-        clean.append(
-            {
-                "name": name,
-                "type": kind,
-                "scope": str(item.get("scope") or "").strip().strip("/"),
-                "options": [str(option) for option in item.get("options") or []],
-            }
-        )
-    return clean
 
 
-def _flat_values(value: Any) -> list[str]:
-    if isinstance(value, bool):
-        return ["true" if value else "false"]
-    if isinstance(value, (int, float)):
-        return [str(value)]
-    if isinstance(value, date) and not isinstance(value, datetime):
-        return [value.isoformat()]
-    if isinstance(value, list):
-        out: list[str] = []
-        for item in value:
-            out.extend(_flat_values(item))
-        return out
-    if value is None:
-        return []
-    text = str(value).strip()
-    return [text] if text else []
 
 
-def _property_rows(meta: dict) -> list[tuple[str, str]]:
-    rows: list[tuple[str, str]] = []
-    for name, value in meta.items():
-        if str(name).lower() in RESERVED_META:
-            continue
-        for flat in _flat_values(value):
-            rows.append((str(name), flat[:1000]))
-    return rows
 
 
-def coerce_property(value: Any, kind: str, options: list[str]) -> Any:
-    """Convert a user edit to the property's type. None means remove it."""
-    if value is None:
-        return None
-    if isinstance(value, str) and not value.strip():
-        return None
-
-    if kind == "checkbox":
-        if isinstance(value, bool):
-            return value
-        return str(value).strip().lower() in {"1", "true", "yes", "on", "✓"}
-
-    if kind == "number":
-        try:
-            number = float(str(value).replace(",", "."))
-        except ValueError:
-            raise EngramError(f"not a number: {value!r}") from None
-        return int(number) if number.is_integer() else number
-
-    if kind == "date":
-        text = str(value).strip()[:10]
-        try:
-            return date.fromisoformat(text).isoformat()
-        except ValueError:
-            raise EngramError(f"not a date (use YYYY-MM-DD): {value!r}") from None
-
-    if kind == "multi-select":
-        raw = value if isinstance(value, list) else str(value).split(",")
-        items = [str(item).strip() for item in raw if str(item).strip()]
-        if options:
-            unknown = [item for item in items if item not in options]
-            if unknown:
-                raise EngramError(
-                    f"unknown option(s) for this property: {', '.join(unknown)}"
-                )
-        return items
-
-    text = str(value).strip()
-    if kind == "select" and options and text not in options:
-        raise EngramError(f"unknown option: {text!r}")
-    return text
 
 
-def save_property_schema(cfg: Settings, items: list[dict]) -> dict:
-    """Validate the schema, migrate changed types, then store it."""
-    old = {item["name"]: item for item in property_schema(cfg)}
-    clean: list[dict] = []
-    seen: set[str] = set()
-    for item in items:
-        name = str(item.get("name") or "").strip()
-        kind = str(item.get("type") or "text")
-        if not name:
-            raise EngramError("a property needs a name")
-        if name.lower() in RESERVED_META:
-            raise EngramError(f"{name!r} is reserved")
-        if kind not in PROPERTY_TYPES:
-            raise EngramError(f"unknown property type: {kind}")
-        if name in seen:
-            raise EngramError(f"duplicate property: {name}")
-        seen.add(name)
-        clean.append(
-            {
-                "name": name,
-                "type": kind,
-                "scope": str(item.get("scope") or "").strip().strip("/"),
-                "options": [
-                    str(option).strip()
-                    for option in item.get("options") or []
-                    if str(option).strip()
-                ],
-            }
-        )
-
-    report: list[dict] = []
-    for prop in clean:
-        before = old.get(prop["name"])
-        if before and before["type"] != prop["type"]:
-            report.append(_migrate_property(cfg, prop, before["type"]))
-
-    path = schema_path(cfg)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps({"properties": clean}, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return {"properties": clean, "migration": report}
 
 
-def _migrate_property(cfg: Settings, prop: dict, old_kind: str) -> dict:
-    conn = sqlite.connect(cfg.db_path)
-    try:
-        values = sqlite.all_properties(conn, prop["name"])
-    finally:
-        conn.close()
-
-    changed = 0
-    failed: list[str] = []
-    for rel in sorted({row["path"] for row in values}):
-        target = resolve_note(cfg, rel)
-        if not target.is_file():
-            continue
-        meta, body = frontmatter.split(
-            target.read_text(encoding="utf-8", errors="replace")
-        )
-        try:
-            converted = coerce_property(
-                meta.get(prop["name"]), prop["type"], prop["options"]
-            )
-        except EngramError:
-            failed.append(rel)
-            continue
-        if converted is None:
-            meta.pop(prop["name"], None)
-        else:
-            meta[prop["name"]] = converted
-        front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
-        write_note(cfg, rel, f"---\n{front}\n---\n{body}")
-        changed += 1
-
-    return {
-        "name": prop["name"],
-        "from": old_kind,
-        "to": prop["type"],
-        "changed": changed,
-        "failed": failed[:10],
-    }
-
-
-def set_property(cfg: Settings, rel: str, name: str, value: Any) -> dict:
-    """Write one typed value into front matter through the single write path."""
-    specs = {item["name"]: item for item in property_schema(cfg)}
-    spec = specs.get(name, {"type": "text", "options": []})
-
-    target = resolve_note(cfg, rel)
-    if not target.is_file():
-        raise EngramError(f"not found: {rel}")
-
-    meta, body = frontmatter.split(
-        target.read_text(encoding="utf-8", errors="replace")
-    )
-    converted = coerce_property(value, spec["type"], spec.get("options") or [])
-    if converted is None:
-        meta.pop(name, None)
-    else:
-        meta[name] = converted
-
-    front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
-    write_note(cfg, rel, f"---\n{front}\n---\n{body}")
-    return {"path": rel, "name": name, "value": converted}
-
-
-def properties_of(conn, cfg: Settings, rel: str) -> dict:
-    """Schema definitions that apply to this note plus the note's values."""
-    specs = [
-        item
-        for item in property_schema(cfg)
-        if not item["scope"] or rel.startswith(item["scope"] + "/")
-    ]
-    values: dict[str, list[str]] = {}
-    for row in sqlite.properties_for(conn, rel):
-        values.setdefault(row["name"], []).append(row["value"])
-
-    return {
-        "schema": specs,
-        "values": {
-            name: value if len(value) > 1 else value[0]
-            for name, value in values.items()
-        },
-    }
-
-
-def note_list(
-    conn,
-    cfg: Settings,
-    filters: dict[str, str] | None = None,
-    sort: str = "path",
-) -> dict:
-    """Every note with its typed values, filtered and sorted by properties."""
-    required = sorted((filters or {}).items())
-    rows = sqlite.note_list(conn, required, sort)
-
-    values: dict[str, dict[str, Any]] = {}
-    for row in sqlite.property_values(conn):
-        bucket = values.setdefault(row["path"], {})
-        current = bucket.get(row["name"])
-        if current is None:
-            bucket[row["name"]] = row["value"]
-        elif isinstance(current, list):
-            current.append(row["value"])
-        else:
-            bucket[row["name"]] = [current, row["value"]]
-
-    return {
-        "notes": [
-            {
-                "path": row["path"],
-                "created": row["created"] or "",
-                "modified": datetime.fromtimestamp(
-                    row["mtime"], UTC
-                ).isoformat(timespec="seconds"),
-                "values": values.get(row["path"], {}),
-            }
-            for row in rows
-        ],
-        "schema": property_schema(cfg),
-    }
-
-
-def parse_property_filters(raw: str) -> dict[str, str]:
-    """`status=active priority=high` -> dict. Unknown tokens are ignored."""
-    filters: dict[str, str] = {}
-    for token in raw.split():
-        name, separator, value = token.partition("=")
-        if separator and name.strip() and value.strip():
-            filters[name.strip()] = value.strip()
-    return filters
 
 
 # ------------------------------------------------------------- uploads
@@ -2799,15 +1519,63 @@ def run_research(
         conn.close()
     return written
 
-# Facade: the old import location keeps working while the code moves to application/.
-
 # Facade: keep the old import location working while code lives in application/.
-from .application.backup import (  # noqa: E402, F401
-    backup,
+from .application import notes as _notes  # noqa: E402
+from .application.backup import backup, restore  # noqa: E402, F401
+from .application.clock import now as now  # noqa: E402, F401
+from .application.digest import (  # noqa: E402, F401
+    DIGEST_DIR,  # noqa: E402, F401
+    _active_projects,  # noqa: E402, F401
+    _digest_paths,  # noqa: E402, F401
+    _on_this_day,  # noqa: E402, F401
+    _open_tasks,  # noqa: E402, F401
+    _saved_matches,  # noqa: E402, F401
+    _serendipity,  # noqa: E402, F401
+    render_digest,
+    write_digest,
+)
+from .application.digest import digest as _digest  # noqa: E402, F401
+from .application.export import (  # noqa: E402, F401
     export_digest,
     export_note,
     export_vault_bytes,
-    restore,
+)
+from .application.health import health, model_usage  # noqa: E402, F401
+from .application.index import (  # noqa: E402, F401
+    _CHECKED,
+    ENTITY_PROMPT,
+    EXCLUDED_PARTS,
+    STARTER_NOTE,
+    _ingest,  # noqa: E402, F401
+    ensure_vault,
+)
+from .application.index import INGEST_LOCK as _INGEST_LOCK  # noqa: E402, F401
+from .application.index import check_model as _check_model  # noqa: E402, F401
+from .application.index import ensure_model as _ensure_model  # noqa: E402, F401
+from .application.index import floor_score as _floor  # noqa: E402, F401
+from .application.index import index_file as _index_path  # noqa: E402, F401
+from .application.index import model_key as _model_key  # noqa: E402, F401
+from .application.index import record_event as _record_event  # noqa: E402, F401
+from .application.index import refresh_salience as _refresh_salience  # noqa: E402, F401
+from .application.notes import (  # noqa: E402, F401
+    _remember_undo,
+    bulk_notes,
+    rename_note,
+    restore_revision,
+    set_property,
+    set_tags,
+    trashed,
+    undelete,
+    undo_bulk,
+)
+from .application.properties import (  # noqa: E402, F401
+    _migrate_property,
+    note_list,
+    parse_property_filters,
+    properties_of,
+    property_schema,
+    save_property_schema,
+    schema_path,
 )
 from .application.reading import (  # noqa: E402, F401
     add_review,
@@ -2823,12 +1591,20 @@ from .application.reading import (  # noqa: E402, F401
     save_reading,
     set_reading_status,
 )
+from .application.search import (  # noqa: E402, F401
+    _MODEL_STATE,
+    VectorCache,
+    _as_matrix,
+    _search_variants,
+    cache,
+    matches,
+    search,
+)
+from .application.search import start_model_query as _start_model_query  # noqa: E402, F401
 from .application.settings import (  # noqa: E402, F401
     _settings_event,
     export_settings,
-    health,
     import_settings,
-    model_usage,
     reset_all_settings,
     reset_setting,
     settings_described,
@@ -2836,3 +1612,10 @@ from .application.settings import (  # noqa: E402, F401
     test_connection,
     update_settings,
 )
+from .core.text.properties import flat_values as _flat_values  # noqa: E402, F401
+from .core.text.properties import property_rows as _property_rows  # noqa: E402, F401
+from .core.text.slug import _SLUG  # noqa: E402, F401
+
+history = _notes.history
+tags = _notes.tags
+digest = _digest

@@ -124,6 +124,12 @@ source_modules = ["engram.application"]
 forbidden_modules = ["engram.interfaces"]
 
 [[tool.importlinter.contracts]]
+name = "application does not import api"
+type = "forbidden"
+source_modules = ["engram.application"]
+forbidden_modules = ["engram.api"]
+
+[[tool.importlinter.contracts]]
 name = "api does not import interfaces"
 type = "forbidden"
 source_modules = ["engram.api"]
