@@ -195,6 +195,19 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200, rejected)
         self.assertEqual(rejected["rejected"], proposal["id"])
 
+    def test_memory_routes(self):
+        status, payload = self._get("/api/entities")
+        self.assertEqual(status, 200, payload)
+        self.assertIn("items", payload)
+
+        status, payload = self._get("/api/memory?entity=missing")
+        self.assertEqual(status, 404)
+
+        status, payload = self._post("/api/entities/rebuild", {})
+        self.assertEqual(status, 200, payload)
+        self.assertIn("entities", payload)
+        self.assertIn("mentions", payload)
+
     def test_read_routes_return_typed_payloads(self):
         for path in (
             "/api/stats",

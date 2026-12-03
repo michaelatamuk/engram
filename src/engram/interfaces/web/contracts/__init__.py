@@ -28,6 +28,13 @@ from .curation import (
     ProposalsResponse,
     ProposeResponse,
 )
+from .memory import (
+    EntitiesResponse,
+    Entity,
+    MemoryRebuildResponse,
+    MemoryRecord,
+    Mention,
+)
 from .notes import (
     BulkResponse,
     CaptureUrlRequest,
@@ -309,4 +316,9 @@ __all__ = [
     "ProposalRejectResponse",
     "ProposalsResponse",
     "ProposeResponse",
+    "EntitiesResponse",
+    "Entity",
+    "MemoryRebuildResponse",
+    "MemoryRecord",
+    "Mention",
 ]

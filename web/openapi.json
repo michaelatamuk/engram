@@ -2364,6 +2364,104 @@
         }
       }
     },
+    "/api/entities": {
+      "get": {
+        "summary": "Entities the base remembers",
+        "operationId": "entities_api_entities_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitiesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory": {
+      "get": {
+        "summary": "What the base remembers about an entity",
+        "operationId": "memory_api_memory_get",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Entity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/entities/rebuild": {
+      "post": {
+        "summary": "Rebuild entity memory",
+        "operationId": "rebuild_api_entities_rebuild_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryRebuildResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/export/note": {
       "get": {
         "summary": "Export one note",
@@ -3200,6 +3298,52 @@
           "attempts"
         ],
         "title": "DigestZeroResult"
+      },
+      "EntitiesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Entity"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "EntitiesResponse"
+      },
+      "Entity": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "salience": {
+            "type": "number",
+            "title": "Salience"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "salience",
+          "pinned"
+        ],
+        "title": "Entity"
       },
       "EventRef": {
         "properties": {
@@ -4088,6 +4232,81 @@
           "outgoing"
         ],
         "title": "LinksResponse"
+      },
+      "MemoryRebuildResponse": {
+        "properties": {
+          "entities": {
+            "type": "integer",
+            "title": "Entities"
+          },
+          "mentions": {
+            "type": "integer",
+            "title": "Mentions"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "entities",
+          "mentions"
+        ],
+        "title": "MemoryRebuildResponse"
+      },
+      "MemoryRecord": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "salience": {
+            "type": "number",
+            "title": "Salience"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/Mention"
+            },
+            "type": "array",
+            "title": "Mentions"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "salience",
+          "pinned",
+          "mentions"
+        ],
+        "title": "MemoryRecord"
+      },
+      "Mention": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "created",
+          "snippet"
+        ],
+        "title": "Mention"
       },
       "NeighbourhoodNode": {
         "properties": {

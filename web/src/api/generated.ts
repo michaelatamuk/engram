@@ -1035,6 +1035,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entities the base remembers */
+        get: operations["entities_api_entities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the base remembers about an entity */
+        get: operations["memory_api_memory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entities/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild entity memory */
+        post: operations["rebuild_api_entities_rebuild_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/note": {
         parameters: {
             query?: never;
@@ -1396,6 +1447,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** EntitiesResponse */
+        EntitiesResponse: {
+            /** Items */
+            items: components["schemas"]["Entity"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** Entity */
+        Entity: {
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Salience */
+            salience: number;
+            /** Pinned */
+            pinned: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** EventRef */
         EventRef: {
             /** Ts */
@@ -1751,6 +1822,39 @@ export interface components {
             backlinks: components["schemas"]["Link"][];
             /** Outgoing */
             outgoing: components["schemas"]["Outgoing"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** MemoryRebuildResponse */
+        MemoryRebuildResponse: {
+            /** Entities */
+            entities: number;
+            /** Mentions */
+            mentions: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MemoryRecord */
+        MemoryRecord: {
+            /** Name */
+            name: string;
+            /** Salience */
+            salience: number;
+            /** Pinned */
+            pinned: boolean;
+            /** Mentions */
+            mentions: components["schemas"]["Mention"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** Mention */
+        Mention: {
+            /** Path */
+            path: string;
+            /** Created */
+            created: string;
+            /** Snippet */
+            snippet: string;
         } & {
             [key: string]: unknown;
         };
@@ -4754,6 +4858,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entities_api_entities_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntitiesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    memory_api_memory_get: {
+        parameters: {
+            query?: {
+                entity?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rebuild_api_entities_rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryRebuildResponse"];
                 };
             };
         };

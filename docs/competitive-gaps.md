@@ -112,7 +112,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   editing `.engram/properties.json`.
 - [ ] **U5 - Import and restore UI.** Evernote/folder/Readwise import plus vault
   restore, with progress and a dry-run summary. Exit: onboarding needs no CLI.
-- [ ] **U6 - Memory/entities UI.** Entity list, salience, mentions and “what do
+- [x] **U6 - Memory/entities UI.** Entity list, salience, mentions and “what do
   I know about X” in a note or digest panel. Exit: memory is inspectable and
   correctable from the UI.
 

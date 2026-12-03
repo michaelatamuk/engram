@@ -24,6 +24,9 @@ settings keys and canonical routes are unchanged; see
   `GET /api/proposals`, `POST /api/proposals/generate`,
   `POST /api/proposals/accept`, `POST /api/proposals/reject` and
   `GET /api/contradictions`.
+- Entity memory is inspectable in Settings: list entities, open their mentions,
+  and rebuild the memory index. New routes: `GET /api/entities`,
+  `GET /api/memory` and `POST /api/entities/rebuild`.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.
