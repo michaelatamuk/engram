@@ -4,6 +4,7 @@ import {
   OnThisDay,
   OpenTasks,
   ProjectsInMotion,
+  Reminders,
   Reviews,
   SavedSearches,
   Serendipity,
@@ -94,6 +95,10 @@ export function DigestView() {
       </div>
 
       {digest.tasks.length > 0 ? <OpenTasks tasks={digest.tasks} /> : null}
+
+      {digest.reminders.length > 0 ? (
+        <Reminders items={digest.reminders} />
+      ) : null}
 
       {digest.projects.length > 0 ? (
         <ProjectsInMotion projects={digest.projects} />

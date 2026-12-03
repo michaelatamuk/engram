@@ -64,7 +64,11 @@ def remember(request: Request, payload: RememberRequest) -> RememberResponse:
     try:
         return RememberResponse.model_validate(
             api.remember_fact(
-                cfg, payload.text, key=payload.key, subject=payload.subject
+                cfg,
+                payload.text,
+                key=payload.key,
+                subject=payload.subject,
+                remind=payload.remind,
             )
         )
     except RuntimeError as exc:

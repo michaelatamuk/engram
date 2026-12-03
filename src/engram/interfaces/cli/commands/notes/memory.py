@@ -14,7 +14,11 @@ def _cmd_remember(args) -> int:
     if not text:
         raise SystemExit("usage: engram remember \"a fact\"")
     result = api.remember_fact(
-        cfg, text, key=args.key, subject=args.subject
+        cfg,
+        text,
+        key=args.key,
+        subject=args.subject,
+        remind=args.remind,
     )
     print(f"remembered {result['key']} at {result['path']}")
     return 0

@@ -62,8 +62,9 @@ settings keys and canonical routes are unchanged; see
   notes, while attachments and PDFs are ordinary files beside the vault.
 - `engram remember` writes a personal fact under `memory/`; `engram recall`
   searches it, `engram why` shows the path and revisions, and `engram forget`
-  moves it to the trash. The same controls are in Settings → Memory, with HTTP
-  routes and a markdown frontmatter record.
+  moves it to the trash. `--on MM-DD` adds an annual reminder, shown in the
+  digest within seven days. The same controls are in Settings → Memory, with
+  HTTP routes and a markdown frontmatter record.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal

@@ -17,6 +17,7 @@ export function MemoryPanel() {
   const busy = useSignal("");
   const error = useSignal("");
   const fact = useSignal("");
+  const remind = useSignal("");
   const recallQuery = useSignal("");
   const recalled = useSignal<Fact[] | null>(null);
   const whyRecord = useSignal<WhyRecord | null>(null);
@@ -40,9 +41,10 @@ export function MemoryPanel() {
     if (!text) return;
     busy.value = "remember";
     try {
-      const result = await api.remember(text);
+      const result = await api.remember(text, undefined, "me", remind.value);
       pushToast(`Remembered ${result.key}`);
       fact.value = "";
+      remind.value = "";
       recalled.value = (await api.recall(recallQuery.value)).items;
       error.value = "";
     } catch (cause) {
@@ -142,6 +144,14 @@ export function MemoryPanel() {
             fact.value = (event.currentTarget as HTMLInputElement).value;
           }}
         />
+        <input
+          value={remind.value}
+          placeholder="07-30"
+          aria-label="Reminder MM-DD"
+          onInput={(event) => {
+            remind.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
         <button
           class="button"
           type="button"
@@ -178,6 +188,7 @@ export function MemoryPanel() {
               <strong>{item.key}</strong>{" "}
               <span class="muted">
                 {item.text} · {item.path}
+                {item.remind ? ` · ${item.remind}` : ""}
               </span>{" "}
               <button
                 class="chip"

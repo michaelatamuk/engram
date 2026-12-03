@@ -32,6 +32,9 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     remember.add_argument("text", nargs="+")
     remember.add_argument("--key", default=None, help="stable key, derived by default")
     remember.add_argument("--subject", default="me")
+    remember.add_argument(
+        "--on", dest="remind", default=None, help="annual reminder as MM-DD"
+    )
     remember.set_defaults(func=notes._cmd_remember)
 
     recall = sub.add_parser("recall", help="recall personal facts")

@@ -66,6 +66,22 @@ class ResurfacingTest(unittest.TestCase):
         self.assertIn("zanzibar quokka", texts)
         self.assertNotIn("Atlas Search", texts)
 
+    def test_digest_shows_annual_memory_reminders(self):
+        (self.cfg.vault / "memory").mkdir()
+        (self.cfg.vault / "memory" / "birthday.md").write_text(
+            "---\ntype: memory\nremind: 12-05\n---\nMy birthday is Dec 5.",
+            encoding="utf-8",
+        )
+        api.ingest(self.conn, self.cfg)
+
+        data = api.digest(self.conn, self.cfg, now=NOW)
+
+        reminder = next(
+            item for item in data["reminders"] if item["path"] == "memory/birthday.md"
+        )
+        self.assertEqual(reminder["days"], 2)
+        self.assertEqual(reminder["date"], "2026-12-05")
+
     def test_digest_collects_tasks_projects_and_the_day(self):
         data = api.digest(self.conn, self.cfg, now=NOW)
 

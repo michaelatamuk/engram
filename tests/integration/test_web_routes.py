@@ -99,7 +99,11 @@ class WebRoutesTest(unittest.TestCase):
     def test_remember_and_recall_a_personal_fact(self):
         status, remembered = self._post(
             "/api/memory/remember",
-            {"text": "My birthday is July 30.", "key": "birthday"},
+            {
+                "text": "My birthday is July 30.",
+                "key": "birthday",
+                "remind": "07-30",
+            },
         )
         self.assertEqual(status, 200, remembered)
         self.assertEqual(remembered["key"], "birthday")
@@ -113,6 +117,7 @@ class WebRoutesTest(unittest.TestCase):
         status, why = self._get("/api/memory/why?key=birthday")
         self.assertEqual(status, 200, why)
         self.assertTrue(why["revisions"])
+        self.assertEqual(why["remind"], "07-30")
 
         status, forgotten = self._post(
             "/api/memory/forget", {"key": "birthday"}

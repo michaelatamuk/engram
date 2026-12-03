@@ -77,6 +77,13 @@ class DigestTask(Model):
     task: str
 
 
+class DigestReminder(Model):
+    path: str
+    title: str
+    date: str
+    days: int
+
+
 class DigestOnThisDay(Model):
     path: str
     created: str
@@ -105,6 +112,7 @@ class Digest(Model):
     date: str
     recent: list[EventRef]
     tasks: list[DigestTask]
+    reminders: list[DigestReminder]
     on_this_day: list[DigestOnThisDay]
     projects: list[DigestProject]
     zero_results: list[DigestZeroResult]
@@ -192,6 +200,7 @@ __all__ = [
     "AskResponse",
     "Digest",
     "DigestOnThisDay",
+    "DigestReminder",
     "DigestProject",
     "DigestSaved",
     "DigestTask",

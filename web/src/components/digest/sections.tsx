@@ -29,6 +29,24 @@ export function ProjectsInMotion({ projects }: { projects: Digest["projects"] })
   );
 }
 
+export function Reminders({ items }: { items: Digest["reminders"] }) {
+  return (
+    <Section title="Coming up">
+      <ul>
+        {items.map((item) => (
+          <li key={item.path}>
+            {item.title}{" "}
+            <span class="muted">
+              · {item.days === 0 ? "today" : `in ${item.days} days`} ·{" "}
+              {item.date}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 export function OnThisDay({ items }: { items: Digest["on_this_day"] }) {
   return (
     <Section title="On this day">
@@ -97,6 +115,7 @@ export function Reviews({ items }: { items: Digest["reviews"] }) {
 export function DigestEmpty({ digest }: { digest: Digest }) {
   if (
     digest.tasks.length === 0 &&
+    digest.reminders.length === 0 &&
     digest.projects.length === 0 &&
     digest.on_this_day.length === 0 &&
     digest.zero_results.length === 0 &&

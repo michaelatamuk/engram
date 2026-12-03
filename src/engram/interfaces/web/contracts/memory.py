@@ -39,6 +39,7 @@ class Fact(Model):
     key: str
     subject: str
     created: str
+    remind: str = ""
     text: str
 
 
@@ -50,6 +51,7 @@ class RememberRequest(Body):
     text: str
     key: str | None = None
     subject: str = "me"
+    remind: str | None = None
 
 
 class RememberResponse(Model):
@@ -78,5 +80,6 @@ class WhyResponse(Model):
     subject: str
     created: str
     source: str
+    remind: str = ""
     text: str
     revisions: list[FactRevision]

@@ -3665,6 +3665,13 @@
             "type": "array",
             "title": "Tasks"
           },
+          "reminders": {
+            "items": {
+              "$ref": "#/components/schemas/DigestReminder"
+            },
+            "type": "array",
+            "title": "Reminders"
+          },
           "on_this_day": {
             "items": {
               "$ref": "#/components/schemas/DigestOnThisDay"
@@ -3718,6 +3725,7 @@
           "date",
           "recent",
           "tasks",
+          "reminders",
           "on_this_day",
           "projects",
           "zero_results",
@@ -3763,6 +3771,35 @@
           "notes"
         ],
         "title": "DigestProject"
+      },
+      "DigestReminder": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "title",
+          "date",
+          "days"
+        ],
+        "title": "DigestReminder"
       },
       "DigestSaved": {
         "properties": {
@@ -4056,6 +4093,11 @@
           "created": {
             "type": "string",
             "title": "Created"
+          },
+          "remind": {
+            "type": "string",
+            "title": "Remind",
+            "default": ""
           },
           "text": {
             "type": "string",
@@ -6202,6 +6244,17 @@
             "type": "string",
             "title": "Subject",
             "default": "me"
+          },
+          "remind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind"
           }
         },
         "additionalProperties": true,
@@ -7873,6 +7926,11 @@
           "source": {
             "type": "string",
             "title": "Source"
+          },
+          "remind": {
+            "type": "string",
+            "title": "Remind",
+            "default": ""
           },
           "text": {
             "type": "string",

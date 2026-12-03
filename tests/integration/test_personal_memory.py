@@ -85,6 +85,33 @@ class PersonalMemoryTest(unittest.TestCase):
         with self.assertRaises(EngramError):
             api.why_fact(self.cfg, "birthday")
 
+    def test_remember_stores_an_annual_reminder(self):
+        api.remember_fact(
+            self.cfg,
+            "My birthday is July 30.",
+            key="birthday",
+            remind="07-30",
+        )
+        meta, _ = frontmatter.split(
+            (self.cfg.vault / "memory" / "birthday.md").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(meta["remind"], "07-30")
+
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            recalled = api.recall_facts(conn, self.cfg, "birthday")
+        finally:
+            conn.close()
+        self.assertEqual(recalled[0]["remind"], "07-30")
+
+    def test_remember_rejects_invalid_reminders(self):
+        with self.assertRaises(EngramError):
+            api.remember_fact(
+                self.cfg, "My birthday is July 30.", remind="13-01"
+            )
+
     def test_remember_rejects_empty_and_oversized_facts(self):
         with self.assertRaises(EngramError):
             api.remember_fact(self.cfg, "   ")

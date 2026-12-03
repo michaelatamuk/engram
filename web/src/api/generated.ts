@@ -1626,6 +1626,8 @@ export interface components {
             recent: components["schemas"]["EventRef"][];
             /** Tasks */
             tasks: components["schemas"]["DigestTask"][];
+            /** Reminders */
+            reminders: components["schemas"]["DigestReminder"][];
             /** On This Day */
             on_this_day: components["schemas"]["DigestOnThisDay"][];
             /** Projects */
@@ -1656,6 +1658,19 @@ export interface components {
             project: string;
             /** Notes */
             notes: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestReminder */
+        DigestReminder: {
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+            /** Date */
+            date: string;
+            /** Days */
+            days: number;
         } & {
             [key: string]: unknown;
         };
@@ -1792,6 +1807,11 @@ export interface components {
             subject: string;
             /** Created */
             created: string;
+            /**
+             * Remind
+             * @default
+             */
+            remind: string;
             /** Text */
             text: string;
         } & {
@@ -2724,6 +2744,8 @@ export interface components {
              * @default me
              */
             subject: string;
+            /** Remind */
+            remind?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3445,6 +3467,11 @@ export interface components {
             created: string;
             /** Source */
             source: string;
+            /**
+             * Remind
+             * @default
+             */
+            remind: string;
             /** Text */
             text: string;
             /** Revisions */

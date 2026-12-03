@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from ....config import Settings
 from ....core import tasks as core_tasks
@@ -39,6 +41,46 @@ def _open_tasks(conn, cfg: Settings, limit: int = 20) -> list[dict]:
             if len(found) >= limit:
                 return found
     return found
+
+
+_REMIND = re.compile(r"^(\d{2})-(\d{2})$")
+
+
+def _reminders(conn, cfg: Settings, now: datetime, days: int = 7) -> list[dict]:
+    items: list[dict] = []
+    for row in catalog_store.all_files(conn):
+        path = row["path"]
+        if not path.startswith("memory/"):
+            continue
+        try:
+            meta, _ = frontmatter.split(
+                (cfg.vault / path).read_text(encoding="utf-8", errors="replace")
+            )
+        except OSError:
+            continue
+        match = _REMIND.match(str(meta.get("remind") or "").strip())
+        if not match:
+            continue
+        month, day = int(match.group(1)), int(match.group(2))
+        for year in (now.year, now.year + 1):
+            try:
+                when = datetime(year, month, day, tzinfo=UTC)
+            except ValueError:
+                continue
+            delta = (when.date() - now.date()).days
+            if delta < 0:
+                continue
+            if delta <= days:
+                items.append(
+                    {
+                        "path": path,
+                        "title": str(meta.get("title") or Path(path).stem),
+                        "date": when.date().isoformat(),
+                        "days": delta,
+                    }
+                )
+            break
+    return sorted(items, key=lambda item: (item["days"], item["path"]))
 
 
 def _on_this_day(conn, now: datetime) -> list[dict]:
@@ -138,6 +180,7 @@ def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
         "date": now.date().isoformat(),
         "recent": recent,
         "tasks": _open_tasks(conn, cfg),
+        "reminders": _reminders(conn, cfg, now),
         "on_this_day": _on_this_day(conn, now),
         "projects": _active_projects(cfg, recent),
         "zero_results": [

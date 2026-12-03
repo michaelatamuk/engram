@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -18,6 +19,7 @@ from ..retrieval.search import search
 
 MEMORY_DIR = "memory"
 MAX_FACT = 4000
+_REMIND = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
 
 
 def remember_fact(
@@ -25,6 +27,7 @@ def remember_fact(
     text: str,
     key: str | None = None,
     subject: str = "me",
+    remind: str | None = None,
 ) -> dict:
     """Write one personal fact as a markdown memory note."""
     fact = text.strip()
@@ -32,26 +35,34 @@ def remember_fact(
         raise EngramError("memory text is empty")
     if len(fact) > MAX_FACT:
         raise EngramError(f"memory text is too long (max {MAX_FACT} characters)")
+    reminder = (remind or "").strip()
+    if reminder and not _REMIND.match(reminder):
+        raise EngramError("remind must be MM-DD, for example 07-30")
 
     slug = slugify(key or fact, limit=60)
     rel = f"{MEMORY_DIR}/{slug}.md"
     existing = resolve_note(cfg, rel)
     created = now()
+    previous: dict = {}
     if existing.is_file():
-        meta, _ = frontmatter.split(
+        previous, _ = frontmatter.split(
             existing.read_text(encoding="utf-8", errors="replace")
         )
-        created = str(meta.get("created") or created)
+        created = str(previous.get("created") or created)
+        reminder = reminder or str(previous.get("remind") or "")
 
+    meta = {
+        "type": "memory",
+        "key": slug,
+        "subject": subject.strip() or "me",
+        "created": created,
+        "source": "user",
+        "tags": ["memory"],
+    }
+    if reminder:
+        meta["remind"] = reminder
     front = yaml.safe_dump(
-        {
-            "type": "memory",
-            "key": slug,
-            "subject": subject.strip() or "me",
-            "created": created,
-            "source": "user",
-            "tags": ["memory"],
-        },
+        meta,
         allow_unicode=True,
         sort_keys=False,
     ).rstrip()
@@ -87,6 +98,7 @@ def why_fact(cfg: Settings, key: str) -> dict:
         "subject": str(meta.get("subject") or "me"),
         "created": str(meta.get("created") or ""),
         "source": str(meta.get("source") or ""),
+        "remind": str(meta.get("remind") or ""),
         "text": body.strip()[:800],
         "revisions": history(cfg, rel),
     }
@@ -104,6 +116,7 @@ def _memory_note(cfg: Settings, rel: str) -> dict | None:
         "key": str(meta.get("key") or Path(rel).stem),
         "subject": str(meta.get("subject") or "me"),
         "created": str(meta.get("created") or ""),
+        "remind": str(meta.get("remind") or ""),
         "text": body.strip()[:800],
     }
 

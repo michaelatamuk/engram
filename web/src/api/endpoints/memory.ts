@@ -25,6 +25,7 @@ export type Fact = {
   key: string;
   subject: string;
   created: string;
+  remind: string;
   text: string;
 };
 
@@ -50,10 +51,20 @@ export const memoryApi = {
       "/api/entities/rebuild",
       {},
     ),
-  remember: (text: string, key?: string, subject = "me") =>
+  remember: (
+    text: string,
+    key?: string,
+    subject = "me",
+    remind?: string,
+  ) =>
     postJson<{ path: string; key: string; created: string }>(
       "/api/memory/remember",
-      { text, key: key || null, subject },
+      {
+        text,
+        key: key || null,
+        subject,
+        remind: remind?.trim() || null,
+      },
     ),
   recall: (q = "", limit = 10) =>
     getJson<{ items: Fact[] }>(
