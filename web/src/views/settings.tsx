@@ -3,36 +3,21 @@ import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { Health, Job, SettingItem, SettingsResponse } from "../api/types";
+import { SettingControl } from "../components/setting-control";
+import {
+  HealthSection,
+  SettingsGroup,
+  UsageSection,
+  type UsageSummary,
+} from "../components/settings-section";
+import { SIMPLE } from "../components/settings-helpers";
+import { installEvent, installed, promptInstall } from "../lib/pwa";
 import {
   applyAppearance,
   bumpData,
   pushToast,
   settingsDirty,
 } from "../store";
-import { installEvent, installed, promptInstall } from "../lib/pwa";
-
-const SIMPLE = [
-  "appearance.theme",
-  "appearance.text_size",
-  "search.results_per_page",
-  "answers.model",
-  "answers.length",
-  "search.smarter_ranking",
-  "notes.auto_index",
-  "notes.folder",
-  "notes.daily_digest",
-  "answers.language",
-];
-
-function display(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "empty";
-  if (typeof value === "boolean") return value ? "on" : "off";
-  return String(value);
-}
-
-function controlId(key: string): string {
-  return "setting-" + key.replace(/[^a-z0-9]+/g, "-");
-}
 
 export function SettingsView() {
   const data = useSignal<SettingsResponse | null>(null);
@@ -53,21 +38,7 @@ export function SettingsView() {
   const restartPending = useSignal<string[]>([]);
   const job = useSignal<Job | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
-  const usage = useSignal<{
-    items: {
-      day: string;
-      purpose: string;
-      model: string;
-      calls: number;
-      prompt_tokens: number;
-      completion_tokens: number;
-    }[];
-    totals: {
-      calls: number;
-      prompt_tokens: number;
-      completion_tokens: number;
-    };
-  } | null>(null);
+  const usage = useSignal<UsageSummary | null>(null);
 
   const load = async () => {
     const [settings, stats, spend] = await Promise.all([
@@ -152,9 +123,7 @@ export function SettingsView() {
     try {
       const result = await api.saveSettings(pending.value);
       const restart = result.settings
-        .filter(
-          (item) => item.restart && item.key in result.changes,
-        )
+        .filter((item) => item.restart && item.key in result.changes)
         .map((item) => item.label);
       if (data.value) data.value = { ...data.value, settings: result.settings };
       pending.value = {};
@@ -312,147 +281,23 @@ export function SettingsView() {
 
   const groups = data.value.groups.map((group) => ({
     group,
-    entries: items.filter(
-      (item) => item.group === group && matches(item),
-    ),
+    entries: items.filter((item) => item.group === group && matches(item)),
   }));
 
   function renderControl(item: SettingItem) {
     const value = valueOf(item);
-    const id = controlId(item.key);
-    const locked = item.locked;
-    const secretValue = item.key in pending.value ? String(value ?? "") : "";
-
-    let input;
-    if (item.kind === "bool") {
-      input = (
-        <label class="switch">
-          <input
-            id={id}
-            type="checkbox"
-            checked={Boolean(value)}
-            disabled={locked}
-            onChange={(event) => {
-              setValue(item, (event.currentTarget as HTMLInputElement).checked);
-            }}
-          />
-          <span>{Boolean(value) ? "On" : "Off"}</span>
-        </label>
-      );
-    } else if (item.kind === "choice") {
-      input = (
-        <select
-          id={id}
-          value={String(value ?? "")}
-          disabled={locked}
-          onChange={(event) => {
-            setValue(item, (event.currentTarget as HTMLSelectElement).value);
-          }}
-        >
-          {item.choices.map((choice) => (
-            <option value={choice} key={choice}>
-              {choice}
-            </option>
-          ))}
-        </select>
-      );
-    } else if (item.secret) {
-      input = (
-        <div class="toolbar">
-          <input
-            id={id}
-            type={reveal.value === item.key ? "text" : "password"}
-            value={secretValue}
-            disabled={locked}
-            placeholder={item.is_set ? "•••••••• (saved)" : "not set"}
-            autocomplete="new-password"
-            onInput={(event) => {
-              setValue(item, (event.currentTarget as HTMLInputElement).value);
-            }}
-          />
-          <button
-            class="button ghost"
-            type="button"
-            onClick={() => showReveal(item.key)}
-            disabled={!secretValue}
-          >
-            Reveal 10s
-          </button>
-          <button
-            class="button ghost"
-            type="button"
-            onClick={() => setValue(item, "")}
-            disabled={locked || !item.is_set}
-          >
-            Clear
-          </button>
-        </div>
-      );
-    } else {
-      const kind =
-        item.kind === "int"
-          ? "number"
-          : item.kind === "float" || item.kind === "nullable_float"
-            ? "number"
-            : "text";
-      input = (
-        <div class="toolbar">
-          <input
-            id={id}
-            type={kind}
-            value={value === null || value === undefined ? "" : String(value)}
-            min={item.minimum ?? undefined}
-            max={item.maximum ?? undefined}
-            step={item.kind === "int" ? 1 : "any"}
-            disabled={locked}
-            onInput={(event) => {
-              const raw = (event.currentTarget as HTMLInputElement).value;
-              if (item.kind === "int" || item.kind === "float") {
-                setValue(item, raw === "" ? null : Number(raw));
-              } else if (item.kind === "nullable_float") {
-                setValue(item, raw === "" ? null : Number(raw));
-              } else {
-                setValue(item, raw);
-              }
-            }}
-          />
-          {item.unit ? <span class="muted">{item.unit}</span> : null}
-        </div>
-      );
-    }
-
     return (
-      <div class="setting" key={item.key}>
-        <div class="setting-head">
-          <label for={id}>{item.label}</label>
-          <span class="muted">
-            Default: {display(item.default)}
-            {item.restart ? " · restart" : ""}
-            {locked ? " · fixed" : ""}
-          </span>
-        </div>
-        <p class="muted">{item.help}</p>
-        <div class="setting-control">
-          {input}
-          {changed(item) ? (
-            <button
-              class="chip"
-              type="button"
-              onClick={() => resetControl(item)}
-            >
-              Reset to default
-            </button>
-          ) : null}
-          <details class="technical">
-            <summary>What does this mean?</summary>
-            <p class="muted">
-              Technical name: <code>{item.key}</code>. Current value comes from
-              the {item.source}.
-              {item.impact ? ` ${item.impact}` : ""}
-            </p>
-          </details>
-        </div>
-      </div>
+      <SettingControl
+        key={item.key}
+        item={item}
+        value={value}
+        changed={changed(item)}
+        secretValue={item.key in pending.value ? String(value ?? "") : ""}
+        reveal={reveal.value === item.key}
+        onValue={(next) => setValue(item, next)}
+        onReset={() => resetControl(item)}
+        onReveal={() => showReveal(item.key)}
+      />
     );
   }
 
@@ -496,18 +341,7 @@ export function SettingsView() {
         </div>
       ) : null}
 
-      {health.value ? (
-        <section class="section health">
-          <h2>Health</h2>
-          <p>{health.value.sentence}</p>
-          <p class="muted">
-            Settings file: <code>{health.value.settings_file}</code>
-            {health.value.last_event
-              ? ` · last change: ${health.value.last_event.ref} at ${health.value.last_event.ts.slice(0, 16).replace("T", " ")}`
-              : ""}
-          </p>
-        </section>
-      ) : null}
+      {health.value ? <HealthSection health={health.value} /> : null}
 
       {mode.value === "advanced" ? (
         <div class="toolbar">
@@ -530,94 +364,28 @@ export function SettingsView() {
       ) : (
         groups.map(({ group, entries }) =>
           entries.length === 0 ? null : (
-            <section class="section" key={group}>
-              <button
-                class="group-head"
-                type="button"
-                aria-expanded={open.value.includes(group) || Boolean(needle)}
-                onClick={() => {
-                  open.value = open.value.includes(group)
-                    ? open.value.filter((item) => item !== group)
-                    : [...open.value, group];
-                }}
-              >
-                <span>{group}</span>
-                <span class="muted">{entries.length}</span>
-              </button>
-              {open.value.includes(group) || needle ? (
-                <>
-                  {entries.map(renderControl)}
-                  {group === "Answers" || group === "How meaning is compared" ? (
-                    <div class="toolbar">
-                      <button
-                        class="button ghost"
-                        type="button"
-                        onClick={() =>
-                          test(
-                            group === "Answers" ? "answers" : "meaning",
-                          )
-                        }
-                      >
-                        Test connection
-                      </button>
-                      <span class="muted">
-                        {tested.value[
-                          group === "Answers" ? "answers" : "meaning"
-                        ] ?? ""}
-                      </span>
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
-            </section>
+            <SettingsGroup
+              key={group}
+              group={group}
+              entries={entries}
+              open={open.value.includes(group)}
+              searching={Boolean(needle)}
+              testState={
+                tested.value[group === "Answers" ? "answers" : "meaning"] ?? ""
+              }
+              onToggle={() => {
+                open.value = open.value.includes(group)
+                  ? open.value.filter((item) => item !== group)
+                  : [...open.value, group];
+              }}
+              onTest={() => test(group === "Answers" ? "answers" : "meaning")}
+              renderControl={renderControl}
+            />
           ),
         )
       )}
 
-      <section class="section">
-        <h2>Model usage</h2>
-        {usage.value && usage.value.totals.calls > 0 ? (
-          <>
-            <p class="muted">
-              {usage.value.totals.calls} calls ·{" "}
-              {usage.value.totals.prompt_tokens} input tokens ·{" "}
-              {usage.value.totals.completion_tokens} output tokens in the last
-              30 days. Prompts and note text are not stored.
-            </p>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Day</th>
-                    <th>Purpose</th>
-                    <th>Model</th>
-                    <th>Calls</th>
-                    <th>Tokens</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {usage.value.items.slice(0, 30).map((item) => (
-                    <tr key={`${item.day}-${item.purpose}-${item.model}`}>
-                      <td>{item.day}</td>
-                      <td>{item.purpose}</td>
-                      <td class="muted">{item.model}</td>
-                      <td>{item.calls}</td>
-                      <td>
-                        {item.prompt_tokens + item.completion_tokens}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        ) : (
-          <p class="muted">
-            No model calls recorded yet. The audit stores model, purpose,
-            latency and token counts only.
-          </p>
-        )}
-      </section>
+      <UsageSection usage={usage.value} />
 
       <section class="section">
         <h2>Files and maintenance</h2>
@@ -640,6 +408,7 @@ export function SettingsView() {
             type="file"
             accept=".toml,text/plain"
             class="visually-hidden"
+            aria-label="Import settings file"
             onChange={(event) => {
               const file = (event.currentTarget as HTMLInputElement).files?.[0];
               if (file) void importFile(file);
