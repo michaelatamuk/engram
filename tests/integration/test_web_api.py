@@ -129,6 +129,36 @@ class WebApiTest(unittest.TestCase):
         status, _ = self._request("/api/jobs/nope", TOKEN)
         self.assertEqual(status, 404)
 
+    def test_answer_stream_reports_sources_and_errors(self):
+        from unittest.mock import patch
+
+        from engram.core.errors import ModelUnavailable
+
+        request = urllib.request.Request(
+            self.base + "/api/ask/stream",
+            data=json.dumps({"q": "Kafka"}).encode("utf-8"),
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Basic "
+                + base64.b64encode(f"engram:{TOKEN}".encode()).decode(),
+            },
+        )
+        with patch(
+            "engram.api.llm.chat_stream",
+            side_effect=ModelUnavailable("endpoint is down"),
+        ), urllib.request.urlopen(request, timeout=10) as response:
+            events = [
+                json.loads(line)
+                for line in response.read().decode("utf-8").splitlines()
+                if line.strip()
+            ]
+
+        self.assertEqual(events[0]["type"], "sources")
+        self.assertTrue(events[0]["sources"])
+        self.assertEqual(events[-1]["type"], "error")
+        self.assertIn("endpoint is down", events[-1]["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

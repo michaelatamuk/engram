@@ -171,10 +171,13 @@ def add_chunk(
     heading: str,
     text: str,
     fingerprint: int = 0,
+    start_off: int | None = None,
+    end_off: int | None = None,
 ) -> int:
     cursor = conn.execute(
-        "INSERT INTO chunks(file_id, ord, heading, text, simhash) VALUES (?, ?, ?, ?, ?)",
-        (file_id, order, heading, text, fingerprint),
+        "INSERT INTO chunks(file_id, ord, heading, text, simhash, start_off, end_off) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (file_id, order, heading, text, fingerprint, start_off, end_off),
     )
     if cursor.lastrowid is None:
         raise RuntimeError("sqlite did not return a row id for the new chunk")
@@ -192,7 +195,7 @@ def load_hits(conn: sqlite3.Connection, chunk_ids: Sequence[int]) -> list[sqlite
     placeholders = ",".join("?" * len(chunk_ids))
     return conn.execute(
         f"""
-        SELECT c.id, c.heading, c.text, c.simhash, f.path
+        SELECT c.id, c.heading, c.text, c.simhash, c.start_off, c.end_off, f.path
         FROM chunks c
         JOIN files f ON f.id = c.file_id
         WHERE c.id IN ({placeholders})

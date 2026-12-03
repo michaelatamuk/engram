@@ -53,3 +53,8 @@ export const paletteOpen = signal(false);
 export const helpOpen = signal(false);
 export const selected = signal(0);
 export const searchResults = signal<Hit[]>([]);
+export const source = signal<{
+  path: string;
+  start: number | null;
+  end: number | null;
+} | null>(null);

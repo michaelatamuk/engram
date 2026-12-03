@@ -7,8 +7,11 @@ import type {
   Stats,
 } from "./types";
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal,
+  });
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`);
   }
@@ -29,8 +32,11 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 
 export const api = {
   stats: () => getJson<Stats>("/api/stats"),
-  search: (query: string) =>
-    getJson<SearchResponse>(`/api/search?q=${encodeURIComponent(query)}`),
+  search: (query: string, signal?: AbortSignal) =>
+    getJson<SearchResponse>(
+      `/api/search?q=${encodeURIComponent(query)}`,
+      signal,
+    ),
   note: (path: string) =>
     getJson<NoteResponse>(`/api/note?path=${encodeURIComponent(path)}`),
   digest: () => getJson<Digest>("/api/digest"),

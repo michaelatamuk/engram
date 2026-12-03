@@ -360,6 +360,57 @@ h1 {
   box-shadow: 0 0 0 1px var(--accent-text);
 }
 
+.answer-text {
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+
+.answer.error {
+  border-color: rgba(200, 70, 50, 0.4);
+}
+
+.answer-actions {
+  margin-top: 10px;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.chip {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-text);
+  color: #fff;
+  font: 600 11px var(--mono);
+  cursor: pointer;
+}
+
+.caret {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background: var(--accent-text);
+  vertical-align: -2px;
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+mark.passage {
+  background: rgba(224, 163, 62, 0.45);
+}
+
 @media (max-width: 900px) {
   .app {
     grid-template-columns: 1fr;

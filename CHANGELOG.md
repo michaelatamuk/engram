@@ -96,8 +96,17 @@
   keyboard map (`/`, `j`/`k`, Enter, `?`, Esc), focus trap and focus
   restoration. Lighthouse on the digest page: 1.00 accessibility, 1.00 best
   practices, 1.00 SEO. `npm run size` enforces 150 kB JS / 20 kB CSS gzip
-  (currently 12.1 / 2.2). A Python test compares every response with the
+  (currently 13.4 / 2.4). A Python test compares every response with the
   TypeScript types, so a server rename breaks CI.
+- Streaming answers: `POST /api/ask/stream` sends NDJSON over chunked HTTP/1.1
+  with a four-stream cap and a 30 s write timeout. The client renders tokens
+  as they arrive, keeps distinct states for no results / no answer / model
+  down, copies the answer with its sources, and announces completion with
+  `aria-live`.
+- Chunks store character offsets (migration 0010), so a citation chip opens
+  the note with the exact passage highlighted in the source panel.
+- Search updates as you type (200 ms debounce, `replaceState`, request
+  abortion), so the URL follows without filling the history.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

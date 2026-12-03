@@ -6,17 +6,23 @@ import json
 import os
 import threading
 import webbrowser
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast
 from urllib.parse import urlparse
 
+from ... import api
 from ...config import Settings
 from ...config import load as load_config
+from ...store import sqlite
 from . import auth, routes
 
 STATIC_DIR = Path(__file__).with_name("static")
 DIST_DIR = Path(__file__).with_name("dist")
+
+# Answer streams are cheap to start and expensive to hold; cap them.
+_STREAMS = threading.BoundedSemaphore(4)
 
 
 def _default_root() -> Path:
@@ -47,7 +53,6 @@ CONTENT_TYPES = {
 
 class EngramServer(ThreadingHTTPServer):
     daemon_threads = True
-
     def __init__(self, address, handler, cfg: Settings, static_dir: Path | None = None):
         super().__init__(address, handler)
         self.cfg = cfg
@@ -56,6 +61,7 @@ class EngramServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "engram"
+    protocol_version = "HTTP/1.1"
 
     @property
     def _srv(self) -> EngramServer:
@@ -104,6 +110,37 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     # ------------------------------------------------------------ routes
+    def _stream_answer(self, body: dict) -> None:
+        question = (body.get("q") or "").strip()
+        if not question:
+            return self._json({"error": "empty question"}, 400)
+        if not _STREAMS.acquire(blocking=False):
+            return self._json({"error": "too many answers at once"}, 429)
+
+        cfg = self._srv.cfg
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.connection.settimeout(30)
+
+            with closing(sqlite.connect(cfg.db_path)) as conn:
+                for event in api.answer_stream(conn, cfg, question):
+                    payload = (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
+                    self.wfile.write(f"{len(payload):X}\r\n".encode("ascii"))
+                    self.wfile.write(payload + b"\r\n")
+                    self.wfile.flush()
+
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, TimeoutError, ConnectionError):
+            pass
+        finally:
+            _STREAMS.release()
+
     def do_GET(self):  # noqa: N802
         if not self._allowed():
             return
@@ -136,6 +173,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
             return self._json({"error": "bad json"}, 400)
+
+        if route.path == "/api/ask/stream":
+            return self._stream_answer(body)
 
         status, payload = routes.post(self._srv.cfg, route.path, body)
         return self._json(payload, status)

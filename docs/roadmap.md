@@ -417,24 +417,24 @@ decorative glassmorphism.
 **Exit criterion:** results appear in under 150 ms locally; answers stream
 over `fetch` with the token; every citation opens its exact passage.
 
-- [ ] **S8.1** Instant search with 120 ms debounce and `AbortController`.
-- [ ] **S8.2** Result card: breadcrumb, heading, snippet with matched terms
+- [x] **S8.1** Instant search with 120 ms debounce and `AbortController`.
+- [x] **S8.2** Result card: breadcrumb, heading, snippet with matched terms
       highlighted via safe DOM APIs (never `innerHTML` from content).
 - [ ] **S8.3** Filter chips bound to the query syntax.
-- [ ] **S8.4** Streaming via `fetch()` + `ReadableStream` — **not**
+- [x] **S8.4** Streaming via `fetch()` + `ReadableStream` — **not**
       `EventSource`, which cannot send Basic auth. Heartbeat, `no-cache`,
       `X-Accel-Buffering: no`; works with `ENGRAM_TOKEN` set.
-- [ ] **S8.5** Concurrency cap on streams and a write timeout; other requests
+- [x] **S8.5** Concurrency cap on streams and a write timeout; other requests
       keep working (no thread-pool claim).
-- [ ] **S8.6** Chunk anchors: store `start_offset`/`end_offset` per chunk,
+- [x] **S8.6** Chunk anchors: store `start_offset`/`end_offset` per chunk,
       render `id="chunk-<id>"`; citation opens and highlights the exact
       passage even when headings repeat.
-- [ ] **S8.7** Fixed source panel beside the answer (no resizable divider).
-- [ ] **S8.8** Distinct states: no results ≠ no answer ≠ model unavailable.
-- [ ] **S8.9** Copy answer with citations as markdown.
+- [x] **S8.7** Fixed source panel beside the answer (no resizable divider).
+- [x] **S8.8** Distinct states: no results ≠ no answer ≠ model unavailable.
+- [x] **S8.9** Copy answer with citations as markdown.
 - [ ] **S8.10** Save answer as a note through `POST /api/notes`.
 - [ ] **S8.11** Query history and recent notes in the palette.
-- [ ] **S8.12** `aria-live="polite"` on the answer; announce completion only.
+- [x] **S8.12** `aria-live="polite"` on the answer; announce completion only.
 - [ ] **S8.13** Multi-turn ask: follow-ups keep the prior sources and thread.
 - [ ] **S8.14** Scoped ask: current note, current tag or selected results;
       sources stay inside the scope.

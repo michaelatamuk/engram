@@ -1,16 +1,20 @@
 import { useSignal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { Hit } from "../api/types";
+import { AnswerPanel } from "../components/answer";
 import { Highlight } from "../components/highlight";
-import { navigate, searchResults, selected } from "../store";
+import { SourcePanel } from "../components/source";
+import { navigate, route, searchResults, selected, source } from "../store";
 
 export function SearchView({ query }: { query: string }) {
   const text = useSignal(query);
   const items = useSignal<Hit[] | null>(null);
   const loading = useSignal(false);
   const error = useSignal("");
+  const askCount = useSignal(0);
+  const debounce = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     text.value = query;
@@ -22,11 +26,13 @@ export function SearchView({ query }: { query: string }) {
     }
 
     let cancelled = false;
+    const controller = new AbortController();
     loading.value = true;
     error.value = "";
+    source.value = null;
 
     api
-      .search(query)
+      .search(query, controller.signal)
       .then((data) => {
         if (cancelled) return;
         items.value = data.items;
@@ -45,6 +51,7 @@ export function SearchView({ query }: { query: string }) {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [query]);
 
@@ -68,13 +75,31 @@ export function SearchView({ query }: { query: string }) {
             aria-label="Search your vault"
             placeholder="Search your vault…"
             onInput={(event) => {
-              text.value = (event.currentTarget as HTMLInputElement).value;
+              const value = (event.currentTarget as HTMLInputElement).value;
+              text.value = value;
+              window.clearTimeout(debounce.current);
+              debounce.current = window.setTimeout(() => {
+                if (!value.trim()) return;
+                history.replaceState({}, "", `/search?q=${encodeURIComponent(value)}`);
+                route.value = { name: "search", q: value };
+              }, 200);
             }}
           />
           <button class="button" type="submit">
             Search
           </button>
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              if (query.trim()) askCount.value += 1;
+            }}
+          >
+            Ask
+          </button>
         </form>
+
+        <AnswerPanel question={query} request={askCount.value} />
 
         <p class="visually-hidden" aria-live="polite">
           {loading.value ? "Searching" : `${items.value?.length ?? 0} passages`}
@@ -116,6 +141,8 @@ export function SearchView({ query }: { query: string }) {
           </button>
         ))}
       </div>
+
+      <SourcePanel />
 
       <aside class="panel">
         <h2>Results</h2>

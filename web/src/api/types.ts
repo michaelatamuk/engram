@@ -4,6 +4,16 @@ export type Hit = {
   text: string;
   snippet: string;
   cosine: number;
+  start?: number | null;
+  end?: number | null;
+};
+
+export type Source = {
+  n: number;
+  path: string;
+  heading: string;
+  start: number | null;
+  end: number | null;
 };
 
 export type Stats = {

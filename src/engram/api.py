@@ -226,7 +226,20 @@ def _ingest(
         counters["new" if created else "updated"] += 1
 
         encoded = embeddings.embed([piece.text for piece in pieces], cfg)
+        cursor = 0
         for order, (piece, vector) in enumerate(zip(pieces, encoded, strict=True)):
+            body = core_chunk.body_of(piece)
+            start = document.text.find(body, cursor)
+            if start < 0:
+                start = document.text.find(body)
+            if start < 0:
+                start_off: int | None = None
+                end_off: int | None = None
+            else:
+                start_off = start
+                end_off = start + len(body)
+                cursor = start + 1
+
             chunk_id = sqlite.add_chunk(
                 conn,
                 file_id,
@@ -236,6 +249,8 @@ def _ingest(
                 core_simhash.to_signed(
                     core_simhash.simhash(core_chunk.body_of(piece))
                 ),
+                start_off,
+                end_off,
             )
             sqlite.put_vector(conn, chunk_id, len(vector), vectors.pack(vector))
             counters["chunks"] += 1
@@ -409,6 +424,8 @@ def _search(
             "rrf": round(fused[chunk_id], 5),
             "snippet": " ".join(body.split())[:280],
             "simhash": row["simhash"],
+            "start": row["start_off"],
+            "end": row["end_off"],
         }
         if explain:
             item["vector_rank"] = vector_position.get(chunk_id)
@@ -1486,3 +1503,44 @@ def job(job_id: str) -> dict | None:
     with _JOBS_LOCK:
         found = _JOBS.get(job_id)
         return dict(found) if found else None
+
+
+# ------------------------------------------------------------ streaming
+def answer_stream(conn, cfg: Settings, question: str, k: int = 6):
+    """Yield NDJSON-ready events: sources, deltas, then done or error."""
+    hits = _search(conn, cfg, question, k=k)
+
+    try:
+        sqlite.log_query(conn, _now(), question, "answer", len(hits))
+        conn.commit()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("could not log the question: %s", exc)
+
+    yield {
+        "type": "sources",
+        "sources": [
+            {
+                "n": index,
+                "path": hit["path"],
+                "heading": hit["heading"],
+                "start": hit["start"],
+                "end": hit["end"],
+            }
+            for index, hit in enumerate(hits, start=1)
+        ],
+    }
+
+    if not hits:
+        yield {"type": "delta", "text": core_answer.NO_ANSWER}
+        yield {"type": "done"}
+        return
+
+    prompt = core_answer.build_prompt(question, hits, core_answer.new_nonce())
+    try:
+        for delta in llm.chat_stream(core_answer.SYSTEM, prompt, cfg):
+            yield {"type": "delta", "text": delta}
+    except Exception as exc:  # noqa: BLE001 - report, do not break the stream
+        yield {"type": "error", "error": str(exc)}
+        return
+
+    yield {"type": "done"}
