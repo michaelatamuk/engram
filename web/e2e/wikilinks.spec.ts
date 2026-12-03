@@ -9,7 +9,9 @@ test("a wikilink opens the target note", async ({ page }) => {
     .click();
 
   await expect(page).toHaveURL(/path=reading%2Fslow.md/);
-  await expect(page.locator(".markdown")).toContainText("Do fewer things.");
+  await expect(page.locator(".note-body > .markdown")).toContainText(
+    "Do fewer things.",
+  );
 });
 
 test("a block id becomes an anchor", async ({ page }) => {
