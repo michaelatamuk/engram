@@ -279,18 +279,18 @@ indexed notes without touching the terminal.
 **Exit criterion:** `engram memory --entity "Kafka"` prints a chronological
 timeline with sources, and salience affects ranking measurably.
 
-- [ ] **S4.1** `events` table (`id, ts, kind, ref, payload`); migrations.
-- [ ] **S4.2** Ingest emits `note.added`, `note.updated`, `note.deleted` with
+- [x] **S4.1** `events` table (`id, ts, kind, ref, payload`); migrations.
+- [x] **S4.2** Ingest emits `note.added`, `note.updated`, `note.deleted` with
       a short diff summary.
-- [ ] **S4.3** Deterministic entity extraction (frontmatter tags, capitalised
+- [x] **S4.3** Deterministic entity extraction (frontmatter tags, capitalised
       phrases, known aliases) so the feature works with no model.
-- [ ] **S4.4** LLM entity extraction behind `ENGRAM_MEMORY`, with a fixture
+- [x] **S4.4** LLM entity extraction behind `ENGRAM_MEMORY`, with a fixture
       and a precision target of 0.8 on 20 labelled notes.
-- [ ] **S4.5** `entities`, `mentions` tables; `engram entities --rebuild`.
-- [ ] **S4.6** `engram memory --entity X`: timeline with sources and dates.
-- [ ] **S4.7** Salience: recency × mention count × explicit pin, stored, not
+- [x] **S4.5** `entities`, `mentions` tables; `engram entities --rebuild`.
+- [x] **S4.6** `engram memory --entity X`: timeline with sources and dates.
+- [x] **S4.7** Salience: recency × mention count × explicit pin, stored, not
       recomputed per query. Verify with an eval delta.
-- [ ] **S4.8** `docs/memory.md`: the data model and what "memory" means here.
+- [x] **S4.8** `docs/memory.md`: the data model and what "memory" means here.
 
 ---
 

@@ -167,6 +167,49 @@ def _cmd_telegram(args) -> int:
     return run_bot(cfg, token, once=args.once)
 
 
+def _cmd_memory(args) -> int:
+    cfg = config.load()
+    record = api.memory(_connect(cfg), cfg, args.entity)
+    if record is None:
+        print(f"nothing remembered about {args.entity!r}")
+        return 1
+
+    badge = " · pinned" if record["pinned"] else ""
+    print(f"{record['name']} · salience {record['salience']:.2f}{badge}")
+    for mention in record["mentions"]:
+        when = (mention["created"] or "—")[:10]
+        print(f"  {when}  {mention['path']}")
+        print(f"            {mention['snippet'][:140]}")
+    return 0
+
+
+def _cmd_entities(args) -> int:
+    cfg = config.load()
+    conn = _connect(cfg)
+
+    if args.eval:
+        result = api.evaluate_entities(cfg, Path(args.eval))
+        print(
+            f"precision {result['precision']:.2f}  recall {result['recall']:.2f}  "
+            f"over {result['cases']} cases"
+        )
+        return 0 if result["precision"] >= 0.8 else 1
+
+    if args.rebuild:
+        result = api.rebuild_entities(conn, cfg)
+        print(f"{result['entities']} entities, {result['mentions']} mentions")
+        return 0
+
+    rows = api.entities(conn, cfg, limit=args.limit)
+    if not rows:
+        print("no entities yet (run: engram entities --rebuild)")
+        return 0
+    for row in rows:
+        mark = "*" if row["pinned"] else " "
+        print(f"{mark} {row['salience']:>6.2f}  {row['name']}")
+    return 0
+
+
 def _cmd_stats(_args) -> int:
     cfg = config.load()
     conn = _connect(cfg)
@@ -364,6 +407,16 @@ def build_parser() -> argparse.ArgumentParser:
     bot.add_argument("--token", default=None, help="defaults to ENGRAM_TELEGRAM_TOKEN")
     bot.add_argument("--once", action="store_true", help="poll once and exit")
     bot.set_defaults(func=_cmd_telegram)
+
+    memory = sub.add_parser("memory", help="what the base remembers about an entity")
+    memory.add_argument("entity")
+    memory.set_defaults(func=_cmd_memory)
+
+    ent = sub.add_parser("entities", help="list, rebuild or score extracted entities")
+    ent.add_argument("--rebuild", action="store_true")
+    ent.add_argument("--eval", default=None, help="score against a labelled YAML file")
+    ent.add_argument("--limit", type=int, default=50)
+    ent.set_defaults(func=_cmd_entities)
 
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")

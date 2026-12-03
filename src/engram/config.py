@@ -32,6 +32,8 @@ class Settings:
     token: str
 
     telegram_token: str
+    entities: str
+    salience: bool
     watch: bool
     watch_interval: float
 
@@ -114,6 +116,8 @@ def load(home: Path | None = None) -> Settings:
         rerank_model=_str("ENGRAM_RERANK_MODEL", "BAAI/bge-reranker-v2-m3"),
         rerank_top=_int("ENGRAM_RERANK_TOP", 20),
         memory=_flag("ENGRAM_MEMORY"),
+        entities=_str("ENGRAM_ENTITIES", "deterministic"),
+        salience=_flag("ENGRAM_SALIENCE", False),
         graph=_flag("ENGRAM_GRAPH"),
         pwa=_flag("ENGRAM_PWA"),
     )

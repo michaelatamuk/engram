@@ -9,20 +9,23 @@ import hashlib
 import json
 import re
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from . import aliases as alias_map
 from .config import Settings
 from .core import answer as core_answer
 from .core import chunk as core_chunk
+from .core import entities as core_entities
 from .core import query as core_query
 from .core import search as core_search
 from .core import simhash as core_simhash
 from .core.errors import EngramError, IndexStale
 from .log import get
-from .parse import SUPPORTED, frontmatter, read_document
+from .parse import SUPPORTED, Document, frontmatter, read_document
 from .parse import url as url_reader
 from .parse.importers import enex as enex_importer
 from .parse.importers import tree as tree_importer
@@ -185,6 +188,8 @@ def _ingest(
             conn, rel, mtime, sha, document.created
         )
         sqlite.replace_tags(conn, file_id, document.tags)
+        _record_entities(conn, cfg, rel, document)
+        _record_event(conn, "note.added" if created else "note.updated", rel)
 
         if created:
             created_by_sha[sha] = rel
@@ -217,6 +222,8 @@ def _ingest(
             if row["path"] in seen:
                 continue
             sqlite.delete_file(conn, int(row["id"]))
+            sqlite.replace_mentions(conn, row["path"], [])
+            _record_event(conn, "note.removed", row["path"])
             # Same bytes under a new name is a rename, not a deletion.
             key = "renamed" if row["sha"] in created_by_sha else "removed"
             counters[key] += 1
@@ -365,6 +372,13 @@ def search(
     # Near-identical passages are one result, not five.
     results = core_simhash.dedupe(results, distance=3)
 
+    if cfg.salience and len(results) > 1:
+        weights = sqlite.path_salience(conn)
+        results.sort(
+            key=lambda item: item["rrf"] + 0.002 * weights.get(item["path"], 0.0),
+            reverse=True,
+        )
+
     if cfg.rerank and len(results) > 1:
         head = reranker.rerank(parsed.text, results[: cfg.rerank_top], cfg)
         results = head + results[cfg.rerank_top:]
@@ -460,6 +474,132 @@ def stats(conn, cfg: Settings) -> dict:
         }
     )
     return data
+
+
+ENTITY_PROMPT = """List the named entities in the passage: people, teams, projects,
+products and systems. One per line, lowercase, no numbering, no commentary.
+Skip generic words and sentence starts."""
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _entity_names(cfg: Settings, document) -> list[str]:
+    if cfg.entities == "llm" and cfg.memory:
+        try:
+            answer = llm.chat(ENTITY_PROMPT, document.text[:4000], cfg)
+            names = [
+                line.strip(" -•\t.").lower()
+                for line in answer.splitlines()
+                if line.strip()
+            ]
+            names = [name for name in names if 2 < len(name) < 60][:12]
+            if names:
+                return sorted(set(names))
+        except Exception as exc:  # noqa: BLE001 - fall back to the rules
+            log.warning("entity extraction failed (%s), using rules", exc)
+
+    return core_entities.extract(
+        document.text, document.tags, alias_map.load(cfg.aliases)
+    )
+
+
+def _refresh_salience(conn, entity_id: int) -> None:
+    rows = conn.execute(
+        "SELECT created FROM mentions WHERE entity_id = ?", (entity_id,)
+    ).fetchall()
+    dates = sorted(str(row[0])[:10] for row in rows if row[0])
+
+    recency = 1.0
+    if dates:
+        try:
+            days = (date.today() - date.fromisoformat(dates[-1])).days
+        except ValueError:
+            days = 0
+        recency = 0.5 ** (max(days, 0) / 90)
+
+    pinned = sqlite.entity_pinned(conn, entity_id)
+    value = recency * len(rows) * (2.0 if pinned else 1.0)
+    sqlite.set_salience(conn, entity_id, round(value, 4))
+
+
+def _record_entities(conn, cfg: Settings, rel: str, document) -> int:
+    if not cfg.memory:
+        return 0
+
+    names = _entity_names(cfg, document)
+    snippet = " ".join(document.text.split())[:200]
+    created = (document.created or _now())[:10]
+
+    entries: list[tuple[int, str, str | None]] = []
+    for name in names:
+        entity_id = sqlite.upsert_entity(conn, name, name)
+        entries.append((entity_id, snippet, created))
+
+    sqlite.replace_mentions(conn, rel, entries)
+    for entity_id, _, _ in entries:
+        _refresh_salience(conn, entity_id)
+    return len(entries)
+
+
+def _record_event(conn, kind: str, ref: str, payload: dict | None = None) -> None:
+    sqlite.add_event(conn, _now(), kind, ref, json.dumps(payload or {}))
+
+
+def memory(conn, cfg: Settings, name: str) -> dict | None:
+    """Everything the base remembers about one entity, in time order."""
+    key = name.strip().lower()
+    row = sqlite.entity_row(conn, key)
+    if row is None:
+        return None
+
+    mentions = sqlite.entity_mentions(conn, key)
+    return {
+        "name": row["display"],
+        "salience": row["salience"],
+        "pinned": bool(row["pinned"]),
+        "mentions": [
+            {
+                "path": mention["path"],
+                "created": mention["created"],
+                "snippet": mention["snippet"],
+            }
+            for mention in mentions
+        ],
+    }
+
+
+def entities(conn, cfg: Settings, limit: int = 50) -> list[dict]:
+    return [
+        {
+            "name": row["display"],
+            "kind": row["kind"],
+            "salience": row["salience"],
+            "pinned": bool(row["pinned"]),
+        }
+        for row in sqlite.all_entities(conn, limit)
+    ]
+
+
+def rebuild_entities(conn, cfg: Settings) -> dict[str, int]:
+    """Re-extract every entity from the vault. Events are untouched."""
+    sqlite.clear_memory(conn)
+    entities_count = 0
+
+    for row in sqlite.all_files(conn):
+        path = cfg.vault / row["path"]
+        try:
+            document = read_document(path)
+        except OSError:
+            continue
+        entities_count += _record_entities(conn, cfg, row["path"], document)
+
+    conn.commit()
+    return {
+        "entities": len(sqlite.all_entities(conn, 10_000)),
+        "mentions": entities_count,
+    }
 
 
 _SLUG = re.compile(r"[^a-z0-9]+")
@@ -591,3 +731,29 @@ def import_evernote(cfg: Settings, path: Path) -> dict[str, int]:
         conn.close()
 
     return {"notes": len(notes), "imported": imported, "duplicates": duplicates}
+
+
+def evaluate_entities(cfg: Settings, path: Path) -> dict:
+    """Precision and recall of entity extraction on a labelled YAML file."""
+    cases = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+
+    hits = 0
+    predicted_total = 0
+    expected_total = 0
+
+    for case in cases:
+        document = Document(
+            text=str(case.get("text", "")),
+            tags=tuple(case.get("tags", ())),
+        )
+        predicted = set(_entity_names(cfg, document))
+        expected = {str(name).lower() for name in case.get("entities", [])}
+        hits += len(predicted & expected)
+        predicted_total += len(predicted)
+        expected_total += len(expected)
+
+    return {
+        "precision": hits / predicted_total if predicted_total else 1.0,
+        "recall": hits / expected_total if expected_total else 1.0,
+        "cases": len(cases),
+    }

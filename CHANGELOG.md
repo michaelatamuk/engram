@@ -54,6 +54,13 @@
 - `engram telegram` captures messages over long polling: plain text is saved
   as a note, a bare URL is fetched and saved with its title. The transport is
   a protocol, so the handler is tested without a network.
+- Memory: ingestion records `note.added` / `note.updated` / `note.removed`
+  events, extracts entities (tags, multi-word names, aliases) and stores
+  mentions with dates. `engram memory "<entity>"` prints the timeline;
+  `engram entities --rebuild` re-extracts; `--eval` scores precision against a
+  labelled fixture (20 cases, target 0.8). LLM extraction is opt-in and falls
+  back to the rules. Salience is recency × mentions × pin, stored, and can
+  nudge ranking with `ENGRAM_SALIENCE=on`.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

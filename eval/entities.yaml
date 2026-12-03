@@ -1,0 +1,63 @@
+# Labelled cases for entity extraction (S4.4).
+# `engram entities --eval eval/entities.yaml` reports precision and recall.
+# Precision below 0.8 exits non-zero.
+
+- text: "The Banana Protocol rotates keys hourly."
+  entities: ["banana protocol"]
+
+- text: "Northern Light handles authentication."
+  entities: ["northern light"]
+
+- text: "We deployed Solar Gate last week."
+  entities: ["solar gate"]
+
+- text: "River Delta stores the logs."
+  entities: ["river delta"]
+
+- text: "The Blue Harbor team owns pricing."
+  entities: ["blue harbor"]
+
+- text: "Atlas Search replaced the old index."
+  entities: ["atlas search"]
+
+- text: "Silver Pine is our staging cluster."
+  entities: ["silver pine"]
+
+- text: "The Quiet Loom project slipped."
+  entities: ["quiet loom"]
+
+- text: "Copper Field runs nightly backups."
+  entities: ["copper field"]
+
+- text: "Falcon Ridge hosts the gateway."
+  entities: ["falcon ridge"]
+
+- text: "The Ember Cache warms on boot."
+  entities: ["ember cache"]
+
+- text: "Green Valley is the customer."
+  entities: ["green valley"]
+
+- text: "Stone Bridge tracks incidents."
+  entities: ["stone bridge"]
+
+- text: "The Paper Crane design won."
+  entities: ["paper crane"]
+
+- text: "Iron Oak merged with the platform."
+  entities: ["iron oak"]
+
+- text: "Cloud Mesa runs the analytics."
+  entities: ["cloud mesa"]
+
+- text: "Salt Water is the fallback."
+  entities: ["salt water"]
+
+- text: "The Night Owl alert fires late."
+  entities: ["night owl"]
+
+- text: "Red Canyon stores media."
+  entities: ["red canyon"]
+
+- text: "White Peak owns retention."
+  entities: ["white peak"]
