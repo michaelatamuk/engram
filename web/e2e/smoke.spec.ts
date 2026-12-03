@@ -24,6 +24,7 @@ test("search, read, highlight, review and settings", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Highlights \(2\)/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Review", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Remembered/ })).toBeVisible();
   await page.keyboard.press("1");
   await expect(page.getByText("Nothing due")).toBeVisible();
 
