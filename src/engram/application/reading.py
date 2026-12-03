@@ -85,6 +85,16 @@ def set_reading_status(cfg: Settings, rel: str, status: str) -> dict:
     return _core().set_property(cfg, rel, "status", status)
 
 
+def pdf_file(cfg: Settings, rel: str) -> Path:
+    """Resolve a PDF inside the vault; everything else is refused."""
+    if Path(rel).suffix.lower() != ".pdf":
+        raise EngramError("only PDFs can be read here")
+    target = _core().resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+    return target
+
+
 def pdf_pages(cfg: Settings, rel: str) -> dict:
     target = _core().resolve_note(cfg, rel)
     if not target.is_file():

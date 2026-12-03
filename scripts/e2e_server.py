@@ -19,10 +19,69 @@ os.environ["ENGRAM_EMBED"] = "hash"
 os.environ["ENGRAM_EMBED_DIM"] = "64"
 os.environ["ENGRAM_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
 
+
+def _minimal_pdf(lines: list[str]) -> bytes:
+    """A one-page PDF with real text, for machines without pymupdf."""
+    stream = "\n".join(
+        f"BT /F1 16 Tf 72 {720 - index * 30} Td ({line}) Tj ET"
+        for index, line in enumerate(lines)
+    )
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            "/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
+        ),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+    ]
+    payload = bytearray(b"%PDF-1.4\n")
+    offsets: list[int] = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(payload))
+        payload += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    xref = len(payload)
+    payload += f"xref\n0 {len(objects) + 1}\n".encode("latin-1")
+    payload += b"0000000000 65535 f \n"
+    for offset in offsets:
+        payload += f"{offset:010d} 00000 n \n".encode("latin-1")
+    payload += (
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
+        f"startxref\n{xref}\n%%EOF\n"
+    ).encode("latin-1")
+    return bytes(payload)
+
+
+def _write_pdf(target: Path) -> None:
+    """Use pymupdf when present; otherwise stay dependency-free."""
+    text = [
+        "Atlas Search replaced the old index.",
+        "The quick brown fox jumps over the lazy dog.",
+        "PDF.js draws this page on a canvas.",
+    ]
+    try:
+        import pymupdf
+    except ImportError:
+        pymupdf = None  # type: ignore[assignment]
+
+    if pymupdf is None or os.environ.get("ENGRAM_E2E_MINIMAL_PDF") == "1":
+        target.write_bytes(_minimal_pdf(text))
+        return
+
+    document = pymupdf.open()
+    page = document.new_page()
+    for index, line in enumerate(text):
+        page.insert_text((72, 120 + index * 32), line, fontsize=16)
+    document.save(target)
+    document.close()
+
+
 home = Path(tempfile.mkdtemp(prefix="engram-e2e-"))
 vault = home / "vault"
 (vault / "notes").mkdir(parents=True)
 (vault / "reading").mkdir(parents=True)
+_write_pdf(vault / "reading" / "visual.pdf")
 
 (vault / "notes" / "atlas.md").write_text(
     "---\ntags: [atlas]\n---\n# Atlas\n\nAtlas Search replaced the old index.\n",

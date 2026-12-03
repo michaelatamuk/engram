@@ -95,12 +95,156 @@
   position: relative;
 }
 
+/* ------------------------------------------------------- canvas reader */
+.pdf-reader {
+  max-width: 940px;
+  margin: 0 auto 24px;
+}
+
+.pdf-status {
+  padding: 12px 0;
+  font: 12px var(--mono);
+}
+
+.pdf-sheet {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto 28px;
+  outline: none;
+}
+
+.pdf-sheet:focus-visible .pdf-page-frame {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+.pdf-page-frame {
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+  touch-action: pan-y;
+}
+
+.pdf-canvas {
+  display: block;
+  z-index: 0;
+}
+
+.pdf-page-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+  font: 12px var(--mono);
+  background: repeating-linear-gradient(
+    45deg,
+    #fbfaf7,
+    #fbfaf7 12px,
+    #f4f1ea 12px,
+    #f4f1ea 24px
+  );
+}
+
+.pdf-page-error {
+  margin: 0 0 8px;
+  color: var(--danger, #a33);
+  font-size: 13px;
+}
+
+.pdf-highlight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pdf-highlight {
+  position: absolute;
+  background: color-mix(in srgb, var(--amber) 38%, transparent);
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+}
+
+.pdf-highlight.blue {
+  background: rgba(90, 140, 200, 0.34);
+}
+
+.pdf-highlight.green {
+  background: rgba(80, 160, 100, 0.34);
+}
+
+/* PDF.js text layer. The span offsets are percentages, so the layer scales
+   with the canvas instead of drifting. */
+.pdf-text-layer {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  color-scheme: only light;
+}
+
+.pdf-text-layer > :not(.markedContent),
+.pdf-text-layer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+
+.pdf-text-layer span,
+.pdf-text-layer br {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.pdf-text-layer .markedContent {
+  display: contents;
+}
+
+.pdf-text-layer ::selection {
+  background: color-mix(in srgb, var(--amber) 42%, transparent);
+  color: transparent;
+}
+
+.pdf-fallback .pdf-page {
+  max-width: 65ch;
+}
+
+
 .page-label {
   position: absolute;
   top: 4px;
   right: 8px;
+  z-index: 3;
   font: 10px var(--mono);
   color: var(--muted);
+  background: var(--paper);
+  padding: 0 4px;
+  border-radius: 3px;
 }
 
 .review-card {

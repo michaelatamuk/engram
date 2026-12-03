@@ -3,6 +3,7 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { Annotation, NoteResponse, PdfPage } from "../api/types";
+import { PdfReader, type PdfSelection } from "../components/pdf-reader";
 import { navigate, pushToast } from "../store";
 
 function highlighted(
@@ -60,24 +61,29 @@ export function ReaderView({ path }: { path: string }) {
   const commentOpen = useSignal(false);
   const progress = useSignal(0);
   const savedAs = useSignal("");
+  const pdfFallback = useSignal("");
 
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
+    const isPdf = path.toLowerCase().endsWith(".pdf");
     error.value = "";
     note.value = null;
     pages.value = [];
+    pdfFallback.value = "";
 
-    api
-      .note(path)
-      .then((data) => {
-        if (!cancelled) note.value = data;
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) {
-          error.value = cause instanceof Error ? cause.message : String(cause);
-        }
-      });
+    if (!isPdf) {
+      api
+        .note(path)
+        .then((data) => {
+          if (!cancelled) note.value = data;
+        })
+        .catch((cause: unknown) => {
+          if (!cancelled) {
+            error.value = cause instanceof Error ? cause.message : String(cause);
+          }
+        });
+    }
 
     api
       .annotations(path)
@@ -86,16 +92,16 @@ export function ReaderView({ path }: { path: string }) {
       })
       .catch(() => undefined);
 
-    if (path.toLowerCase().endsWith(".pdf")) {
+    if (isPdf) {
       api
         .pdf(path)
         .then((data) => {
           if (!cancelled) pages.value = data.pages;
         })
         .catch((cause: unknown) => {
-          if (!cancelled) {
-            error.value = cause instanceof Error ? cause.message : String(cause);
-          }
+          // The canvas is the primary reader; keep the extracted text for the
+          // fallback and leave the failure visible in the console.
+          console.warn("[reader] extracted PDF text unavailable", cause);
         });
     }
 
@@ -161,6 +167,16 @@ export function ReaderView({ path }: { path: string }) {
     commentOpen.value = false;
   }
 
+  function selectPdf(selection: PdfSelection) {
+    if (!selection.quote) return;
+    picked.value = selection.quote;
+    pickedPage.value = selection.page;
+    pickedStart.value = selection.start;
+    pickedEnd.value = selection.end;
+    pickedRects.value = selection.rects;
+    commentOpen.value = false;
+  }
+
   function saveHighlight() {
     if (!picked.value) return;
     api
@@ -205,6 +221,7 @@ export function ReaderView({ path }: { path: string }) {
 
   const article = note.value;
   const body = article?.text ?? "";
+  const isPdf = path.toLowerCase().endsWith(".pdf");
   const orphaned = highlights.value.filter((item) => item.orphaned);
 
   return (
@@ -273,7 +290,7 @@ export function ReaderView({ path }: { path: string }) {
         </div>
       ) : null}
 
-      {article && !path.toLowerCase().endsWith(".pdf") ? (
+      {article && !isPdf ? (
         <article
           class="reader-article"
           onMouseUp={(event) =>
@@ -301,39 +318,65 @@ export function ReaderView({ path }: { path: string }) {
         </article>
       ) : null}
 
-      {pages.value.length > 0 ? (
-        <div class="pdf-reader">
-          {pages.value.map((page, index) => (
-            <section
-              class="pdf-page"
-              key={page.page}
-              data-page={page.page}
-              style={index > 2 ? "content-visibility:auto" : undefined}
-              onMouseUp={(event) =>
-                selectText(
-                  page.page,
-                  page.text,
-                  event.currentTarget as HTMLElement,
-                )
-              }
-              onKeyUp={(event) => {
-                if (event.shiftKey) {
-                  selectText(
-                    page.page,
-                    page.text,
-                    event.currentTarget as HTMLElement,
-                  );
-                }
-              }}
-              tabIndex={0}
-            >
-              <span class="page-label">page {page.page}</span>
-              <div class="reader-text">
-                {highlighted(page.text, highlights.value, page.page)}
-              </div>
-            </section>
-          ))}
-        </div>
+      {isPdf && !pdfFallback.value ? (
+        <PdfReader
+          path={path}
+          highlights={highlights.value}
+          onSelect={selectPdf}
+          onFallback={(message) => {
+            pdfFallback.value = message;
+          }}
+        />
+      ) : null}
+
+      {isPdf && pdfFallback.value ? (
+        <>
+          <div class="panel warning">
+            <h2>Showing extracted text</h2>
+            <p class="muted">
+              The PDF canvas could not be used: {pdfFallback.value}
+            </p>
+          </div>
+          {pages.value.length > 0 ? (
+            <div class="pdf-reader pdf-fallback">
+              {pages.value.map((page, index) => (
+                <section
+                  class="pdf-page"
+                  key={page.page}
+                  data-page={page.page}
+                  style={index > 2 ? "content-visibility:auto" : undefined}
+                  onMouseUp={(event) =>
+                    selectText(
+                      page.page,
+                      page.text,
+                      event.currentTarget as HTMLElement,
+                    )
+                  }
+                  onKeyUp={(event) => {
+                    if (event.shiftKey) {
+                      selectText(
+                        page.page,
+                        page.text,
+                        event.currentTarget as HTMLElement,
+                      );
+                    }
+                  }}
+                  tabIndex={0}
+                >
+                  <span class="page-label">page {page.page}</span>
+                  <div class="reader-text">
+                    {highlighted(page.text, highlights.value, page.page)}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <p class="muted">
+              No extracted text is available for this PDF, so there is nothing
+              to select. Check the browser console for the PDF.js error.
+            </p>
+          )}
+        </>
       ) : null}
 
       <aside class="panel reader-highlights">

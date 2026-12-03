@@ -99,6 +99,28 @@ def attachment_response(request: Request, rel: str) -> Response:
     )
 
 
+def pdf_response(request: Request, rel: str) -> Response:
+    """Serve a vault PDF for the canvas reader, never any other file type."""
+    cfg = cfg_of(request)
+    if not rel:
+        fail(400, "missing path")
+    try:
+        target = api.pdf_file(cfg, rel)
+    except RuntimeError as exc:
+        fail(404, str(exc))
+
+    return secure(
+        Response(
+            target.read_bytes(),
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'inline; filename="{target.name}"',
+                "Cache-Control": "private, max-age=86400",
+            },
+        )
+    )
+
+
 def vault_response(request: Request) -> Response:
     cfg = cfg_of(request)
     try:
@@ -130,6 +152,10 @@ def register(app: FastAPI) -> None:
         request: Request, path: str = Query(default="")
     ) -> Response:
         return attachment_response(request, path.strip())
+
+    @app.get("/api/file", openapi_extra={"summary": "Serve a vault PDF"})
+    async def file(request: Request, path: str = Query(default="")) -> Response:
+        return pdf_response(request, path.strip())
 
     @app.get("/api/export/vault", openapi_extra={"summary": "Download the vault"})
     async def export_vault(request: Request) -> Response:

@@ -2810,6 +2810,7 @@ from .application.reading import (  # noqa: E402, F401
     highlight_all,
     highlight_to_note,
     import_readwise,
+    pdf_file,
     pdf_pages,
     reading_items,
     save_reading,
