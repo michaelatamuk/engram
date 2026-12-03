@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engram import api, config
-from engram.core.prompting.prompt import NO_ANSWER
+from engram.core.prompt import NO_ANSWER
 from engram.store import sqlite
 
 
@@ -32,7 +32,7 @@ class AnswerContractTest(unittest.TestCase):
         api.ingest(self.conn, self.cfg)
 
     def test_empty_index_refuses_without_calling_the_model(self):
-        with patch("engram.api.llm.chat") as chat:
+        with patch("engram.providers.llm.chat") as chat:
             result = api.answer(self.conn, self.cfg, "anything at all")
         chat.assert_not_called()
         self.assertEqual(result["answer"], NO_ANSWER)
@@ -47,7 +47,7 @@ class AnswerContractTest(unittest.TestCase):
             captured["user"] = user
             return "Because of cost [1]."
 
-        with patch("engram.api.llm.chat", side_effect=fake_chat):
+        with patch("engram.providers.llm.chat", side_effect=fake_chat):
             result = api.answer(self.conn, self.cfg, "Why did we drop Kafka?")
 
         self.assertIn("[1]", captured["user"])

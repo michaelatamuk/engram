@@ -14,10 +14,10 @@ from pathlib import Path
 
 import yaml
 
-from . import api
-from .config import Settings
-from .core.retrieval import metrics
-from .version import git_sha
+from ...config import Settings
+from ...core.retrieval import metrics
+from ...version import git_sha
+from .search.hybrid import search
 
 # git_sha is provenance, not a condition: it changes on every commit.
 COMPARABLE = (
@@ -73,7 +73,7 @@ def corpus_digest(path: Path) -> str:
 def run(conn, cfg: Settings, questions: list[Question], k: int = 5) -> list[Result]:
     results: list[Result] = []
     for question in questions:
-        hits = api.search(conn, cfg, question.text, k=max(k, 10))
+        hits = search(conn, cfg, question.text, k=max(k, 10))
         ranked = [hit["path"] for hit in hits]
         results.append(
             Result(

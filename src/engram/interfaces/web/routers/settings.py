@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 
 from .... import api
-from ....settings_registry import SECRET_KEYS
+from ....config.registry import SECRET_KEYS
 from ..contracts.settings import (
     ConnectionResponse,
     SettingsExportResponse,

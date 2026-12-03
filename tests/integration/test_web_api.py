@@ -133,7 +133,7 @@ class WebApiTest(unittest.TestCase):
         from engram.core.errors import ModelUnavailable
 
         with patch(
-            "engram.api.llm.chat_stream",
+            "engram.providers.llm.chat_stream",
             side_effect=ModelUnavailable("endpoint is down"),
         ):
             response = self.client.post(

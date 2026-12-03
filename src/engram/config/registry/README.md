@@ -1,4 +1,4 @@
-# settings_registry
+# registry
 
 The single registry of settings. Every CLI command, HTTP endpoint and GUI
 control reads the same declarations, so labels, ranges, defaults and help text
@@ -10,8 +10,8 @@ file < environment, and environment-locked values refuse writes.
 ## Layout
 
 ```text
-settings_registry/
-  __init__.py       # re-exports the old flat module's public names
+config/registry/
+  __init__.py       # re-exports the registry's public names
   types.py          # Setting, SettingError, _home_path
   registry.py       # SETTINGS, lookups, resolve/dump/parse/write/remove/backup,
                     # settings_file, validation and describe
@@ -37,11 +37,11 @@ convenience facade and is not part of the import cycle.
 
 ## Compatibility
 
-`from engram import settings_registry as settings` and
-`from engram.settings_registry import SETTINGS` keep working:
-`__init__.py` re-exports the public names of the old flat module, including
-`Setting`, `SettingError`, `SETTINGS`, `BY_KEY`, `BY_FIELD`, `GROUPS`,
-`SECRET_KEYS`, `RESTART_FIELDS`, `resolve`, `dump`, `parse_document`,
-`parse_value`, `read_file`, `file_values`, `write`, `remove`, `backup`,
-`settings_file` and `describe`. The private helpers `_toml_value` and
-`_group_prefix` remain private in `registry.py`.
+`from engram.config import registry` and
+`from engram.config.registry import SETTINGS` are the public paths.
+`__init__.py` re-exports the registry's public names, including `Setting`,
+`SettingError`, `SETTINGS`, `BY_KEY`, `BY_FIELD`, `GROUPS`, `SECRET_KEYS`,
+`RESTART_FIELDS`, `resolve`, `dump`, `parse_document`, `parse_value`,
+`read_file`, `file_values`, `write`, `remove`, `backup`, `settings_file` and
+`describe`. The private helpers `_toml_value` and `_group_prefix` remain
+private in `registry.py`.

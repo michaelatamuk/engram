@@ -83,9 +83,6 @@ forbidden_modules = [
   "engram.interfaces",
   "engram.config",
   "engram.log",
-  "engram.settings_registry",
-  "engram.aliases",
-  "engram.evaluation",
   "engram.version",
 ]
 
@@ -101,9 +98,6 @@ forbidden_modules = [
   "engram.interfaces",
   "engram.config",
   "engram.log",
-  "engram.settings_registry",
-  "engram.aliases",
-  "engram.evaluation",
   "engram.version",
 ]
 
@@ -228,21 +222,21 @@ source_modules = ["engram.api"]
 forbidden_modules = ["engram.interfaces"]
 
 [[tool.importlinter.contracts]]
-name = "core.text does not import retrieval or prompting"
+name = "core.text does not import retrieval or prompt"
 type = "forbidden"
 source_modules = ["engram.core.text"]
-forbidden_modules = ["engram.core.retrieval", "engram.core.prompting"]
+forbidden_modules = ["engram.core.retrieval", "engram.core.prompt"]
 
 [[tool.importlinter.contracts]]
-name = "core.retrieval does not import prompting"
+name = "core.retrieval does not import prompt"
 type = "forbidden"
 source_modules = ["engram.core.retrieval"]
-forbidden_modules = ["engram.core.prompting"]
+forbidden_modules = ["engram.core.prompt"]
 
 [[tool.importlinter.contracts]]
-name = "core.prompting does not import text or retrieval"
+name = "core.prompt does not import text or retrieval"
 type = "forbidden"
-source_modules = ["engram.core.prompting"]
+source_modules = ["engram.core.prompt"]
 forbidden_modules = ["engram.core.text", "engram.core.retrieval"]
 
 [[tool.importlinter.contracts]]
@@ -256,10 +250,10 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "parse.documents does not import parse.sources"
+name = "parse.documents does not import parse.url"
 type = "forbidden"
 source_modules = ["engram.parse.documents"]
-forbidden_modules = ["engram.parse.sources"]
+forbidden_modules = ["engram.parse.url"]
 
 [[tool.importlinter.contracts]]
 name = "providers.embeddings does not import llm or rerank"

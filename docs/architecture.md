@@ -34,26 +34,29 @@ and be re-exported from `api` only while old imports need it. The goal is that
   `content`, `retrieval` and `curation`; `operations` may import any domain.
 - `api` does not import `interfaces`.
 
-`interfaces` may import every lower layer, and `parse`, `config`, `log` and
-`settings_registry` are cross-cutting helpers that lower layers may use.
+`interfaces` may import every lower layer, and `parse`, `config` and `log` are
+cross-cutting helpers that lower layers may use.
 
-`settings_registry/` is a package split by the surface each setting belongs to:
-`types.py` holds `Setting` and `SettingError`; `registry.py` aggregates the
-group tuples, owns the lookups (`BY_KEY`, `SECRET_KEYS`, `RESTART_FIELDS`) and
-all file/environment behavior (`resolve`, `dump`, `parse_document`, `write`,
-`remove`, `backup`, `describe`); `groups/` keeps one module per Settings UI
-group plus `meaning.py` for "How meaning is compared". `registry.py`
-concatenates the groups in `GROUPS` order, so the Settings page keeps its
-stable order. The package `__init__.py` re-exports every public name of the old
-flat module, so `from engram import settings_registry as settings` and
-`from engram.settings_registry import SETTINGS` are unchanged. The map and the
-rule for adding a group live in `settings_registry/README.md`.
+`config/` is the only package that reads the environment. `loader.py` holds the
+frozen `Settings` dataclass and `load()`, `aliases.py` reads the search alias
+map, and `registry/` is the single settings registry split by the surface each
+setting belongs to: `types.py` holds `Setting` and `SettingError`;
+`registry.py` aggregates the group tuples, owns the lookups (`BY_KEY`,
+`SECRET_KEYS`, `RESTART_FIELDS`) and all file/environment behavior (`resolve`,
+`dump`, `parse_document`, `write`, `remove`, `backup`, `describe`); `groups/`
+keeps one module per Settings UI group plus `meaning.py` for "How meaning is
+compared". `registry.py` concatenates the groups in `GROUPS` order, so the
+Settings page keeps its stable order. `config/__init__.py` re-exports
+`Settings` and `load`, and `config/registry/__init__.py` re-exports the
+registry's public names. The maps and rules live in `config/README.md`,
+`config/registry/README.md` and `config/registry/groups/`.
 
 `interfaces/` is split by surface, not by layer. `cli/` keeps `app.py` (the
 entry point and connection factory), `parser.py` (all argparse wiring) and
 `commands/` (index, notes, reading, settings, integrations). The
 `telegram/`, `watcher/` and `doctor/` packages each keep their transport or
-loop separate from their glue, and `web/security/` splits HTTP policy into
+loop separate from their glue, `mcp.py` keeps the MCP server as one module, and
+`web/security/` splits HTTP policy into
 configuration, network checks, headers, body limits, the guard middleware and
 the probes. Every package `__init__.py` re-exports the names of the old flat
 module, so `engram.interfaces.cli:main`, `from engram.interfaces import
@@ -62,7 +65,8 @@ watcher` and `from .security import cfg_of, fail, secure` keep working.
 
 `application/` owns the use cases and is grouped into coherent domains:
 `content/` (vault, indexing, notes, properties), `retrieval/` (search,
-answers, related), `library/` (reading, imports, captures), `knowledge/`
+answers, related, retrieval evaluation), `library/` (reading, imports,
+captures), `knowledge/`
 (entities, links, graph, timeline, digest), `curation/` (proposals,
 contradictions), `research/` (saved searches and their runs) and
 `operations/` (backup, settings, status, jobs, feedback, activity), with
@@ -166,7 +170,7 @@ three multipart paths.
 | HTTP security, limits or headers | `interfaces/web/security/` (`guard.py`, `limits.py`, `headers.py`, ...) |
 | markdown text, chunking, links, tasks | `core/text/` |
 | query, ranking, metrics, near-duplicates | `core/retrieval/` |
-| prompt or context construction | `core/prompting/` |
+| prompt or context construction | `core/prompt.py` |
 | use case (index, notes, search, digest, backup, settings, reading, capture, graph, research, ...) | `application/<module or domain>/` |
 | a name older callers still import from `api` | re-export it from `application/`, then from `api.py` |
 | UI change | `web/src/` (`views/`, `hooks/`, `api/endpoints/`, `components/`, `styles/`) |

@@ -33,7 +33,7 @@ def _cmd_serve(args) -> int:
 
 
 def _cmd_mcp(_args) -> int:
-    from ...mcp.server import serve
+    from ...mcp import serve
 
     serve()
     return 0

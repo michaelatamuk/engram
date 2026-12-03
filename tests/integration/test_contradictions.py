@@ -40,15 +40,15 @@ class ContradictionTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_judge_understands_yes(self):
-        with patch("engram.api.llm.chat", return_value="YES, they conflict"):
+        with patch("engram.providers.llm.chat", return_value="YES, they conflict"):
             self.assertTrue(api.judge_contradiction(self.cfg, "a", "b"))
 
     def test_judge_understands_no(self):
-        with patch("engram.api.llm.chat", return_value="No."):
+        with patch("engram.providers.llm.chat", return_value="No."):
             self.assertFalse(api.judge_contradiction(self.cfg, "a", "b"))
 
     def test_pairs_of_mentions_are_compared(self):
-        with patch("engram.api.llm.chat", return_value="yes"):
+        with patch("engram.providers.llm.chat", return_value="yes"):
             found = api.contradictions(self.conn, self.cfg)
 
         self.assertEqual(len(found), 1)
@@ -56,7 +56,7 @@ class ContradictionTest(unittest.TestCase):
         self.assertEqual({found[0]["a"]["path"], found[0]["b"]["path"]}, {"one.md", "two.md"})
 
     def test_a_model_failure_stops_quietly(self):
-        with patch("engram.api.llm.chat", side_effect=RuntimeError("down")):
+        with patch("engram.providers.llm.chat", side_effect=RuntimeError("down")):
             found = api.contradictions(self.conn, self.cfg)
 
         self.assertEqual(found, [])
@@ -67,7 +67,7 @@ class ContradictionTest(unittest.TestCase):
             "- a: 'x is on'\n  b: 'x is off'\n  contradiction: true\n",
             encoding="utf-8",
         )
-        with patch("engram.api.llm.chat", return_value="yes"):
+        with patch("engram.providers.llm.chat", return_value="yes"):
             result = api.evaluate_contradictions(self.cfg, fixture)
 
         self.assertEqual(result["precision"], 1.0)

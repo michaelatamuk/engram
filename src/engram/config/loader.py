@@ -1,4 +1,4 @@
-"""Configuration. The only module that reads the environment."""
+"""Settings: the frozen value object and the only code that reads the environment."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import settings_registry as registry
+from . import registry as registry
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,7 +1,7 @@
 """The single registry of settings, split by domain.
 
-CLI, API and GUI read this package. The public names are the same ones the
-old flat ``engram.settings_registry`` module exposed.
+CLI, API and GUI read this package. ``config.registry`` re-exports the public
+names that older flat settings modules exposed.
 """
 
 from __future__ import annotations

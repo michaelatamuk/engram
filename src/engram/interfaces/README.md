@@ -33,8 +33,7 @@ interfaces/
     __init__.py        # re-exports Check, OK/WARN/FAIL, run, worst, format_checks
     checks.py          # Check, reachable/writable helpers, run
     report.py          # worst and the printable lines
-  mcp/
-    server.py          # the MCP server; intentionally one module
+  mcp.py               # the MCP server; intentionally one module
   web/
     asgi.py            # create_app() and the serve() compatibility entry point
     security/
@@ -81,5 +80,5 @@ interfaces/
   module that owns it, put a request next to its response, and re-export new
   public names from `contracts/__init__.py`; a layout change must not alter the
   generated schema.
-- `mcp/server.py` stays one module: splintering the server would not buy a
-  domain boundary.
+- `mcp.py` stays one module: splintering the server would not buy a domain
+  boundary.

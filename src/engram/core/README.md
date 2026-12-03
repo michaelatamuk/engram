@@ -19,8 +19,7 @@ core/
     ranking.py       # RRF and top-k ordering
     simhash.py       # near-duplicate detection
     metrics.py       # recall, MRR, nDCG
-  prompting/         # context -> prompt
-    prompt.py
+  prompt.py          # context -> prompt
 ```
 
 ## Rules
@@ -30,9 +29,9 @@ core/
   folder is higher than the cost of a flat file.
 - No `utils.py`, `common.py` or `helpers.py`. If a helper has no owner, the
   domain boundary is wrong.
-- `text` does not import `retrieval` or `prompting`; `retrieval` does not
-  import `prompting`; `prompting` does not import the other two. The contracts
-  in `pyproject.toml` enforce this.
+- `text` does not import `retrieval` or `prompt`; `retrieval` does not import
+  `prompt`; `prompt` does not import the other two. The contracts in
+  `pyproject.toml` enforce this.
 - New callers should import from the domain module (`engram.core.text.chunk`)
   or from the re-export (`from engram.core import chunk`). Internal moves stay
   behind `core/__init__.py`.

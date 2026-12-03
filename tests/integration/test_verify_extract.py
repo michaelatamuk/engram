@@ -37,21 +37,21 @@ class VerifyAndExtractTest(unittest.TestCase):
 
     def test_verify_lists_unsupported_sentences(self):
         hits = api.search(self.conn, self.cfg, "sqlite", k=3)
-        with patch("engram.api.llm.chat", return_value="The index is fast.\n"):
+        with patch("engram.providers.llm.chat", return_value="The index is fast.\n"):
             result = api.verify_answer(self.cfg, "The index is fast.", hits)
 
         self.assertEqual(result["unsupported"], ["The index is fast."])
 
     def test_verify_accepts_none(self):
         hits = api.search(self.conn, self.cfg, "sqlite", k=3)
-        with patch("engram.api.llm.chat", return_value="NONE"):
+        with patch("engram.providers.llm.chat", return_value="NONE"):
             result = api.verify_answer(self.cfg, "We chose SQLite.", hits)
 
         self.assertEqual(result["unsupported"], [])
 
     def test_extract_table_fills_columns(self):
         with patch(
-            "engram.api.llm.chat",
+            "engram.providers.llm.chat",
             return_value='{"decision": "SQLite with WAL", "tradeoff": "single writer"}',
         ):
             result = api.extract_table(
@@ -63,7 +63,7 @@ class VerifyAndExtractTest(unittest.TestCase):
         self.assertEqual(result["rows"][0]["values"]["tradeoff"], "single writer")
 
     def test_extract_table_degrades_on_bad_json(self):
-        with patch("engram.api.llm.chat", return_value="I cannot do that."):
+        with patch("engram.providers.llm.chat", return_value="I cannot do that."):
             result = api.extract_table(self.cfg, ["note.md"], ["decision"])
 
         self.assertEqual(result["rows"][0]["values"]["decision"], "N/A")

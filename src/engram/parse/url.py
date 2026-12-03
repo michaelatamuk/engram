@@ -15,7 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from ...core.errors import EngramError
+from ..core.errors import EngramError
 
 USER_AGENT = "engram/0.1 (+personal knowledge base)"
 MAX_BYTES = 2_000_000

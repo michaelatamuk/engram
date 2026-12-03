@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from .... import aliases as alias_map
 from ....config import Settings
+from ....config import aliases as alias_map
 from ....core import query as core_query
 from ....log import get
 from ....providers import llm

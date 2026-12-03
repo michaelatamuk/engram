@@ -36,6 +36,7 @@ application/
       hybrid.py            # VectorCache, _search, search, matches
     answers.py             # answer, answer_stream, prompt hints
     related.py             # related notes by content and shared entities
+    evaluation.py          # retrieval questions, baselines and metric summaries
   library/                 # external material entering the vault
     reading/
       pages.py             # save_reading, reading_items, set_reading_status

@@ -11,7 +11,21 @@
   `contracts/__init__.py` re-exports every old name. Model names, fields,
   aliases, defaults, `extra="allow"` and the generated `openapi.json` /
   `generated.ts` are unchanged.
-
+- The top-level `engram` layout keeps one module only where it has an owner.
+  `core/prompting/prompt.py` became `core/prompt.py`, `parse/sources/url.py`
+  became `parse/url.py` and `interfaces/mcp/server.py` became
+  `interfaces/mcp.py`; the single-module folders are gone. `config.py`,
+  `aliases.py` and `settings_registry/` became the `config/` package
+  (`config/loader.py`, `config/aliases.py`, `config/registry/`), so
+  `from engram.config import Settings, load` and
+  `from engram.config import registry` are the public paths.
+  `evaluation.py` moved to `application/retrieval/evaluation.py`, next to the
+  search it measures. `api.py` dropped the stdlib re-exports and the
+  `llm`, `url_reader`, `_now` and `_slug` shims; the deprecated Python
+  `annotation*` aliases and the `/api/annotations*` routes stay. Imports,
+  settings names, registry order, schemas and behavior are unchanged, and
+  `tests/unit/test_layout.py` fails the build when a leaf folder holds exactly
+  one module or a folder is left empty.
 - `engram.application` is grouped into domains. `indexing/`, `notes/` and
   `properties/` live under `content/`; `search/`, `answers.py` and
   `related.py` under `retrieval/`; `reading/`, `imports/` and the split

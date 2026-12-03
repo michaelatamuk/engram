@@ -6,8 +6,10 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from engram import api, config
-from engram import settings_registry as registry
+from engram.config import registry
 from engram.store import sqlite
+
+UPDATE_URLOPEN = "engram.application.operations.settings.update.urllib.request.urlopen"
 
 
 class SettingsApiTest(unittest.TestCase):
@@ -132,9 +134,7 @@ class SettingsApiTest(unittest.TestCase):
         response.__enter__.return_value = response
         response.__exit__.return_value = False
 
-        with patch(
-            "engram.api.urllib.request.urlopen", return_value=response
-        ):
+        with patch(UPDATE_URLOPEN, return_value=response):
             result = api.test_connection(self.cfg, "answers")
 
         self.assertTrue(result["ok"])
@@ -144,7 +144,7 @@ class SettingsApiTest(unittest.TestCase):
         error = urllib.error.HTTPError(
             "http://x/models", 401, "unauthorized", {}, None
         )
-        with patch("engram.api.urllib.request.urlopen", side_effect=error):
+        with patch(UPDATE_URLOPEN, side_effect=error):
             result = api.test_connection(self.cfg, "answers")
 
         self.assertFalse(result["ok"])
@@ -152,7 +152,7 @@ class SettingsApiTest(unittest.TestCase):
 
     def test_connection_reports_an_unreachable_service(self):
         with patch(
-            "engram.api.urllib.request.urlopen",
+            UPDATE_URLOPEN,
             side_effect=OSError("connection refused"),
         ):
             result = api.test_connection(self.cfg, "meaning")

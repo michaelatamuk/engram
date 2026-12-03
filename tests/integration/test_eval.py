@@ -3,7 +3,8 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from engram import api, config, evaluation
+from engram import api, config
+from engram.application.retrieval import evaluation
 from engram.store import sqlite
 
 ROOT = Path(__file__).resolve().parents[2]

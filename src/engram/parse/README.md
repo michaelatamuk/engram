@@ -11,8 +11,7 @@ parse/
     pdf.py
     frontmatter.py
     evernote.py      # ENEX exports
-  sources/           # fetched input
-    url.py           # SSRF checks, redirects, size cap, plain text
+  url.py             # fetched input: SSRF checks, redirects, size cap, text
 ```
 
 `parse` never writes into the vault. Code that copies files into the vault

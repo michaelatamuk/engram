@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engram import config
-from engram import settings_registry as registry
+from engram.config import registry
 
 
 class RegistryTest(unittest.TestCase):

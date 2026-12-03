@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engram import api, config
+from engram.application import clock
 from engram.interfaces.web.contracts import Highlight, ReadingItem
 from engram.store import sqlite
 
@@ -64,7 +65,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_save_reading_stores_the_text_offline(self):
         with patch(
-            "engram.api.url_reader.fetch",
+            "engram.parse.url.fetch",
             return_value=("Saved page", "The page body stays here."),
         ):
             result = api.save_reading(
@@ -174,7 +175,7 @@ class ReadingTest(unittest.TestCase):
         api.add_review(self.cfg, result["id"])
         conn = sqlite.connect(self.cfg.db_path)
         try:
-            conn.execute("UPDATE reviews SET due = ?", (api._now(),))
+            conn.execute("UPDATE reviews SET due = ?", (clock.now(),))
             conn.commit()
             first = api.digest(conn, self.cfg)
             second = api.digest(conn, self.cfg)

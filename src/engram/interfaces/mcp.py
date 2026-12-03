@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ... import api, config
-from ...store import sqlite
+from .. import api, config
+from ..store import sqlite
 
 
 def build_server():

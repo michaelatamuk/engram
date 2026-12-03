@@ -8,7 +8,7 @@ from dataclasses import field as dc_field
 from pathlib import Path
 from typing import Any
 
-from ..core.errors import EngramError
+from ...core.errors import EngramError
 
 
 class SettingError(EngramError):

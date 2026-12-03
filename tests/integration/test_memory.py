@@ -86,7 +86,7 @@ class MemoryTest(unittest.TestCase):
 
     def test_llm_extraction_is_used_when_configured(self):
         cfg = replace(self.cfg, entities="llm")
-        with patch("engram.api.llm.chat", return_value="banana protocol\nops") as chat:
+        with patch("engram.providers.llm.chat", return_value="banana protocol\nops") as chat:
             api.rebuild_entities(self.conn, cfg)
 
         chat.assert_called()
@@ -95,7 +95,7 @@ class MemoryTest(unittest.TestCase):
 
     def test_llm_failure_falls_back_to_the_rules(self):
         cfg = replace(self.cfg, entities="llm")
-        with patch("engram.api.llm.chat", side_effect=RuntimeError("down")):
+        with patch("engram.providers.llm.chat", side_effect=RuntimeError("down")):
             api.rebuild_entities(self.conn, cfg)
 
         names = [row["name"] for row in api.entities(self.conn, cfg)]

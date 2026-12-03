@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from .... import config
-from .... import settings_registry as settings
 from ....config import Settings
+from ....config import registry as settings
 from ....core.errors import EngramError
 from ....log import get
 from ....store import sqlite

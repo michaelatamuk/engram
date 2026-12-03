@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 
 from ....config import Settings
 from ....config import load as load_config
-from ....settings_registry import RESTART_FIELDS, settings_file
+from ....config.registry import RESTART_FIELDS, settings_file
 
 
 def settings_mtime(home) -> float:

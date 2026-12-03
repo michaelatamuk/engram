@@ -92,7 +92,7 @@ class CaptureTest(unittest.TestCase):
 
     def test_url_capture_uses_the_page_title(self):
         with patch(
-            "engram.api.url_reader.fetch",
+            "engram.parse.url.fetch",
             return_value=("Budget memo", "The budget is approved."),
         ):
             result = api.capture_url(self.cfg, "https://example.com/memo")

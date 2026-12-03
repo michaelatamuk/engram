@@ -6,7 +6,8 @@ import json
 import sys
 from pathlib import Path
 
-from .... import api, config, evaluation
+from .... import api, config
+from ....application.retrieval import evaluation
 from ....core.errors import EngramError
 from ....store import sqlite
 from .. import runtime

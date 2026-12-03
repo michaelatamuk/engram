@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from .... import settings_registry as settings
 from ....config import Settings
+from ....config import registry as settings
 from ....store import sqlite
 
 

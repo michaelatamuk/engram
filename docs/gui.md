@@ -52,7 +52,7 @@ Spacing is a 4 px scale (`--space-1` … `--space-6`), radius 10/16 px, motion
 ## Settings
 
 `settings.toml` in `ENGRAM_HOME` is the file behind the Settings page. A single
-registry (`src/engram/settings_registry/`) supplies the type, range, group,
+registry (`src/engram/config/registry/`) supplies the type, range, group,
 level, restart flag, label and help used by the CLI, API and GUI, so the three
 cannot drift. Defaults < file < environment; environment values appear as
 locked and explain why. The page starts in Simple mode with ten everyday

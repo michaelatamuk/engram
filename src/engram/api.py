@@ -6,18 +6,6 @@ Interfaces (CLI, web, MCP) import from here. The implementation lives in
 
 from __future__ import annotations
 
-import hashlib  # noqa: F401
-import json  # noqa: F401
-import re  # noqa: F401
-import threading  # noqa: F401
-import urllib.error  # noqa: F401
-import urllib.request  # noqa: F401
-import uuid  # noqa: F401
-from datetime import UTC, datetime, timedelta  # noqa: F401
-from pathlib import Path  # noqa: F401
-
-import yaml  # noqa: F401
-
 from .application.clock import now as now  # noqa: F401
 from .application.content import notes as _notes
 from .application.content.indexing import (  # noqa: F401
@@ -227,18 +215,14 @@ from .core.text.properties import flat_values as _flat_values  # noqa: F401
 from .core.text.properties import property_rows as _property_rows  # noqa: F401
 from .core.text.slug import (
     _SLUG,  # noqa: F401
-    slugify,
+    slugify,  # noqa: F401
 )
 from .log import get
 from .parse import SUPPORTED, Document, frontmatter, read_document  # noqa: F401
-from .parse import url as url_reader  # noqa: F401
 from .parse.documents import evernote as enex_importer  # noqa: F401
-from .providers import llm  # noqa: F401
 from .store import sqlite, vectors  # noqa: F401
 
 log = get("api")
-_now = now
-_slug = slugify
 
 # Deprecated Python names. The HTTP aliases live in the routers and point at
 # the same handlers; these keep older imports working.

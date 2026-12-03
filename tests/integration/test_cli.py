@@ -84,7 +84,7 @@ class CliTest(unittest.TestCase):
         path.write_text("from a file", encoding="utf-8")
         self.run_cli(["add", "--file", str(path), "--title", "From file"])
         with patch(
-            "engram.parse.sources.url.fetch",
+            "engram.parse.url.fetch",
             return_value=("Example", "Fetched body text."),
         ):
             self.run_cli(["add", "--url", "https://example.com/page"])
@@ -183,7 +183,7 @@ class CliTest(unittest.TestCase):
         with patch("engram.interfaces.web.asgi.serve") as server:
             self.run_cli(["serve", "--port", "0"])
             server.assert_called_once()
-        with patch("engram.interfaces.mcp.server.serve") as mcp:
+        with patch("engram.interfaces.mcp.serve") as mcp:
             self.run_cli(["mcp"])
             mcp.assert_called_once()
         self.run_cli(["doctor"], expect=None)
