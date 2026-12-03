@@ -31,7 +31,8 @@ def required_fields(type_name: str) -> set[str]:
         return set(re.findall(r"^  (\w+):", block.group(1), re.M))
 
     alias = re.search(
-        rf'export type {type_name} = components\["schemas"\]\["(\w+)"\];', text
+        rf'export type {type_name} = (?:components\["schemas"\]|Schemas)\["(\w+)"\];',
+        text,
     )
     if alias is None:
         raise AssertionError(f"{type_name} is missing from types.ts")

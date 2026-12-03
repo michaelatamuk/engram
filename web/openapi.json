@@ -2602,40 +2602,35 @@
           },
           "recent": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/EventRef"
             },
             "type": "array",
             "title": "Recent"
           },
           "tasks": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DigestTask"
             },
             "type": "array",
             "title": "Tasks"
           },
           "on_this_day": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DigestOnThisDay"
             },
             "type": "array",
             "title": "On This Day"
           },
           "projects": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DigestProject"
             },
             "type": "array",
             "title": "Projects"
           },
           "zero_results": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DigestZeroResult"
             },
             "type": "array",
             "title": "Zero Results"
@@ -2653,16 +2648,14 @@
           },
           "saved": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DigestSaved"
             },
             "type": "array",
             "title": "Saved"
           },
           "reviews": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/ReviewCard"
             },
             "type": "array",
             "title": "Reviews"
@@ -2681,6 +2674,151 @@
           "reviews"
         ],
         "title": "Digest"
+      },
+      "DigestOnThisDay": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "created"
+        ],
+        "title": "DigestOnThisDay"
+      },
+      "DigestProject": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "notes": {
+            "type": "integer",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "project",
+          "notes"
+        ],
+        "title": "DigestProject"
+      },
+      "DigestSaved": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "default": ""
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "DigestSaved"
+      },
+      "DigestTask": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "task"
+        ],
+        "title": "DigestTask"
+      },
+      "DigestZeroResult": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "ts": {
+            "type": "string",
+            "title": "Ts"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "text",
+          "ts",
+          "attempts"
+        ],
+        "title": "DigestZeroResult"
+      },
+      "EventRef": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "title": "Ts"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "ts",
+          "kind",
+          "ref"
+        ],
+        "title": "EventRef"
       },
       "ExportHighlightResponse": {
         "properties": {
@@ -2757,8 +2895,7 @@
           },
           "rows": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/ExtractRow"
             },
             "type": "array",
             "title": "Rows"
@@ -2782,6 +2919,28 @@
           "rows"
         ],
         "title": "ExtractResponse"
+      },
+      "ExtractRow": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "values"
+        ],
+        "title": "ExtractRow"
       },
       "FeedbackRequest": {
         "properties": {
@@ -2906,14 +3065,12 @@
           "last_event": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/EventRef"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Last Event"
+            ]
           },
           "settings_file": {
             "type": "string",
@@ -3016,8 +3173,7 @@
           },
           "rects": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/HighlightRect"
             },
             "type": "array",
             "title": "Rects"
@@ -3085,6 +3241,35 @@
         "additionalProperties": true,
         "type": "object",
         "title": "HighlightNoteResponse"
+      },
+      "HighlightRect": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "HighlightRect"
       },
       "HighlightsResponse": {
         "properties": {
@@ -3204,12 +3389,19 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
             "title": "Status"
           },
           "counters": {
             "anyOf": [
               {
-                "additionalProperties": true,
+                "additionalProperties": {
+                  "type": "integer"
+                },
                 "type": "object"
               },
               {
@@ -3228,6 +3420,50 @@
               }
             ],
             "title": "Error"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created"
+          },
+          "updated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated"
+          },
+          "started": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
           }
         },
         "additionalProperties": true,
@@ -3389,7 +3625,19 @@
             "title": "Schema"
           },
           "values": {
-            "additionalProperties": true,
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
             "type": "object",
             "title": "Values"
           }
@@ -3516,7 +3764,19 @@
             "title": "Modified"
           },
           "values": {
-            "additionalProperties": true,
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
             "type": "object",
             "title": "Values"
           }
@@ -3749,6 +4009,16 @@
           },
           "type": {
             "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "select",
+              "multi-select",
+              "checkbox",
+              "url",
+              "person"
+            ],
             "title": "Type"
           },
           "scope": {
@@ -3773,6 +4043,43 @@
         ],
         "title": "PropertyDef"
       },
+      "PropertyMigration": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "from",
+          "to",
+          "changed",
+          "failed"
+        ],
+        "title": "PropertyMigration"
+      },
       "PropertySetResponse": {
         "properties": {
           "path": {
@@ -3784,6 +4091,29 @@
             "title": "Name"
           },
           "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Value"
           }
         },
@@ -3960,6 +4290,29 @@
             "title": "Name"
           },
           "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Value"
           },
           "error": {
@@ -4274,8 +4627,7 @@
           },
           "migration": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/PropertyMigration"
             },
             "type": "array",
             "title": "Migration"
@@ -4337,16 +4689,65 @@
           },
           "level": {
             "type": "string",
+            "enum": [
+              "simple",
+              "advanced"
+            ],
             "title": "Level"
           },
           "kind": {
             "type": "string",
+            "enum": [
+              "bool",
+              "choice",
+              "float",
+              "int",
+              "nullable_float",
+              "path",
+              "secret",
+              "text",
+              "time"
+            ],
             "title": "Kind"
           },
           "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Value"
           },
           "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Default"
           },
           "choices": {
@@ -4396,6 +4797,11 @@
           },
           "source": {
             "type": "string",
+            "enum": [
+              "default",
+              "file",
+              "environment"
+            ],
             "title": "Source"
           },
           "locked": {
@@ -5018,12 +5424,69 @@
         ],
         "title": "UndoResponse"
       },
+      "UploadFileResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "duplicate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "UploadFileResult"
+      },
       "UploadResponse": {
         "properties": {
           "files": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/UploadFileResult"
             },
             "type": "array",
             "title": "Files"
@@ -5036,20 +5499,79 @@
         ],
         "title": "UploadResponse"
       },
+      "UsageItem": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Tokens"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "day",
+          "purpose",
+          "model",
+          "calls"
+        ],
+        "title": "UsageItem"
+      },
       "UsageResponse": {
         "properties": {
           "items": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/UsageItem"
             },
             "type": "array",
             "title": "Items"
           },
           "totals": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Totals"
+            "$ref": "#/components/schemas/UsageTotals"
           },
           "days": {
             "type": "integer",
@@ -5064,6 +5586,30 @@
           "days"
         ],
         "title": "UsageResponse"
+      },
+      "UsageTotals": {
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "calls",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "UsageTotals"
       },
       "ValidationError": {
         "properties": {

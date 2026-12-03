@@ -1,186 +1,38 @@
 import type { components } from "./generated";
 
-export type Hit = {
-  path: string;
-  heading: string;
-  text: string;
-  snippet: string;
-  cosine: number;
-  start?: number | null;
-  end?: number | null;
-};
+type Schemas = components["schemas"];
 
-export type Source = {
-  n: number;
-  path: string;
-  heading: string;
-  start: number | null;
-  end: number | null;
-};
-
-export type Stats = components["schemas"]["Stats"];
-
-export type TagCount = { tag: string; count: number };
-export type TimelineMonth = {
-  month: string;
-  items: { path: string; date: string }[];
-};
-
+export type Hit = Schemas["Hit"];
+export type Source = Schemas["Source"];
+export type Stats = Schemas["Stats"];
+export type TagCount = Schemas["TagCount"];
+export type TimelineMonth = Schemas["TimelineMonth"];
 export type GraphNode = string;
-export type GraphEdge = { source: string; target: string };
-export type GraphResponse = {
-  disabled: boolean;
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-};
-
-export type RelatedHit = {
-  path: string;
-  score: number;
-  reason: string;
-};
-
-export type Digest = {
-  date: string;
-  recent: { ts: string; kind: string; ref: string }[];
-  tasks: { path: string; task: string }[];
-  on_this_day: { path: string; created: string }[];
-  projects: { project: string; notes: number }[];
-  zero_results: { text: string; attempts: number }[];
-  serendipity: string | null;
-  saved: { name: string; count: number; top: string | null; stale?: boolean }[];
-  reviews: {
-    id: number;
-    annotation_id: number;
-    path: string;
-    quote: string;
-    comment: string;
-    due: string;
-    interval: number;
-    streak: number;
-    orphaned: boolean;
-  }[];
-};
-
-export type Job = {
-  id: string;
-  kind: string;
-  status: "running" | "done" | "failed";
-  counters?: Record<string, number> | null;
-  error?: string;
-};
-
-export type SearchResponse = {
-  items: Hit[];
-  error?: string;
-};
-
-export type NoteResponse = components["schemas"]["NoteResponse"];
-
-export type Link = { src: string; alias: string | null };
-export type Outgoing = { dst: string; anchor: string | null; alias: string | null };
-export type LinksResponse = components["schemas"]["LinksResponse"];
-
-export type RelatedResponse = components["schemas"]["RelatedResponse"];
-
-export type Annotation = components["schemas"]["Highlight"];
-
-export type NeighbourhoodNode = { path: string; depth: number };
-export type Neighbourhood = {
-  disabled: boolean;
-  center: string;
-  nodes: NeighbourhoodNode[];
-  edges: GraphEdge[];
-};
-
-export type PropertyType =
-  | "text"
-  | "number"
-  | "date"
-  | "select"
-  | "multi-select"
-  | "checkbox"
-  | "url"
-  | "person";
-
-export type PropertyDef = {
-  name: string;
-  type: PropertyType;
-  scope: string;
-  options: string[];
-};
-
-export type PropertyValue = string | string[] | boolean | number | null;
-
-export type NoteRow = {
-  path: string;
-  created: string;
-  modified: string;
-  values: Record<string, string | string[]>;
-};
-
-export type NotesListResponse = {
-  notes: NoteRow[];
-  schema: PropertyDef[];
-};
-
-export type NoteProperties = {
-  schema: PropertyDef[];
-  values: Record<string, string | string[]>;
-};
-
-export type SettingKind =
-  | "bool"
-  | "int"
-  | "float"
-  | "nullable_float"
-  | "choice"
-  | "path"
-  | "secret"
-  | "text";
-
-export type SettingItem = {
-  key: string;
-  label: string;
-  help: string;
-  group: string;
-  level: "simple" | "advanced";
-  kind: SettingKind;
-  value: string | number | boolean | null;
-  default: string | number | boolean | null;
-  choices: string[];
-  minimum: number | null;
-  maximum: number | null;
-  unit: string;
-  restart: boolean;
-  secret: boolean;
-  is_set: boolean;
-  source: "default" | "file" | "environment";
-  locked: boolean;
-  impact: string;
-};
-
-export type SettingsResponse = {
-  settings: SettingItem[];
-  groups: string[];
-  file: string;
-  version: number;
-};
-
-export type Health = {
-  files: number;
-  passages: number;
-  last_changed: string;
-  answer_model: string;
-  answer_local: boolean;
-  last_event: { ts: string; kind: string; ref: string } | null;
-  settings_file: string;
-  sentence: string;
-};
-
-export type ReadingItem = components["schemas"]["ReadingItem"];
-
-export type ReviewCard = components["schemas"]["ReviewCard"];
-
-export type PdfPage = { page: number; text: string };
-export type PdfResponse = { path: string; pages: PdfPage[] };
+export type GraphEdge = Schemas["GraphEdge"];
+export type GraphResponse = Schemas["GraphResponse"];
+export type RelatedHit = Schemas["RelatedHit"];
+export type RelatedResponse = Schemas["RelatedResponse"];
+export type Digest = Schemas["Digest"];
+export type Job = Schemas["Job"];
+export type SearchResponse = Schemas["SearchResponse"];
+export type NoteResponse = Schemas["NoteResponse"];
+export type Link = Schemas["Link"];
+export type Outgoing = Schemas["Outgoing"];
+export type LinksResponse = Schemas["LinksResponse"];
+export type Annotation = Schemas["Highlight"];
+export type NeighbourhoodNode = Schemas["NeighbourhoodNode"];
+export type Neighbourhood = Schemas["NeighbourhoodResponse"];
+export type PropertyType = Schemas["PropertyDef"]["type"];
+export type PropertyDef = Schemas["PropertyDef"];
+export type PropertyValue = Schemas["NoteRow"]["values"][string];
+export type NoteRow = Schemas["NoteRow"];
+export type NotesListResponse = Schemas["NotesListResponse"];
+export type NoteProperties = Schemas["NotePropertiesResponse"];
+export type SettingKind = Schemas["SettingItem"]["kind"];
+export type SettingItem = Schemas["SettingItem"];
+export type SettingsResponse = Schemas["SettingsResponse"];
+export type Health = Schemas["Health"];
+export type ReadingItem = Schemas["ReadingItem"];
+export type ReviewCard = Schemas["ReviewCard"];
+export type PdfPage = Schemas["PdfPage"];
+export type PdfResponse = Schemas["PdfResponse"];

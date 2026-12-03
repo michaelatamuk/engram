@@ -233,8 +233,8 @@ export function AnswerPanel({
               onClick={() => {
                 source.value = {
                   path: item.path,
-                  start: item.start,
-                  end: item.end,
+                  start: item.start ?? null,
+                  end: item.end ?? null,
                 };
               }}
             >

@@ -1,0 +1,358 @@
+"""Every JSON route through the real FastAPI app, not only the facade.
+
+The facade tests in ``test_web_api`` cover a subset. These tests exercise the
+request models, query parsing, status codes and the Pydantic response models of
+the routers so the HTTP layer itself stays covered.
+"""
+
+import base64
+import tempfile
+import unittest
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from engram import api, config
+from engram.interfaces.web.asgi import create_app
+from engram.store import sqlite
+
+TOKEN = "secret"
+
+
+def _auth() -> dict[str, str]:
+    credentials = base64.b64encode(f"engram:{TOKEN}".encode()).decode()
+    return {"Authorization": f"Basic {credentials}"}
+
+
+class WebRoutesTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        vault = root / "vault"
+        (vault / "notes").mkdir(parents=True)
+        (vault / "reading").mkdir()
+        (vault / "notes" / "alpha.md").write_text(
+            "---\ntags: [alpha]\n---\n# Alpha\n\nAlpha links to [[notes/beta]].\n",
+            encoding="utf-8",
+        )
+        (vault / "notes" / "beta.md").write_text(
+            "---\ntags: [beta]\n---\n# Beta\n\nBeta follows Alpha.\n",
+            encoding="utf-8",
+        )
+        (vault / "reading" / "slow.md").write_text(
+            "---\n"
+            "url: https://example.com/slow\n"
+            "title: Slow\n"
+            "author: Ada\n"
+            "saved: 2026-12-01T09:00:00+00:00\n"
+            "status: reading\n"
+            "---\n"
+            "Do fewer things.\n",
+            encoding="utf-8",
+        )
+
+        self.cfg = replace(
+            config.load(home=root),
+            vault=vault,
+            db_path=root / "data" / "index.db",
+            embed_backend="hash",
+            embed_dim=64,
+            rewrite="off",
+            aliases=root / "missing.toml",
+            token=TOKEN,
+            llm_base_url="http://127.0.0.1:9/v1",
+        )
+        conn = sqlite.connect(self.cfg.db_path)
+        api.ingest(conn, self.cfg)
+        conn.close()
+        self.highlight = api.annotate(
+            self.cfg,
+            "reading/slow.md",
+            "Do fewer things.",
+            "One line.",
+            0,
+            16,
+        )
+
+        ui = root / "ui"
+        ui.mkdir()
+        (ui / "index.html").write_text("<html>engram</html>", encoding="utf-8")
+        self.client = TestClient(
+            create_app(self.cfg, static_dir=ui), base_url="http://127.0.0.1"
+        )
+
+    def tearDown(self):
+        self.client.close()
+        self._tmp.cleanup()
+
+    def _get(self, path: str):
+        response = self.client.get(path, headers=_auth())
+        return response.status_code, response.json() if response.content else None
+
+    def _post(self, path: str, payload: dict):
+        response = self.client.post(path, json=payload, headers=_auth())
+        return response.status_code, response.json() if response.content else None
+
+    def test_read_routes_return_typed_payloads(self):
+        for path in (
+            "/api/stats",
+            "/api/digest",
+            "/api/tags",
+            "/api/timeline",
+            "/api/graph",
+            "/api/health",
+            "/api/usage?days=7",
+            "/api/notes/list",
+            "/api/schema",
+            "/api/reading",
+            "/api/highlights",
+            "/api/reviews/due",
+            "/api/settings",
+            "/api/settings/impact?keys=appearance.theme",
+            "/api/settings/export",
+            "/api/export/digest",
+        ):
+            with self.subTest(path=path):
+                status, payload = self._get(path)
+                self.assertEqual(status, 200, payload)
+                self.assertIsInstance(payload, dict)
+
+        status, payload = self._get("/api/note?path=notes/alpha.md")
+        self.assertEqual(status, 200)
+        self.assertIn("Alpha", payload["text"])
+
+        status, payload = self._get("/api/links?path=notes/alpha.md")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["outgoing"])
+
+        status, payload = self._get("/api/properties?path=notes/alpha.md")
+        self.assertEqual(status, 200)
+        self.assertIn("values", payload)
+
+        status, payload = self._get("/api/neighbourhood?path=notes/alpha.md")
+        self.assertEqual(status, 200)
+        self.assertIn("center", payload)
+
+        status, payload = self._get("/api/export/note?path=notes/alpha.md")
+        self.assertEqual(status, 200)
+        self.assertIn("Alpha", payload["text"])
+
+        status, payload = self._get("/api/export/note?path=notes/alpha.md&format=html")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["media"])
+
+    def test_note_crud_bulk_and_undo(self):
+        status, created = self._post(
+            "/api/notes",
+            {"path": "notes/gamma.md", "content": "# Gamma\n\nGamma body.\n"},
+        )
+        self.assertEqual(status, 200, created)
+        self.assertEqual(created["path"], "notes/gamma.md")
+
+        status, tags = self._post(
+            "/api/notes/tags", {"path": "notes/gamma.md", "tags": ["new", "alpha"]}
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("sha", tags)
+
+        status, prop = self._post(
+            "/api/notes/property",
+            {"path": "notes/gamma.md", "name": "rating", "value": "5"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(prop["value"], "5")
+
+        status, renamed = self._post(
+            "/api/notes/rename", {"from": "notes/gamma.md", "to": "notes/delta.md"}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(renamed["path"], "notes/delta.md")
+
+        status, bulk = self._post(
+            "/api/notes/bulk",
+            {"action": "tag", "paths": ["notes/delta.md"], "value": "bulk"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(bulk["changed"], 1)
+
+        status, undone = self._post("/api/notes/undo", {"undo": bulk["undo"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(undone["restored"], 1)
+
+        status, deleted = self._post("/api/notes/delete", {"path": "notes/delta.md"})
+        self.assertEqual(status, 200)
+        self.assertTrue(deleted["trashed"])
+
+    def test_property_schema_round_trip(self):
+        status, saved = self._post(
+            "/api/schema",
+            {
+                "properties": [
+                    {"name": "rating", "type": "number", "scope": "notes"},
+                    {"name": "owner", "type": "text", "scope": ""},
+                ]
+            },
+        )
+        self.assertEqual(status, 200, saved)
+        self.assertEqual([item["name"] for item in saved["properties"]], ["rating", "owner"])
+
+        status, loaded = self._get("/api/schema")
+        self.assertEqual(status, 200)
+        self.assertEqual({item["type"] for item in loaded["properties"]}, {"number", "text"})
+
+    def test_annotations_and_reviews(self):
+        status, created = self._post(
+            "/api/annotations",
+            {
+                "path": "reading/slow.md",
+                "quote": "Do fewer things.",
+                "comment": "again",
+                "start": 0,
+                "end": 16,
+            },
+        )
+        self.assertEqual(status, 200, created)
+
+        status, listed = self._get("/api/annotations?path=reading/slow.md")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(listed["items"]), 2)
+
+        status, review = self._post("/api/reviews", {"annotation_id": created["id"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(review["annotation_id"], created["id"])
+
+        conn = sqlite.connect(self.cfg.db_path)
+        conn.execute(
+            "UPDATE reviews SET due = ?",
+            (datetime.now(UTC).isoformat(timespec="seconds"),),
+        )
+        conn.commit()
+        conn.close()
+
+        status, due = self._get("/api/reviews/due")
+        self.assertEqual(status, 200)
+        self.assertTrue(due["items"])
+        card = due["items"][0]
+
+        status, answered = self._post(
+            "/api/reviews/answer", {"id": card["id"], "result": "remembered"}
+        )
+        self.assertEqual(status, 200, answered)
+        self.assertIn("due", answered)
+
+        status, exported = self._get(f"/api/highlights/export?id={created['id']}")
+        self.assertEqual(status, 200)
+        self.assertIn("Do fewer things.", exported["text"])
+
+        status, note = self._post("/api/highlights/note", {"id": created["id"]})
+        self.assertEqual(status, 200)
+        self.assertTrue(note["path"])
+
+        status, removed = self._post("/api/annotations/delete", {"id": created["id"]})
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(removed["deleted"], 1)
+
+    def test_reading_status_and_save(self):
+        status, changed = self._post(
+            "/api/reading/status", {"path": "reading/slow.md", "status": "done"}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(changed["value"], "done")
+
+        with patch(
+            "engram.interfaces.web.routers.reading.api.save_reading",
+            return_value={"path": "reading/new.md", "duplicate": False},
+        ):
+            status, saved = self._post(
+                "/api/reading", {"url": "https://example.com/new", "author": "Ada"}
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(saved["path"], "reading/new.md")
+
+    def test_capture_and_model_backed_ops(self):
+        with patch(
+            "engram.interfaces.web.routers.notes.api.capture_url",
+            return_value={"path": "inbox/captured.md", "duplicate": False},
+        ):
+            status, captured = self._post(
+                "/api/capture/url",
+                {"url": "https://example.com/page", "tags": ["Read", ""]},
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(captured["path"], "inbox/captured.md")
+
+        status, feedback = self._post(
+            "/api/feedback", {"q": "alpha", "useful": True, "sources": []}
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(feedback["ok"])
+
+        with patch(
+            "engram.interfaces.web.routers.backups.api.verify_answer",
+            return_value={"unsupported": ["claim"]},
+        ):
+            status, verified = self._post(
+                "/api/verify", {"q": "alpha", "answer": "Alpha exists."}
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(verified["unsupported"], ["claim"])
+
+        with patch(
+            "engram.interfaces.web.routers.backups.api.extract_table",
+            return_value={
+                "columns": ["name"],
+                "rows": [
+                    {"path": "notes/alpha.md", "values": {"name": "Alpha"}}
+                ],
+            },
+        ):
+            status, extracted = self._post(
+                "/api/extract", {"paths": ["notes/alpha.md"], "columns": ["name"]}
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(extracted["rows"][0]["values"]["name"], "Alpha")
+
+    def test_settings_update_reset_import_and_test(self):
+        status, updated = self._post(
+            "/api/settings", {"values": {"appearance.theme": "dark"}}
+        )
+        self.assertEqual(status, 200, updated)
+        self.assertIn("appearance.theme", updated["changes"])
+
+        status, exported = self._get("/api/settings/export")
+        self.assertEqual(status, 200)
+        self.assertTrue(exported["text"])
+
+        status, imported = self._post(
+            "/api/settings/import", {"text": exported["text"]}
+        )
+        self.assertEqual(status, 200, imported)
+
+        status, reset = self._post(
+            "/api/settings/reset", {"key": "appearance.theme"}
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(reset["removed"])
+
+        with patch(
+            "engram.interfaces.web.routers.settings.api.test_connection",
+            return_value={"ok": True, "message": "reachable"},
+        ):
+            status, tested = self._post(
+                "/api/settings/test", {"service": "answers"}
+            )
+        self.assertEqual(status, 200)
+        self.assertTrue(tested["ok"])
+
+        status, reset_all = self._post(
+            "/api/settings/reset-all", {"confirm": True}
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(reset_all["reset"])
+
+
+if __name__ == "__main__":
+    unittest.main()

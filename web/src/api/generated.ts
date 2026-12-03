@@ -1154,35 +1154,91 @@ export interface components {
             /** Date */
             date: string;
             /** Recent */
-            recent: {
-                [key: string]: unknown;
-            }[];
+            recent: components["schemas"]["EventRef"][];
             /** Tasks */
-            tasks: {
-                [key: string]: unknown;
-            }[];
+            tasks: components["schemas"]["DigestTask"][];
             /** On This Day */
-            on_this_day: {
-                [key: string]: unknown;
-            }[];
+            on_this_day: components["schemas"]["DigestOnThisDay"][];
             /** Projects */
-            projects: {
-                [key: string]: unknown;
-            }[];
+            projects: components["schemas"]["DigestProject"][];
             /** Zero Results */
-            zero_results: {
-                [key: string]: unknown;
-            }[];
+            zero_results: components["schemas"]["DigestZeroResult"][];
             /** Serendipity */
             serendipity?: string | null;
             /** Saved */
-            saved: {
-                [key: string]: unknown;
-            }[];
+            saved: components["schemas"]["DigestSaved"][];
             /** Reviews */
-            reviews: {
-                [key: string]: unknown;
-            }[];
+            reviews: components["schemas"]["ReviewCard"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestOnThisDay */
+        DigestOnThisDay: {
+            /** Path */
+            path: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestProject */
+        DigestProject: {
+            /** Project */
+            project: string;
+            /** Notes */
+            notes: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestSaved */
+        DigestSaved: {
+            /** Name */
+            name: string;
+            /**
+             * Query
+             * @default
+             */
+            query: string;
+            /** Count */
+            count: number;
+            /** Top */
+            top?: string | null;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestTask */
+        DigestTask: {
+            /** Path */
+            path: string;
+            /** Task */
+            task: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestZeroResult */
+        DigestZeroResult: {
+            /** Text */
+            text: string;
+            /** Ts */
+            ts: string;
+            /** Attempts */
+            attempts: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EventRef */
+        EventRef: {
+            /** Ts */
+            ts: string;
+            /** Kind */
+            kind: string;
+            /** Ref */
+            ref: string;
         } & {
             [key: string]: unknown;
         };
@@ -1220,11 +1276,20 @@ export interface components {
             /** Columns */
             columns: string[];
             /** Rows */
-            rows: {
-                [key: string]: unknown;
-            }[];
+            rows: components["schemas"]["ExtractRow"][];
             /** Error */
             error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ExtractRow */
+        ExtractRow: {
+            /** Path */
+            path: string;
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
         } & {
             [key: string]: unknown;
         };
@@ -1292,10 +1357,7 @@ export interface components {
             answer_model: string;
             /** Answer Local */
             answer_local: boolean;
-            /** Last Event */
-            last_event?: {
-                [key: string]: unknown;
-            } | null;
+            last_event?: components["schemas"]["EventRef"] | null;
             /** Settings File */
             settings_file: string;
             /** Sentence */
@@ -1333,9 +1395,7 @@ export interface components {
             /** Page */
             page?: number | null;
             /** Rects */
-            rects: {
-                [key: string]: unknown;
-            }[];
+            rects: components["schemas"]["HighlightRect"][];
             /**
              * Tags
              * @default []
@@ -1360,6 +1420,19 @@ export interface components {
             path?: string | null;
             /** Duplicate */
             duplicate?: boolean | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HighlightRect */
+        HighlightRect: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
         } & {
             [key: string]: unknown;
         };
@@ -1404,14 +1477,25 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
             /** Counters */
             counters?: {
-                [key: string]: unknown;
+                [key: string]: number;
             } | null;
             /** Error */
             error?: string | null;
+            /** Created */
+            created?: string | null;
+            /** Updated */
+            updated?: string | null;
+            /** Started */
+            started?: string | null;
+            /** Finished */
+            finished?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -1491,7 +1575,7 @@ export interface components {
             schema: components["schemas"]["PropertyDef"][];
             /** Values */
             values: {
-                [key: string]: unknown;
+                [key: string]: string | string[];
             };
         } & {
             [key: string]: unknown;
@@ -1575,7 +1659,7 @@ export interface components {
             modified: string;
             /** Values */
             values: {
-                [key: string]: unknown;
+                [key: string]: string | string[];
             };
         } & {
             [key: string]: unknown;
@@ -1671,12 +1755,30 @@ export interface components {
         PropertyDef: {
             /** Name */
             name: string;
-            /** Type */
-            type: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "number" | "date" | "select" | "multi-select" | "checkbox" | "url" | "person";
             /** Scope */
             scope: string;
             /** Options */
             options: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** PropertyMigration */
+        PropertyMigration: {
+            /** Name */
+            name: string;
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+            /** Changed */
+            changed: number;
+            /** Failed */
+            failed: string[];
         } & {
             [key: string]: unknown;
         };
@@ -1687,7 +1789,7 @@ export interface components {
             /** Name */
             name: string;
             /** Value */
-            value?: unknown;
+            value?: string | number | boolean | string[] | null;
         } & {
             [key: string]: unknown;
         };
@@ -1767,7 +1869,7 @@ export interface components {
             /** Name */
             name?: string | null;
             /** Value */
-            value?: unknown;
+            value?: string | number | boolean | string[] | null;
             /** Error */
             error?: string | null;
         } & {
@@ -1917,9 +2019,7 @@ export interface components {
             /** Properties */
             properties: components["schemas"]["PropertyDef"][];
             /** Migration */
-            migration: {
-                [key: string]: unknown;
-            }[];
+            migration: components["schemas"]["PropertyMigration"][];
         } & {
             [key: string]: unknown;
         };
@@ -1942,14 +2042,20 @@ export interface components {
             help: string;
             /** Group */
             group: string;
-            /** Level */
-            level: string;
-            /** Kind */
-            kind: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "simple" | "advanced";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bool" | "choice" | "float" | "int" | "nullable_float" | "path" | "secret" | "text" | "time";
             /** Value */
-            value?: unknown;
+            value?: string | number | boolean | null;
             /** Default */
-            default?: unknown;
+            default?: string | number | boolean | null;
             /** Choices */
             choices: string[];
             /** Minimum */
@@ -1964,8 +2070,11 @@ export interface components {
             secret: boolean;
             /** Is Set */
             is_set: boolean;
-            /** Source */
-            source: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "default" | "file" | "environment";
             /** Locked */
             locked: boolean;
             /** Impact */
@@ -2223,27 +2332,65 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** UploadFileResult */
+        UploadFileResult: {
+            /** Name */
+            name: string;
+            /** Path */
+            path?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Duplicate */
+            duplicate?: boolean | null;
+            /** Error */
+            error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** UploadResponse */
         UploadResponse: {
             /** Files */
-            files: {
-                [key: string]: unknown;
-            }[];
+            files: components["schemas"]["UploadFileResult"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** UsageItem */
+        UsageItem: {
+            /** Day */
+            day: string;
+            /** Purpose */
+            purpose: string;
+            /** Model */
+            model: string;
+            /** Calls */
+            calls: number;
+            /** Prompt Tokens */
+            prompt_tokens?: number | null;
+            /** Completion Tokens */
+            completion_tokens?: number | null;
+            /** Latency Ms */
+            latency_ms?: number | null;
         } & {
             [key: string]: unknown;
         };
         /** UsageResponse */
         UsageResponse: {
             /** Items */
-            items: {
-                [key: string]: unknown;
-            }[];
-            /** Totals */
-            totals: {
-                [key: string]: unknown;
-            };
+            items: components["schemas"]["UsageItem"][];
+            totals: components["schemas"]["UsageTotals"];
             /** Days */
             days: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** UsageTotals */
+        UsageTotals: {
+            /** Calls */
+            calls: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Completion Tokens */
+            completion_tokens: number;
         } & {
             [key: string]: unknown;
         };

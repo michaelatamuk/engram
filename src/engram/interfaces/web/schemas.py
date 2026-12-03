@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -116,24 +116,75 @@ class RelatedResponse(Model):
     items: list[RelatedHit]
 
 
+class EventRef(Model):
+    ts: str
+    kind: str
+    ref: str
+
+
+class DigestTask(Model):
+    path: str
+    task: str
+
+
+class DigestOnThisDay(Model):
+    path: str
+    created: str
+
+
+class DigestProject(Model):
+    project: str
+    notes: int
+
+
+class DigestZeroResult(Model):
+    text: str
+    ts: str
+    attempts: int
+
+
+class DigestSaved(Model):
+    name: str
+    query: str = ""
+    count: int
+    top: str | None = None
+    stale: bool = False
+
+
+class ReviewCard(Model):
+    id: int
+    annotation_id: int
+    path: str
+    quote: str
+    comment: str
+    due: str
+    interval: int
+    streak: int
+    orphaned: bool
+
+
 class Digest(Model):
     date: str
-    recent: list[dict]
-    tasks: list[dict]
-    on_this_day: list[dict]
-    projects: list[dict]
-    zero_results: list[dict]
+    recent: list[EventRef]
+    tasks: list[DigestTask]
+    on_this_day: list[DigestOnThisDay]
+    projects: list[DigestProject]
+    zero_results: list[DigestZeroResult]
     serendipity: str | None = None
-    saved: list[dict]
-    reviews: list[dict]
+    saved: list[DigestSaved]
+    reviews: list[ReviewCard]
 
 
 class Job(Model):
     id: str
     kind: str
-    status: str
-    counters: dict | None = None
+    status: Literal["running", "done", "failed"]
+    counters: dict[str, int] | None = None
     error: str | None = None
+    created: str | None = None
+    updated: str | None = None
+    started: str | None = None
+    finished: str | None = None
 
 
 class TagCount(Model):
@@ -193,15 +244,28 @@ class PdfResponse(Model):
 
 
 # -------------------------------------------------------------- settings
+SettingValue = str | int | float | bool | None
+
+
 class SettingItem(Model):
     key: str
     label: str
     help: str
     group: str
-    level: str
-    kind: str
-    value: object = None
-    default: object = None
+    level: Literal["simple", "advanced"]
+    kind: Literal[
+        "bool",
+        "choice",
+        "float",
+        "int",
+        "nullable_float",
+        "path",
+        "secret",
+        "text",
+        "time",
+    ]
+    value: SettingValue = None
+    default: SettingValue = None
     choices: list[str]
     minimum: float | None = None
     maximum: float | None = None
@@ -209,7 +273,7 @@ class SettingItem(Model):
     restart: bool
     secret: bool
     is_set: bool
-    source: str
+    source: Literal["default", "file", "environment"]
     locked: bool
     impact: str
 
@@ -271,6 +335,13 @@ class ReadingItem(Model):
     words: int
 
 
+class HighlightRect(Model):
+    x: float
+    y: float
+    width: float
+    height: float
+
+
 class Highlight(Model):
     id: int
     path: str
@@ -282,20 +353,8 @@ class Highlight(Model):
     color: str
     orphaned: bool
     page: int | None = None
-    rects: list[dict]
+    rects: list[HighlightRect]
     tags: list[str] = []
-
-
-class ReviewCard(Model):
-    id: int
-    annotation_id: int
-    path: str
-    quote: str
-    comment: str
-    due: str
-    interval: int
-    streak: int
-    orphaned: bool
 
 
 class Health(Model):
@@ -304,24 +363,49 @@ class Health(Model):
     last_changed: str
     answer_model: str
     answer_local: bool
-    last_event: dict | None = None
+    last_event: EventRef | None = None
     settings_file: str
     sentence: str
 
 
 # ------------------------------------------------------------ properties
+PropertyType = Literal[
+    "text",
+    "number",
+    "date",
+    "select",
+    "multi-select",
+    "checkbox",
+    "url",
+    "person",
+]
+
+PropertyValue = str | list[str]
+TypedPropertyValue = str | int | float | bool | list[str] | None
+
+
 class PropertyDef(Model):
     name: str
-    type: str
+    type: PropertyType
     scope: str
     options: list[str]
+
+
+class PropertyMigration(Model):
+    name: str
+    from_: str = Field(alias="from")
+    to: str
+    changed: int
+    failed: list[str]
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
 
 class NoteRow(Model):
     path: str
     created: str
     modified: str
-    values: dict[str, Any]
+    values: dict[str, PropertyValue]
 
 
 class NotesListResponse(Model):
@@ -335,7 +419,7 @@ class NotePropertiesResponse(Model):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     schema_: list[PropertyDef] = Field(alias="schema")
-    values: dict[str, Any]
+    values: dict[str, PropertyValue]
 
 
 class SchemaResponse(Model):
@@ -343,7 +427,7 @@ class SchemaResponse(Model):
 
 
 class SchemaSaveResponse(SchemaResponse):
-    migration: list[dict]
+    migration: list[PropertyMigration]
 
 
 # ------------------------------------------------------------ mutations
@@ -378,7 +462,7 @@ class UndoResponse(Model):
 class PropertySetResponse(Model):
     path: str
     name: str
-    value: object = None
+    value: TypedPropertyValue = None
 
 
 class AnnotationCreateResponse(Model):
@@ -399,9 +483,14 @@ class VerifyResponse(Model):
     error: str | None = None
 
 
+class ExtractRow(Model):
+    path: str
+    values: dict[str, str]
+
+
 class ExtractResponse(Model):
     columns: list[str]
-    rows: list[dict]
+    rows: list[ExtractRow]
     error: str | None = None
 
 
@@ -420,7 +509,7 @@ class ReadingSaveResponse(Model):
 class ReadingStatusResponse(Model):
     path: str | None = None
     name: str | None = None
-    value: object = None
+    value: TypedPropertyValue = None
     error: str | None = None
 
 
@@ -453,8 +542,16 @@ class ExportHighlightResponse(Model):
     filename: str
 
 
+class UploadFileResult(Model):
+    name: str
+    path: str | None = None
+    kind: str | None = None
+    duplicate: bool | None = None
+    error: str | None = None
+
+
 class UploadResponse(Model):
-    files: list[dict]
+    files: list[UploadFileResult]
 
 
 class TranscribeResponse(Model):
@@ -485,86 +582,23 @@ class AnnotationsResponse(Model):
     items: list[Highlight]
 
 
+class UsageItem(Model):
+    day: str
+    purpose: str
+    model: str
+    calls: int
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    latency_ms: int | None = None
+
+
+class UsageTotals(Model):
+    calls: int
+    prompt_tokens: int
+    completion_tokens: int
+
+
 class UsageResponse(Model):
-    items: list[dict]
-    totals: dict
+    items: list[UsageItem]
+    totals: UsageTotals
     days: int
-
-
-MODELS: dict[str, type[Model]] = {
-    "Error": Error,
-    "Healthz": Healthz,
-    "Readyz": Readyz,
-    "Csrf": Csrf,
-    "Stats": Stats,
-    "Hit": Hit,
-    "SearchResponse": SearchResponse,
-    "Source": Source,
-    "AskResponse": AskResponse,
-    "NoteResponse": NoteResponse,
-    "Link": Link,
-    "Outgoing": Outgoing,
-    "LinksResponse": LinksResponse,
-    "RelatedHit": RelatedHit,
-    "RelatedResponse": RelatedResponse,
-    "Digest": Digest,
-    "Job": Job,
-    "TagCount": TagCount,
-    "TagsResponse": TagsResponse,
-    "TimelineEntry": TimelineEntry,
-    "TimelineMonth": TimelineMonth,
-    "TimelineResponse": TimelineResponse,
-    "GraphEdge": GraphEdge,
-    "GraphResponse": GraphResponse,
-    "NeighbourhoodNode": NeighbourhoodNode,
-    "NeighbourhoodResponse": NeighbourhoodResponse,
-    "PdfPage": PdfPage,
-    "PdfResponse": PdfResponse,
-    "SettingItem": SettingItem,
-    "SettingsResponse": SettingsResponse,
-    "SettingsUpdateResponse": SettingsUpdateResponse,
-    "SettingsResetResponse": SettingsResetResponse,
-    "SettingsResetAllResponse": SettingsResetAllResponse,
-    "SettingsExportResponse": SettingsExportResponse,
-    "SettingsImpactItem": SettingsImpactItem,
-    "SettingsImpactResponse": SettingsImpactResponse,
-    "ConnectionResponse": ConnectionResponse,
-    "ReadingItem": ReadingItem,
-    "Highlight": Highlight,
-    "ReviewCard": ReviewCard,
-    "Health": Health,
-    "PropertyDef": PropertyDef,
-    "NoteRow": NoteRow,
-    "NotesListResponse": NotesListResponse,
-    "NotePropertiesResponse": NotePropertiesResponse,
-    "SchemaResponse": SchemaResponse,
-    "SchemaSaveResponse": SchemaSaveResponse,
-    "NoteWriteResponse": NoteWriteResponse,
-    "RenameResponse": RenameResponse,
-    "DeleteResponse": DeleteResponse,
-    "TagsSetResponse": TagsSetResponse,
-    "BulkResponse": BulkResponse,
-    "UndoResponse": UndoResponse,
-    "PropertySetResponse": PropertySetResponse,
-    "AnnotationCreateResponse": AnnotationCreateResponse,
-    "AnnotationDeleteResponse": AnnotationDeleteResponse,
-    "FeedbackResponse": FeedbackResponse,
-    "VerifyResponse": VerifyResponse,
-    "ExtractResponse": ExtractResponse,
-    "CaptureUrlResponse": CaptureUrlResponse,
-    "ReadingSaveResponse": ReadingSaveResponse,
-    "ReadingStatusResponse": ReadingStatusResponse,
-    "HighlightNoteResponse": HighlightNoteResponse,
-    "ReviewAddResponse": ReviewAddResponse,
-    "ReviewAnswerResponse": ReviewAnswerResponse,
-    "ExportTextResponse": ExportTextResponse,
-    "ExportHighlightResponse": ExportHighlightResponse,
-    "UploadResponse": UploadResponse,
-    "TranscribeResponse": TranscribeResponse,
-    "ShareResponse": ShareResponse,
-    "ReadingResponse": ReadingResponse,
-    "HighlightsResponse": HighlightsResponse,
-    "ReviewsResponse": ReviewsResponse,
-    "AnnotationsResponse": AnnotationsResponse,
-    "UsageResponse": UsageResponse,
-}
