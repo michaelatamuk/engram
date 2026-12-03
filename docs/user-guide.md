@@ -85,7 +85,9 @@ engram export --digest
 ```
 
 The Settings page exports the vault, a note or the digest as a download.
-`restore` verifies every checksum before writing and rebuilds the index.
+`--html` renders headings, lists, code, tables and wikilinks; raw HTML in the
+note is escaped. `restore` verifies every checksum before writing and rebuilds
+the index.
 
 ## Offline and phone
 

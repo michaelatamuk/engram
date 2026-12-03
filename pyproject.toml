@@ -1,13 +1,14 @@
 [project]
 name = "engram"
 version = "0.2.0"
-description = "A personal second brain: markdown in, hybrid search and cited answers out."
+description = "A private knowledge base: markdown in, hybrid search and cited answers out."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115",
   "numpy>=1.26",
+  "markdown-it-py>=3.0",
   "openai>=1.40",
   "pydantic>=2.8",
   "python-multipart>=0.0.9",

@@ -162,8 +162,8 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   rename and an ADR for block IDs. `L`. Exit: `^block-id` survives rename and
   link rewrite; embeds render; orphan embeds keep a quoted fallback; export
   works; no duplicate IDs. Clickable wikilinks, heading/block anchors, embeds,
-  a missing-embed fallback and rename rewriting are on `main`; the export check
-  is open.
+  a missing-embed fallback, rename rewriting and HTML export are on `main`;
+  the no-duplicate-ID guard is open.
 - [x] **K3a - Property table views.** Table, saved views, column selection
   and CSV. Depends: property schema. `M`. Exit: a saved view survives a reload;
   column prefs persist; CSV exports the visible columns.

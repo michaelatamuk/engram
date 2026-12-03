@@ -54,6 +54,8 @@ settings keys and canonical routes are unchanged; see
   and inline code are left alone.
 - Renaming a note rewrites inbound wikilinks in place, preserving anchors,
   aliases and embeds.
+- Note HTML export renders headings, lists, code, tables and wikilinks;
+  raw HTML in a note is escaped.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal

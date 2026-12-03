@@ -25,7 +25,10 @@ class BackupTest(unittest.TestCase):
         )
         self.cfg.vault.mkdir(parents=True)
         (self.cfg.vault / "one.md").write_text(
-            "---\ntags: [ops]\n---\n# One\n\nThe backup survives.", encoding="utf-8"
+            "---\ntags: [ops]\n---\n# One\n\n## Section\n\n- first\n- second\n\n"
+            "**bold** and [[two|Two]].\n\n"
+            "The backup survives. <script>alert(1)</script>",
+            encoding="utf-8",
         )
         (self.cfg.vault / "attachments").mkdir()
         (self.cfg.vault / "attachments" / "a.png").write_bytes(b"png-bytes")
@@ -89,6 +92,10 @@ class BackupTest(unittest.TestCase):
         self.assertIn("The backup survives", markdown["text"])
         self.assertEqual(markdown["filename"], "one.md")
         self.assertIn("<h1>one</h1>", html["text"])
+        self.assertIn("<h2>Section</h2>", html["text"])
+        self.assertIn("<li>first</li>", html["text"])
+        self.assertIn("<strong>bold</strong>", html["text"])
+        self.assertIn('href="two.md"', html["text"])
         self.assertIn("The backup survives", html["text"])
         self.assertNotIn("<script>", html["text"])
 
