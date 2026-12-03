@@ -132,29 +132,94 @@ forbidden_modules = ["engram.api"]
 [[tool.importlinter.contracts]]
 name = "indexing does not import the write-side or higher domains"
 type = "forbidden"
-source_modules = ["engram.application.indexing"]
+source_modules = ["engram.application.content.indexing"]
 forbidden_modules = [
-  "engram.application.notes",
-  "engram.application.properties",
-  "engram.application.search",
-  "engram.application.digest",
-  "engram.application.backup",
-  "engram.application.settings",
-  "engram.application.reading",
+  "engram.application.content.notes",
+  "engram.application.content.properties",
+  "engram.application.retrieval",
+  "engram.application.library",
+  "engram.application.knowledge",
+  "engram.application.curation",
+  "engram.application.research",
+  "engram.application.operations",
 ]
 
 [[tool.importlinter.contracts]]
 name = "search does not import the write-side or higher domains"
 type = "forbidden"
-source_modules = ["engram.application.search"]
+source_modules = ["engram.application.retrieval.search"]
 forbidden_modules = [
-  "engram.application.notes",
-  "engram.application.properties",
-  "engram.application.digest",
-  "engram.application.backup",
-  "engram.application.settings",
-  "engram.application.reading",
+  "engram.application.content.notes",
+  "engram.application.content.properties",
+  "engram.application.library",
+  "engram.application.knowledge",
+  "engram.application.curation",
+  "engram.application.research",
+  "engram.application.operations",
 ]
+
+[[tool.importlinter.contracts]]
+name = "content does not import the higher domains"
+type = "forbidden"
+source_modules = ["engram.application.content"]
+forbidden_modules = [
+  "engram.application.retrieval",
+  "engram.application.library",
+  "engram.application.knowledge",
+  "engram.application.curation",
+  "engram.application.research",
+  "engram.application.operations",
+]
+
+[[tool.importlinter.contracts]]
+name = "retrieval imports content, not library or the domains above it"
+type = "forbidden"
+source_modules = ["engram.application.retrieval"]
+forbidden_modules = [
+  "engram.application.library",
+  "engram.application.knowledge",
+  "engram.application.curation",
+  "engram.application.research",
+  "engram.application.operations",
+]
+
+[[tool.importlinter.contracts]]
+name = "library imports content, not retrieval or the domains above it"
+type = "forbidden"
+source_modules = ["engram.application.library"]
+forbidden_modules = [
+  "engram.application.retrieval",
+  "engram.application.knowledge",
+  "engram.application.curation",
+  "engram.application.research",
+  "engram.application.operations",
+]
+
+# knowledge may read library.reading.reviews (the digest shows due reviews), so
+# the contract forbids only the domains above it.
+[[tool.importlinter.contracts]]
+name = "knowledge does not import curation, research or operations"
+type = "forbidden"
+source_modules = ["engram.application.knowledge"]
+forbidden_modules = [
+  "engram.application.curation",
+  "engram.application.research",
+  "engram.application.operations",
+]
+
+[[tool.importlinter.contracts]]
+name = "curation does not import operations"
+type = "forbidden"
+source_modules = ["engram.application.curation"]
+forbidden_modules = ["engram.application.operations"]
+
+# research may reuse curation.proposals._add, so the contract forbids only the
+# layer above it.
+[[tool.importlinter.contracts]]
+name = "research does not import operations"
+type = "forbidden"
+source_modules = ["engram.application.research"]
+forbidden_modules = ["engram.application.operations"]
 
 [[tool.importlinter.contracts]]
 name = "api does not import interfaces"

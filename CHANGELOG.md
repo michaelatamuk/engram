@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- `engram.application` is grouped into domains. `indexing/`, `notes/` and
+  `properties/` live under `content/`; `search/`, `answers.py` and
+  `related.py` under `retrieval/`; `reading/`, `imports/` and the split
+  capture modules under `library/`; `entities.py`, `links.py`, `graph.py`,
+  `timeline.py` and `digest/` under `knowledge/`; `proposals.py` and
+  `contradictions.py` under `curation/`; saved searches and research runs
+  under `research/`; and `backup/`, `settings/`, `status.py`, `jobs.py`,
+  `feedback.py` and `activity.py` under `operations/`. `captures.py` split
+  into `capture.py`, `uploads.py`, `audio.py` and `web.py`, and `research.py`
+  into `saved.py` and `run.py`. `clock.py` stays at the top. Every function
+  keeps its name and behavior, each package `__init__.py` keeps its
+  re-exports, `api.py` re-exports the same public names, and new
+  import-linter contracts enforce the domain direction. `application/README.md`
+  records the tree and the two deliberate sideways edges (digest to due
+  reviews, research to proposals).
+
 - The web API client is a facade over `web/src/api/endpoints/`. `client.ts`
   still exports the same `api` object and `csrfToken`; `http.ts` owns fetch,
   CSRF and error handling, and `search.ts`, `notes.ts`, `reading.ts`,

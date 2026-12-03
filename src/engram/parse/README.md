@@ -16,5 +16,5 @@ parse/
 ```
 
 `parse` never writes into the vault. Code that copies files into the vault
-lives in `engram.application.imports`; code that turns imported notes into
+lives in `engram.application.library.imports`; code that turns imported notes into
 captures lives in the application layer.

@@ -28,6 +28,10 @@ and be re-exported from `api` only while old imports need it. The goal is that
   `interfaces`.
 - `providers` does not import `application`, `api` or `interfaces`.
 - `application` does not import `api` or `interfaces`.
+- Inside `application`, `content` imports no higher domain; `retrieval` and
+  `library` may import `content` only; `knowledge` may import `content` and
+  `retrieval`; `curation` may import `content`; `research` may import
+  `content`, `retrieval` and `curation`; `operations` may import any domain.
 - `api` does not import `interfaces`.
 
 `interfaces` may import every lower layer, and `parse`, `config`, `log` and
@@ -56,32 +60,33 @@ module, so `engram.interfaces.cli:main`, `from engram.interfaces import
 watcher` and `from .security import cfg_of, fail, secure` keep working.
 `interfaces/README.md` records the full tree.
 
-`application/` owns the use cases and is split by domain: `indexing/`,
-`notes/`, `properties/`, `search/`, `digest/`, `backup/`, `settings/`,
-`reading/` and `imports/`, with `clock.py` shared by all of them. The
-cross-domain use cases live next to them as focused modules: `answers.py`,
-`status.py`, `entities.py`, `captures.py`, `links.py`, `proposals.py`,
-`contradictions.py`, `related.py`, `research.py`, `jobs.py`, `feedback.py`,
-`timeline.py`, `graph.py` and `activity.py`. Files inside a domain are
-named by responsibility (`paths.py`, `write.py`, `lifecycle.py`,
-`hybrid.py`, `archive.py`, `health.py`, ...). Each domain's `__init__.py`
-re-exports its names, so the old flat import paths keep working. `api.py` is
-only a facade that re-exports those functions, so `interfaces` continues to
-depend on a single module.
+`application/` owns the use cases and is grouped into coherent domains:
+`content/` (vault, indexing, notes, properties), `retrieval/` (search,
+answers, related), `library/` (reading, imports, captures), `knowledge/`
+(entities, links, graph, timeline, digest), `curation/` (proposals,
+contradictions), `research/` (saved searches and their runs) and
+`operations/` (backup, settings, status, jobs, feedback, activity), with
+`clock.py` shared at the top. Files inside a domain are named by
+responsibility (`paths.py`, `write.py`, `lifecycle.py`, `hybrid.py`,
+`archive.py`, `health.py`, ...). Each package's `__init__.py` re-exports its
+names, so the old flat import paths keep working. `api.py` is only a facade
+that re-exports those functions, so `interfaces` continues to depend on a
+single module.
 
-Dependencies point one way: `indexing` uses only store-level and provider
-helpers; `notes` builds on `indexing`; `properties` builds on `notes`;
-`search` builds on `indexing`; `digest` and `backup` build on search, reading
-and notes; `reading` builds on notes and indexing. The cross-domain modules
-build on those packages: `answers` and `related` on `search`, `captures` on
-`notes` and `indexing`, `imports` on `captures`, `graph` on `links`,
-`proposals` on the note write paths, and `research` on `proposals` and
-`search`. Inside a domain, modules import concrete siblings rather than the
-package `__init__`. The one lazy edge is `notes.properties` importing the
-`properties` package; that keeps the notes/properties pair acyclic. New code
-belongs in the domain that owns the use case and is re-exported from `api`
-only while callers still need that path. `application/README.md` records the
-full tree and rules.
+Dependencies point one way: `content` is foundational (`indexing` sits under
+`notes` and `properties`); `retrieval` and `library` may use `content`;
+`knowledge` may use `content` and `retrieval`; `curation` may use `content`;
+`research` may use `content`, `retrieval` and `curation`; `operations` is the
+top-level glue. Two deliberate sideways edges exist: `digest.build` reads due
+reviews from `library.reading`, and `research.run` reuses
+`curation.proposals._add`. Both are direct imports and neither creates a
+cycle, so the contracts forbid only the domains above each one. Inside a
+domain, modules import concrete siblings rather than the package `__init__`.
+The one lazy edge is `content.notes.properties` importing the
+`content.properties` package; that keeps notes and properties acyclic. New
+code belongs in the domain that owns the use case and is re-exported from
+`api` only while callers still need that path. `application/README.md`
+records the full tree and rules.
 
 ## Data flow
 
