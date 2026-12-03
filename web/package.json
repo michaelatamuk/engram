@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "size": "node scripts/check-size.mjs"
   },
   "dependencies": {
@@ -17,6 +18,7 @@
     "preact": "^10.24.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@preact/preset-vite": "^2.9.0",
     "jsdom": "^31.0.1",
     "typescript": "^5.6.0",

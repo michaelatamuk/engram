@@ -265,12 +265,13 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 python -m unittest discover -s tests -t . -v   # 314 tests
 npm --prefix web run typecheck
 npm --prefix web run test                      # 19 Vitest
+npm --prefix web run e2e                       # Playwright: reader, review, mobile
 npm --prefix web run build                     # emits src/engram/interfaces/web/dist
 engram eval --baseline eval/baseline.json      # recall@5 / MRR / nDCG@5 gate
 ```
 
-CI runs ruff, mypy, the Python suite, both web checks, the wheel build and the
-size budget. The committed retrieval baseline uses the deterministic `hash`
+CI runs ruff, mypy, the Python suite, Playwright e2e, both web checks, the wheel
+build and the size budget. The committed retrieval baseline uses the deterministic `hash`
 embedder (recall@5 **0.860**); real-model numbers live separately in
 `eval/questions.real.yaml` and never replace the gate.
 

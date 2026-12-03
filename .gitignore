@@ -30,3 +30,5 @@ tunnel.err
 .coverage
 coverage.xml
 htmlcov/
+web/test-results/
+web/playwright-report/
