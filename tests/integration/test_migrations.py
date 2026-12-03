@@ -7,7 +7,7 @@ from pathlib import Path
 
 from engram.store import sqlite
 
-STORE = Path(sqlite.__file__).resolve().parent
+STORE = Path(sqlite.__file__).resolve().parents[1]
 SCHEMA = STORE / "schema.sql"
 MIGRATIONS = STORE / "migrations"
 

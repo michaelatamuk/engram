@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `store` keeps its name, but `sqlite.py` is now the `store/sqlite/` package:
+  connection/migrations, meta, catalog (files/chunks/vectors/FTS), memory,
+  notes, highlights, reviews, captures, proposals, insights and jobs each live
+  in a domain module. `sqlite/__init__.py` re-exports the old public names, so
+  `from engram.store import sqlite` is unchanged. `schema.sql` and
+  `migrations/` stay at the store root.
 - `providers` is split by capability: `embeddings/` (service + backends),
   `llm/` (chat, transcribe) and `rerank/` (service + backends). The shared
   model-call audit moved to `providers/usage.py`, and the package re-exports

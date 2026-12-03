@@ -116,7 +116,7 @@ three multipart paths.
 | new CLI command | `interfaces/cli.py` |
 | new file format | `parse/documents/` + `parse/__init__.py` |
 | new model provider | `providers/<capability>/` |
-| new table or query | `store/migrations/`, `store/sqlite.py` |
+| new table or query | `store/migrations/`, `store/sqlite/<domain>.py` |
 | new HTTP endpoint | `interfaces/web/routers/` + `requests.py` / `schemas.py` |
 | HTTP security, limits or headers | `interfaces/web/security.py` |
 | markdown text, chunking, links, tasks | `core/text/` |
