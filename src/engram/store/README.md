@@ -12,7 +12,7 @@ store/
   migrations/         # forward-only SQL files
   sqlite/
     connection.py     # connection, writer lock, transaction helper
-    migrations.py     # baseline, registry, checksums, apply
+    migrations/       # baseline, registry, checksums, apply
     clock.py          # utc_now()
     locks.py          # process-wide writer lock
     meta.py           # meta, reset, counts

@@ -19,6 +19,12 @@ settings keys and canonical routes are unchanged; see
   the signals, streaming and actions, and `sources.tsx` the citation chips.
   Props, exports, DOM, ARIA, state transitions, API calls and behavior are
   unchanged.
+- The SQLite migrations module is a layer package.
+  `engram.store.sqlite.migrations` became `migrations/`: `baseline.py` owns the
+  schema baseline and `ensure_schema`, `registry.py` the checksums and
+  `schema_migrations` rows, `apply.py` the locked application path and
+  `version.py` `latest_version`. Public imports, checksums, locking, rollback
+  behavior and error messages are unchanged.
 - The GUI stylesheet is split by feature. `web/src/styles/app.css` became
   `web/src/styles/app/` partials imported in order from `web/src/main.tsx`; the
   selectors, declarations and cascade order are unchanged.
