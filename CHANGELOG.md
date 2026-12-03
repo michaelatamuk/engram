@@ -6,6 +6,12 @@
 settings keys and canonical routes are unchanged; see
 [`docs/migration-0.2.md`](docs/migration-0.2.md) for the renamed aliases.
 
+- The PDF page is a feature package. `web/src/components/reader/pdf/page.tsx`
+  now composes one page, `use-page-render.ts` owns the visibility and width
+  observers plus the canvas/text-layer render effect, and `selection.ts` maps
+  DOM selections to normalized `PdfSelection` rects and offsets. The page
+  markup, classes, ARIA, refs, selection handlers, render dependencies,
+  cancellation and error reporting are unchanged.
 - The GUI stylesheet is split by feature. `web/src/styles/app.css` became
   `web/src/styles/app/` partials imported in order from `web/src/main.tsx`; the
   selectors, declarations and cascade order are unchanged.

@@ -26,8 +26,10 @@ Views stay thin: hooks own signals, effects and actions, while components
 render the sections. `note.tsx`, `settings.tsx`, `search.tsx`, `reader.tsx`
 and `app.tsx` follow that split. `reader/pdf/reader.tsx` is a thin composition:
 `use-pdf-document` owns the lazy PDF.js runtime, loading and failures,
-`reader/pdf/page.tsx` owns one canvas and its text layer, and
-`reader/pdf/overlay.tsx` draws the normalized highlight rects.
+`reader/pdf/page.tsx` composes one page, `reader/pdf/use-page-render.ts` owns
+its visibility and width observers plus the canvas/text-layer effect,
+`reader/pdf/selection.ts` maps DOM selections to normalized rects and offsets,
+and `reader/pdf/overlay.tsx` draws the normalized highlight rects.
 
 One shell, twelve routes. `pip install` ships the built `dist`; the server
 falls back to `index.html` for extension-less paths, so client routes survive
