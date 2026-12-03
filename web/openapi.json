@@ -3,7 +3,7 @@
   "info": {
     "title": "engram",
     "description": "Local-first knowledge base with cited answers.",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "paths": {
     "/healthz": {
