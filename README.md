@@ -252,6 +252,7 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 | | |
 |---|---|
 | [User guide](docs/user-guide.md) | install, capture, search, reading, backup |
+| [Migrating to 0.2](docs/migration-0.2.md) | removed aliases and their replacements |
 | [GUI](docs/gui.md) | routes, tokens, keyboard, plain-language dictionary, budgets |
 | [Architecture](docs/architecture.md) | layers and the one-way dependency rule |
 | [Retrieval](docs/retrieval.md) | fusion, filters, chunking, reranking |

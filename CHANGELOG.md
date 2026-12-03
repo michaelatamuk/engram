@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — Unreleased
+
+0.2 removes the 0.1 compatibility layer. The vault format, CLI commands,
+settings keys and canonical routes are unchanged; see
+[`docs/migration-0.2.md`](docs/migration-0.2.md) for the renamed aliases.
 
 - `engram.store.sqlite` is connection-only. The package `__init__` exports just
   `connect` and `writing`; every table function now comes from its own module
