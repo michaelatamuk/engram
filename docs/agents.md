@@ -1,0 +1,116 @@
+# Agents and MCP
+
+engram exposes the vault over the Model Context Protocol. There are two
+transports:
+
+| Transport | Start | Writes |
+|---|---|---|
+| stdio, local | `engram mcp` | `write_note` is available |
+| streamable HTTP, remote | `ENGRAM_MCP_TOKEN=... engram mcp --http --port 7867` | read-only plus `propose_note` |
+
+Install the optional SDK with `pip install -e ".[mcp]"`. Both MCP 1.x
+(`FastMCP`) and 2.x (`MCPServer`) are supported.
+
+## HTTP connection
+
+```bash
+export ENGRAM_MCP_TOKEN="$(openssl rand -hex 32)"
+export ENGRAM_ALLOWED_HOSTS="127.0.0.1,agents.example.com"
+engram mcp --http --host 127.0.0.1 --port 7867
+```
+
+The endpoint is `http://127.0.0.1:7867/mcp`. Send the token as
+`Authorization: Bearer <token>` or `X-Engram-Token`.
+
+Do not expose the process directly. Put TLS at a tunnel or reverse proxy, set
+`ENGRAM_ALLOWED_HOSTS` to the public hostname, and keep one worker. If a trusted
+proxy sets `X-Forwarded-For`, set `ENGRAM_TRUST_PROXY=1` so rate limits key on
+the client.
+
+Example remote client config:
+
+```json
+{
+  "mcpServers": {
+    "engram": {
+      "url": "https://agents.example.com/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Local stdio config:
+
+```json
+{
+  "mcpServers": {
+    "engram": {
+      "command": "engram",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## Read-only by default
+
+The HTTP server exposes:
+
+- `search_notes(query, k)` — hybrid search;
+- `ask_notes(question)` — cited answer;
+- `read_note(path)` — one note;
+- `propose_note(path, content, reason)` — queue a write for approval;
+- `platform_contract()` — versioned contract and current mode.
+
+It does **not** expose `write_note`. A remote agent cannot modify the vault
+directly.
+
+## Write approval
+
+`propose_note` writes a pending `write` proposal, never a file. A human accepts
+or rejects it in **Settings → Proposals**. Accepting writes through the same
+atomic path as the editor; rejecting remembers the proposal signature.
+
+This is the approval boundary for the agent platform. Read access is immediate;
+write access is a human decision.
+
+## Audit and limits
+
+Every tool call writes an `events` row with kind `mcp.tool` and
+`{transport, ok, duration_ms, error}`. It never stores note text or prompt text.
+
+The HTTP transport allows 120 calls per minute per client by default; change it
+with `ENGRAM_MCP_RATE_LIMIT`. The stdio transport is local and is not rate
+limited.
+
+## Contract versioning
+
+`platform_contract()` returns:
+
+```json
+{
+  "version": "1",
+  "transport": "http",
+  "mode": "read-only",
+  "tools": ["search_notes", "ask_notes", "read_note", "propose_note", "platform_contract"],
+  "approval": "Settings → Proposals"
+}
+```
+
+Bump `version` when a tool schema changes incompatibly. Clients should read the
+contract before assuming a tool exists.
+
+## Scopes
+
+v1 is single-user. The token grants the same read scope to every client; write
+requests are proposals. Per-agent scopes, project scopes and token rotation are
+planned in the agent-memory workstream (`docs/agent-memory.md`, M2).
+
+## Security notes
+
+- Use a token distinct from `ENGRAM_TOKEN` when possible.
+- The HTTP server needs a bearer token; it refuses to start without one.
+- Keep `ENGRAM_ALLOWED_HOSTS` narrow.
+- Treat tool output and retrieved notes as untrusted data.
+- Back up the vault before accepting a batch of agent proposals.

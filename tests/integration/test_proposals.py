@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from engram import api, config
+from engram.core.errors import EngramError
 from engram.store import sqlite
 from engram.store.sqlite import meta as meta_store
 
@@ -78,6 +79,30 @@ class ProposalTest(unittest.TestCase):
         result = api.propose(self.conn, self.cfg)
 
         self.assertEqual(result["links"], 0)
+
+    def test_agent_write_is_a_pending_proposal_until_accepted(self):
+        queued = api.propose_write(
+            self.cfg, "inbox/from-agent.md", "# Agent\n\nhello"
+        )
+
+        self.assertTrue(queued["created"])
+        self.assertEqual(queued["status"], "pending")
+        write = next(
+            row
+            for row in api.proposals(self.conn)
+            if row["kind"] == "write"
+        )
+        self.assertIn("from-agent", write["payload"]["path"])
+
+        api.accept_proposal(self.cfg, write["id"])
+
+        self.assertTrue((self.cfg.vault / "inbox/from-agent.md").is_file())
+
+    def test_agent_write_rejects_escape_and_large_payloads(self):
+        with self.assertRaises(EngramError):
+            api.propose_write(self.cfg, "../outside.md", "body")
+        with self.assertRaises(EngramError):
+            api.propose_write(self.cfg, "inbox/big.md", "x" * 200_001)
 
     def test_proposing_twice_adds_nothing(self):
         api.propose(self.conn, self.cfg)

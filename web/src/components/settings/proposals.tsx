@@ -14,6 +14,13 @@ function reasonOf(item: Proposal): string {
     .join(", ");
 }
 
+function summaryOf(item: Proposal): string {
+  if (item.kind === "write") {
+    return `write ${String(item.payload.path ?? "")}`;
+  }
+  return JSON.stringify(item.payload);
+}
+
 export function ProposalsPanel() {
   const items = useSignal<Proposal[] | null>(null);
   const checks = useSignal<Contradiction[] | null>(null);
@@ -53,6 +60,16 @@ export function ProposalsPanel() {
     if (
       item.kind === "merge" &&
       !window.confirm("Accept this merge? One note moves to the trash.")
+    ) {
+      return;
+    }
+    if (
+      item.kind === "write" &&
+      !window.confirm(
+        `Accept this write? It will create or overwrite ${String(
+          item.payload.path ?? "the note",
+        )}.`,
+      )
     ) {
       return;
     }
@@ -132,7 +149,7 @@ export function ProposalsPanel() {
             <li key={item.id}>
               <strong>{item.kind}</strong>{" "}
               <span class="muted">
-                #{item.id} · {JSON.stringify(item.payload)}
+                #{item.id} · {summaryOf(item)}
                 {reasonOf(item) ? ` · ${reasonOf(item)}` : ""}
               </span>{" "}
               <button

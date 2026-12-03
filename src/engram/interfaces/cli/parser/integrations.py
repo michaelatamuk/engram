@@ -40,9 +40,15 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     table.add_argument("--format", choices=["md", "csv"], default="md")
     table.set_defaults(func=integrations._cmd_table)
 
-    sub.add_parser("mcp", help="serve over MCP").set_defaults(
-        func=integrations._cmd_mcp
+    mcp = sub.add_parser("mcp", help="serve over MCP")
+    mcp.add_argument(
+        "--http",
+        action="store_true",
+        help="read-only HTTP/SSE transport for remote agents",
     )
+    mcp.add_argument("--host", default="127.0.0.1")
+    mcp.add_argument("--port", type=int, default=7867)
+    mcp.set_defaults(func=integrations._cmd_mcp)
 
     serve = sub.add_parser("serve", help="local web UI")
     serve.add_argument(

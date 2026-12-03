@@ -32,7 +32,13 @@ def _cmd_serve(args) -> int:
     return 0
 
 
-def _cmd_mcp(_args) -> int:
+def _cmd_mcp(args) -> int:
+    if getattr(args, "http", False):
+        from ...mcp import serve_http
+
+        serve_http(host=args.host, port=args.port)
+        return 0
+
     from ...mcp import serve
 
     serve()

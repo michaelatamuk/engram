@@ -27,6 +27,7 @@ LINK_SCORE = 0.40
 LINK_PER_NOTE = 3
 LINK_SCAN = 200
 LINK_DAILY_CAP = 20
+WRITE_MAX = 200_000
 
 
 def _link_budget(conn, day: str) -> int:
@@ -147,6 +148,37 @@ def propose(conn, cfg: Settings) -> dict[str, int]:
     return {"merges": merges, "links": links}
 
 
+def propose_write(
+    cfg: Settings, path: str, content: str, reason: str = ""
+) -> dict[str, object]:
+    """Queue a note write for human approval; never writes the vault."""
+    rel = path.strip().replace("\\", "/")
+    if not rel:
+        raise EngramError("missing path")
+    if ".." in Path(rel).parts:
+        raise EngramError("path must stay inside the vault")
+    resolve_note(cfg, rel)
+    if len(content) > WRITE_MAX:
+        raise EngramError(f"content is too large (max {WRITE_MAX} characters)")
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        created = _add(
+            conn,
+            "write",
+            {"path": rel, "content": content, "reason": reason.strip()},
+            [rel, reason.strip()],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "created": created,
+        "path": rel,
+        "status": "pending" if created else "already proposed",
+    }
+
+
 def proposals(conn) -> list[dict]:
     return [
         {
@@ -175,6 +207,10 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
         drop = str(payload["drop"])
         delete_note(cfg, drop)
         return {"trashed": drop, "kept": str(payload["keep"])}
+
+    if kind == "write":
+        result = write_note(cfg, str(payload["path"]), str(payload["content"]))
+        return {"written": result["path"], "sha": result["sha"][:12]}
 
     if kind == "research":
         return {"note": str(payload.get("note", "")), "kept": "review only"}

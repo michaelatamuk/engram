@@ -189,7 +189,9 @@ format, a storage ADR, export, accessibility and a 2.0 slot.
   schema, trace/budget tables and `docs/agents.md`. Depends: auth, proposals,
   traces. `L`. Exit: a remote MCP client cannot write without approval; every
   tool call is audited; read-only client works; current stdio tools keep
-  working.
+  working. Streamable HTTP, bearer auth, `propose_note` approval, audit, rate
+  limits and `docs/agents.md` are on `main`; per-agent scopes and trace/budget
+  tables are open.
 - [ ] **A1 - Agent evaluation and traces.** Depends: A0 trace schema. `M`.
   Exit: 50 tasks/100 questions with task success, citation support, tool errors,
   cost, p50/p95 and injection canaries; fake-model deterministic gate plus a

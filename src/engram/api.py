@@ -72,6 +72,7 @@ from .application.curation.proposals import (  # noqa: F401
     accept_proposal,
     proposals,
     propose,
+    propose_write,
     reject_proposal,
 )
 from .application.knowledge.digest import (  # noqa: F401
