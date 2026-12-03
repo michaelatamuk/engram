@@ -27,8 +27,8 @@ async def jobs_reindex(
 
 
 @router.get("/api/jobs/{job_id}", response_model=Job)
-async def job_get(job_id: str) -> Job:
-    found = api.job(job_id)
+async def job_get(request: Request, job_id: str) -> Job:
+    found = api.job(cfg_of(request), job_id)
     if found is None:
         fail(404, "no such job")
     return Job.model_validate(found)

@@ -1593,15 +1593,20 @@ def remove_saved_search(cfg: Settings, name: str) -> dict:
 
 
 # ----------------------------------------------------------------- jobs
-_JOBS: dict[str, dict] = {}
-_JOBS_LOCK = threading.Lock()
-_JOBS_KEEP = 20
-
-
-def _job_update(job_id: str, **fields) -> None:
-    with _JOBS_LOCK:
-        if job_id in _JOBS:
-            _JOBS[job_id].update(fields)
+def _job_update(cfg: Settings, job_id: str, **fields) -> None:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        with sqlite.writing(conn):
+            sqlite.update_job(
+                conn,
+                job_id,
+                _now(),
+                status=fields.get("status"),
+                counters=fields.get("counters"),
+                error=fields.get("error"),
+            )
+    finally:
+        conn.close()
 
 
 def _run_reindex(cfg: Settings, job_id: str) -> None:
@@ -1611,36 +1616,40 @@ def _run_reindex(cfg: Settings, job_id: str) -> None:
             counters = ingest(conn, cfg)
         finally:
             conn.close()
-        _job_update(job_id, status="done", counters=counters, finished=_now())
+        _job_update(cfg, job_id, status="done", counters=counters)
     except Exception as exc:  # noqa: BLE001 - the job reports, it does not crash
         log.warning("reindex job failed: %s", exc)
-        _job_update(job_id, status="failed", error=str(exc), finished=_now())
+        _job_update(cfg, job_id, status="failed", error=str(exc))
 
 
 def start_reindex(cfg: Settings) -> dict:
     job_id = uuid.uuid4().hex[:12]
-    with _JOBS_LOCK:
-        _JOBS[job_id] = {
-            "id": job_id,
-            "kind": "reindex",
-            "status": "running",
-            "started": _now(),
-            "counters": None,
-        }
-        if len(_JOBS) > _JOBS_KEEP:
-            for stale in sorted(_JOBS)[: len(_JOBS) - _JOBS_KEEP]:
-                _JOBS.pop(stale, None)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        with sqlite.writing(conn):
+            sqlite.create_job(conn, job_id, "reindex", _now())
+    finally:
+        conn.close()
 
+    found = job(cfg, job_id)
     threading.Thread(
         target=_run_reindex, args=(cfg, job_id), name=f"reindex-{job_id}", daemon=True
     ).start()
-    return _JOBS[job_id]
+    return found if found is not None else {
+        "id": job_id,
+        "kind": "reindex",
+        "status": "running",
+        "counters": None,
+        "error": None,
+    }
 
 
-def job(job_id: str) -> dict | None:
-    with _JOBS_LOCK:
-        found = _JOBS.get(job_id)
-        return dict(found) if found else None
+def job(cfg: Settings, job_id: str) -> dict | None:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        return sqlite.get_job(conn, job_id)
+    finally:
+        conn.close()
 
 
 # ------------------------------------------------------------ streaming
@@ -2092,19 +2101,14 @@ def neighbourhood(
 
 
 # --------------------------------------------------------- bulk actions
-_UNDO_LOCK = threading.Lock()
-_UNDO: dict[str, list[dict]] = {}
-_UNDO_ORDER: list[str] = []
-_UNDO_LIMIT = 20
-
-
-def _remember_undo(entries: list[dict]) -> str:
+def _remember_undo(cfg: Settings, entries: list[dict]) -> str:
     token = uuid.uuid4().hex[:12]
-    with _UNDO_LOCK:
-        _UNDO[token] = entries
-        _UNDO_ORDER.append(token)
-        while len(_UNDO_ORDER) > _UNDO_LIMIT:
-            _UNDO.pop(_UNDO_ORDER.pop(0), None)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        with sqlite.writing(conn):
+            sqlite.add_undo_batch(conn, token, entries, _now())
+    finally:
+        conn.close()
     return token
 
 
@@ -2166,14 +2170,16 @@ def bulk_notes(
         finally:
             conn.close()
 
-    return {"changed": len(entries), "undo": _remember_undo(entries)}
+    return {"changed": len(entries), "undo": _remember_undo(cfg, entries)}
 
 
 def undo_bulk(cfg: Settings, token: str) -> dict:
-    with _UNDO_LOCK:
-        entries = _UNDO.pop(token, None)
-        if token in _UNDO_ORDER:
-            _UNDO_ORDER.remove(token)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        with sqlite.writing(conn):
+            entries = sqlite.take_undo_batch(conn, token)
+    finally:
+        conn.close()
     if entries is None:
         raise EngramError("that undo is no longer available")
 

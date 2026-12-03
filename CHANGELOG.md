@@ -218,3 +218,12 @@
   server and `engram research` run due ones, write one review note of new
   results, remember what was already shown, and put the batch in the proposal
   queue. Migration 0016 adds the frequency and seen tables.
+- Durable SQLite state: every connection sets `busy_timeout=5000`,
+  `synchronous=NORMAL` and keeps WAL; a process-wide writer queue serialises
+  write transactions while reads stay concurrent. Migration 0017 adds `jobs`,
+  `undo_batches` and `undo_items`, so a reindex job or a bulk undo survives a
+  restart; the newest 10 undo batches and 20 jobs are kept.
+- Migration registry: `schema_migrations(version, checksum, applied_at)`
+  records each file atomically in its own transaction and refuses a changed
+  checksum or a duplicate version, while keeping `meta.schema_version` in
+  sync for existing databases.

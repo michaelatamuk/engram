@@ -1,61 +1,425 @@
-"""SQLite storage: connection, schema, and the statements we need."""
+﻿"""SQLite storage: connection, schema, and the statements we need."""
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
 import sqlite3
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 _MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 BASELINE_VERSION = 1
-_MIGRATION_LOCK = threading.Lock()
+
+# One writer at a time inside this process. WAL keeps readers concurrent; this
+# lock stops ThreadingHTTPServer and FastAPI worker threads from racing into
+# SQLITE_BUSY before SQLite has to arbitrate. It is reentrant because a write
+# may open another connection on the same thread (for example an ingest).
+_WRITE_LOCK = threading.RLock()
+
+_WRITE_KEYWORDS = frozenset(
+    {
+        "ALTER",
+        "ANALYZE",
+        "ATTACH",
+        "BEGIN",
+        "COMMIT",
+        "CREATE",
+        "DELETE",
+        "DETACH",
+        "DROP",
+        "END",
+        "INSERT",
+        "REINDEX",
+        "RELEASE",
+        "REPLACE",
+        "ROLLBACK",
+        "SAVEPOINT",
+        "UPDATE",
+        "VACUUM",
+    }
+)
+
+
+class MigrationError(RuntimeError):
+    """A migration changed after shipping, or two files claim one version."""
+
+
+def _leading_keyword(sql: str) -> str:
+    text = sql
+    while True:
+        text = text.lstrip()
+        if text.startswith("--"):
+            newline = text.find("\n")
+            text = "" if newline < 0 else text[newline + 1 :]
+            continue
+        if text.startswith("/*"):
+            end = text.find("*/")
+            text = "" if end < 0 else text[end + 2 :]
+            continue
+        break
+    match = re.match(r"[A-Za-z_]+", text)
+    return match.group(0).upper() if match else ""
+
+
+def _is_mutation(sql: str) -> bool:
+    return _leading_keyword(sql) in _WRITE_KEYWORDS
+
+
+class _Connection(sqlite3.Connection):
+    """A connection that holds the process-wide writer lock while mutating.
+
+    Reads never take the lock, so they stay concurrent. Writes take it on the
+    first mutating statement and give it back on commit, rollback or close,
+    which makes an implicit transaction span exactly the locked window.
+    """
+
+    _holds_write_lock = False
+
+    def _start_write(self) -> None:
+        if not self._holds_write_lock:
+            _WRITE_LOCK.acquire()
+            self._holds_write_lock = True
+
+    def _finish_write(self) -> None:
+        if self._holds_write_lock:
+            self._holds_write_lock = False
+            _WRITE_LOCK.release()
+
+    def execute(self, sql: str, parameters: Any = (), /) -> sqlite3.Cursor:
+        mutating = _is_mutation(sql)
+        if mutating:
+            self._start_write()
+        try:
+            cursor = super().execute(sql, parameters)
+        except BaseException:
+            if mutating and not self.in_transaction:
+                self._finish_write()
+            raise
+        if mutating and not self.in_transaction:
+            self._finish_write()
+        return cursor
+
+    def executemany(self, sql: str, parameters: Any, /) -> sqlite3.Cursor:
+        mutating = _is_mutation(sql)
+        if mutating:
+            self._start_write()
+        try:
+            cursor = super().executemany(sql, parameters)
+        except BaseException:
+            if mutating and not self.in_transaction:
+                self._finish_write()
+            raise
+        if mutating and not self.in_transaction:
+            self._finish_write()
+        return cursor
+
+    def executescript(self, sql_script: str, /) -> sqlite3.Cursor:
+        self._start_write()
+        try:
+            cursor = super().executescript(sql_script)
+        except BaseException:
+            if not self.in_transaction:
+                self._finish_write()
+            raise
+        if not self.in_transaction:
+            self._finish_write()
+        return cursor
+
+    def commit(self) -> None:
+        try:
+            super().commit()
+        finally:
+            if not self.in_transaction:
+                self._finish_write()
+
+    def rollback(self) -> None:
+        try:
+            super().rollback()
+        finally:
+            if not self.in_transaction:
+                self._finish_write()
+
+    def close(self) -> None:
+        try:
+            super().close()
+        finally:
+            self._finish_write()
+
+
+@contextmanager
+def writing(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """Run one write transaction under the process-wide writer queue.
+
+    Use this when several statements must commit together. Plain single
+    statements are already serialised by :class:`_Connection`.
+    """
+    with _WRITE_LOCK:
+        own_transaction = not conn.in_transaction
+        if own_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield conn
+            if own_transaction:
+                conn.commit()
+        except BaseException:
+            if own_transaction:
+                conn.rollback()
+            raise
+
+
+def _connect(db_path: Path) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path, factory=_Connection)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        # Switching journal mode needs a moment of exclusivity. Serialise the
+        # switch in-process and leave already-WAL databases alone.
+        mode = conn.execute("PRAGMA journal_mode").fetchone()
+        if mode is None or str(mode[0]).lower() != "wal":
+            with _WRITE_LOCK:
+                conn.execute("PRAGMA journal_mode=WAL")
+    except BaseException:
+        conn.close()
+        raise
+    return conn
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys=ON")
+    conn = _connect(db_path)
     try:
-        with _MIGRATION_LOCK:
-            conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
-            apply_migrations(conn)
+        _ensure_schema(conn)
     except Exception:
         conn.close()
         raise
     return conn
 
 
-def apply_migrations(
-    conn: sqlite3.Connection, migrations_dir: Path | None = None
-) -> list[int]:
-    directory = migrations_dir or _MIGRATIONS_DIR
-    current = int(meta_get(conn, "schema_version") or 0)
-    if current == 0:
-        meta_set(conn, "schema_version", str(BASELINE_VERSION))
-        current = BASELINE_VERSION
+def _baseline_exists(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'"
+    ).fetchone()
+    return row is not None
 
-    applied: list[int] = []
+
+def _ensure_schema(conn: sqlite3.Connection) -> None:
+    if not _baseline_exists(conn):
+        with _WRITE_LOCK:
+            if not _baseline_exists(conn):
+                conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
+    apply_migrations(conn)
+
+
+def _checksum(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _utc_now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _migration_files(directory: Path) -> dict[int, Path]:
+    files: dict[int, Path] = {}
     if not directory.is_dir():
-        conn.commit()
-        return applied
-
+        return files
     for path in sorted(directory.glob("[0-9]*.sql")):
         try:
             version = int(path.name.split("_", 1)[0])
         except ValueError:
             continue
-        if version <= current:
-            continue
-        conn.executescript(path.read_text(encoding="utf-8"))
+        if version in files:
+            raise MigrationError(
+                f"migration version {version} is declared twice: "
+                f"{files[version].name} and {path.name}"
+            )
+        files[version] = path
+    return files
+
+
+def _schema_version(conn: sqlite3.Connection) -> int:
+    return int(meta_get(conn, "schema_version") or 0)
+
+
+def _registry_exists(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name = 'schema_migrations'"
+    ).fetchone()
+    return row is not None
+
+
+def _registry_rows(conn: sqlite3.Connection) -> dict[int, str]:
+    if not _registry_exists(conn):
+        return {}
+    return {
+        int(row["version"]): str(row["checksum"])
+        for row in conn.execute("SELECT version, checksum FROM schema_migrations")
+    }
+
+
+def _migrations_ready(
+    conn: sqlite3.Connection, files: dict[int, Path]
+) -> bool:
+    """True when every shipped file is recorded and nothing is pending.
+
+    Raises :class:`MigrationError` as soon as a recorded checksum differs, so a
+    rewritten migration is refused even on a read-mostly connection.
+    """
+    rows = _registry_rows(conn)
+    if not rows:
+        return False
+
+    baseline = _checksum(_SCHEMA_PATH)
+    if BASELINE_VERSION in rows and rows[BASELINE_VERSION] != baseline:
+        raise MigrationError(
+            "schema.sql changed after it was applied; add a migration instead"
+        )
+    if rows.get(BASELINE_VERSION) != baseline:
+        return False
+
+    current = _schema_version(conn)
+    for version, path in files.items():
+        recorded = rows.get(version)
+        if recorded is None:
+            return False
+        if recorded != _checksum(path):
+            raise MigrationError(
+                f"migration {version} changed after it was applied "
+                f"({path.name})"
+            )
+        if version > current:
+            return False
+    return current >= BASELINE_VERSION
+
+
+def _record_migration(
+    conn: sqlite3.Connection, version: int, checksum: str
+) -> None:
+    conn.execute(
+        "INSERT INTO schema_migrations(version, checksum, applied_at) "
+        "VALUES (?, ?, ?)",
+        (version, checksum, _utc_now()),
+    )
+
+
+def _statements(script: str) -> list[str]:
+    statements: list[str] = []
+    buffer = ""
+    for line in script.splitlines(keepends=True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            statement = buffer.strip()
+            if statement:
+                statements.append(statement)
+            buffer = ""
+    tail = buffer.strip()
+    if tail:
+        statements.append(tail)
+    return statements
+
+
+def _apply_one(
+    conn: sqlite3.Connection,
+    version: int,
+    checksum: str,
+    path: Path,
+) -> None:
+    """Apply one migration and record it atomically."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        for statement in _statements(path.read_text(encoding="utf-8")):
+            conn.execute(statement)
+        _record_migration(conn, version, checksum)
         meta_set(conn, "schema_version", str(version))
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+
+
+def _apply_migrations_locked(
+    conn: sqlite3.Connection, files: dict[int, Path]
+) -> list[int]:
+    try:
+        return _apply_migrations_locked_inner(conn, files)
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+
+
+def _apply_migrations_locked_inner(
+    conn: sqlite3.Connection, files: dict[int, Path]
+) -> list[int]:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS schema_migrations ("
+        "version INTEGER PRIMARY KEY, "
+        "checksum TEXT NOT NULL, "
+        "applied_at TEXT NOT NULL)"
+    )
+    rows = _registry_rows(conn)
+    current = max([_schema_version(conn), BASELINE_VERSION, *rows])
+    if _schema_version(conn) == 0:
+        meta_set(conn, "schema_version", str(BASELINE_VERSION))
+
+    baseline = _checksum(_SCHEMA_PATH)
+    if rows.get(BASELINE_VERSION) not in (None, baseline):
+        raise MigrationError(
+            "schema.sql changed after it was applied; add a migration instead"
+        )
+    if BASELINE_VERSION not in rows:
+        _record_migration(conn, BASELINE_VERSION, baseline)
+    conn.commit()
+
+    applied: list[int] = []
+    for version, path in sorted(files.items()):
+        checksum = _checksum(path)
+        recorded = rows.get(version)
+        if recorded is not None:
+            if recorded != checksum:
+                raise MigrationError(
+                    f"migration {version} changed after it was applied "
+                    f"({path.name})"
+                )
+            continue
+        if version <= current:
+            # Migrations applied before the registry existed are back-filled
+            # with the checksum they have now; later edits are refused.
+            _record_migration(conn, version, checksum)
+            rows[version] = checksum
+            continue
+        if conn.in_transaction:
+            conn.commit()
+        _apply_one(conn, version, checksum, path)
         current = version
         applied.append(version)
 
+    meta_set(conn, "schema_version", str(max(current, BASELINE_VERSION)))
     conn.commit()
     return applied
+
+
+def apply_migrations(
+    conn: sqlite3.Connection, migrations_dir: Path | None = None
+) -> list[int]:
+    directory = migrations_dir or _MIGRATIONS_DIR
+    files = _migration_files(directory)
+    if _migrations_ready(conn, files):
+        return []
+    with _WRITE_LOCK:
+        # Another thread may have finished the work while we waited.
+        if _migrations_ready(conn, files):
+            return []
+        return _apply_migrations_locked(conn, files)
 
 
 def latest_version(migrations_dir: Path | None = None) -> int:
@@ -967,3 +1331,129 @@ def mark_research_seen(
         "INSERT OR IGNORE INTO research_seen(query, path, seen) VALUES (?, ?, ?)",
         (query, path, ts),
     )
+
+# ------------------------------------------------------------------ jobs
+JOBS_KEEP = 20
+UNDO_BATCHES_KEEP = 10
+
+
+def create_job(
+    conn: sqlite3.Connection, job_id: str, kind: str, created: str
+) -> None:
+    """Insert a running job and keep only the newest few."""
+    conn.execute(
+        "INSERT INTO jobs(id, kind, status, counters, error, created, updated) "
+        "VALUES (?, ?, 'running', NULL, NULL, ?, ?)",
+        (job_id, kind, created, created),
+    )
+    conn.execute(
+        "DELETE FROM jobs WHERE id NOT IN "
+        "(SELECT id FROM jobs ORDER BY rowid DESC LIMIT ?)",
+        (JOBS_KEEP,),
+    )
+
+
+def update_job(
+    conn: sqlite3.Connection,
+    job_id: str,
+    updated: str,
+    status: str | None = None,
+    counters: dict | None = None,
+    error: str | None = None,
+) -> None:
+    conn.execute(
+        "UPDATE jobs SET status = COALESCE(?, status), "
+        "counters = COALESCE(?, counters), error = ?, updated = ? WHERE id = ?",
+        (
+            status,
+            json.dumps(counters) if counters is not None else None,
+            error,
+            updated,
+            job_id,
+        ),
+    )
+
+
+def get_job(conn: sqlite3.Connection, job_id: str) -> dict | None:
+    row = conn.execute(
+        "SELECT id, kind, status, counters, error, created, updated "
+        "FROM jobs WHERE id = ?",
+        (job_id,),
+    ).fetchone()
+    if row is None:
+        return None
+
+    data: dict = {
+        "id": row["id"],
+        "kind": row["kind"],
+        "status": row["status"],
+        "counters": json.loads(row["counters"]) if row["counters"] else None,
+        "error": row["error"],
+        "created": row["created"],
+        "updated": row["updated"],
+        # Older clients read these names; they are aliases, not extra state.
+        "started": row["created"],
+    }
+    if row["status"] != "running":
+        data["finished"] = row["updated"]
+    return data
+
+
+# ------------------------------------------------------------------ undo
+def add_undo_batch(
+    conn: sqlite3.Connection,
+    token: str,
+    entries: Sequence[dict],
+    created: str,
+) -> None:
+    """Store an undo snapshot and keep only the newest ten batches."""
+    conn.execute(
+        "INSERT INTO undo_batches(token, created) VALUES (?, ?)", (token, created)
+    )
+    conn.executemany(
+        "INSERT INTO undo_items(token, ord, path, content, moved_to, trashed) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            (
+                token,
+                order,
+                entry["path"],
+                entry["content"],
+                entry.get("moved_to"),
+                entry.get("trashed"),
+            )
+            for order, entry in enumerate(entries)
+        ],
+    )
+    conn.execute(
+        "DELETE FROM undo_batches WHERE token NOT IN "
+        "(SELECT token FROM undo_batches ORDER BY rowid DESC LIMIT ?)",
+        (UNDO_BATCHES_KEEP,),
+    )
+
+
+def take_undo_batch(
+    conn: sqlite3.Connection, token: str
+) -> list[dict] | None:
+    """Claim a batch for a single undo. Returns None when already used."""
+    row = conn.execute(
+        "SELECT 1 FROM undo_batches WHERE token = ?", (token,)
+    ).fetchone()
+    if row is None:
+        return None
+
+    entries = [
+        {
+            "path": item["path"],
+            "content": item["content"],
+            "moved_to": item["moved_to"],
+            "trashed": item["trashed"],
+        }
+        for item in conn.execute(
+            "SELECT path, content, moved_to, trashed FROM undo_items "
+            "WHERE token = ? ORDER BY ord",
+            (token,),
+        )
+    ]
+    conn.execute("DELETE FROM undo_batches WHERE token = ?", (token,))
+    return entries
