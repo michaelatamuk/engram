@@ -5,15 +5,23 @@
 ```
 web/src/
 ├── main.tsx            mount
-├── app.tsx             shell, global keys
+├── app.tsx             shell composition, routing switch
 ├── router.ts           history router, shareable URLs
 ├── store.ts            signals: route, theme, toasts, palette, selection
+├── hooks/              stateful view controllers (note, settings, search,
+│                       reader, capture, drop zone, app shell)
 ├── api/                client + types mirrored by a Python contract test
 ├── views/              digest, search, note, notes, tags, timeline, graph,
 │                       settings, reading, reader, highlights, review
-├── components/         highlight, palette, help, toasts, markdown
+├── components/         shell/nav, capture, settings, reader and search pieces,
+│                       plus highlight, palette, help, toasts, markdown
 └── styles/             tokens, base, app
 ```
+
+Views stay thin: hooks own signals, effects and actions, while components
+render the sections. `note.tsx`, `settings.tsx`, `search.tsx`, `reader.tsx`
+and `app.tsx` follow that split, and `pdf-reader.tsx` remains the visual PDF
+surface.
 
 One shell, twelve routes. `pip install` ships the built `dist`; the server
 falls back to `index.html` for extension-less paths, so client routes survive

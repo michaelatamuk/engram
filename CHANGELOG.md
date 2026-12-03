@@ -12,6 +12,14 @@
   group order is unchanged, so no setting key, default, label, help text,
   choice, env name or UI order changes. `settings_registry/README.md` records
   the map and `docs/architecture.md` the rule.
+- The remaining large web views are thin route components over hooks and
+  presentational pieces. `use-settings`, `use-capture`, `use-drop-zone`,
+  `use-reader`, `use-search` and `use-app-shell` own the state and effects;
+  settings sections/save bar/maintenance, capture modal/drop zone, reader
+  toolbar/body/highlights, search controls/results/sidebar and the shell nav
+  render them. Markup, CSS classes, ARIA roles, labels and e2e selectors are
+  unchanged. `pdf-reader.tsx`, `api/client.ts`, `api/generated.ts` and
+  `lib/offline.ts` were deliberately left whole.
 - `engram.api` is now a thin facade. The last use cases moved out of `api.py`
   into focused `application/` modules: `answers`, `status`, `entities`,
   `captures`, `links`, `proposals`, `contradictions`, `related`, `research`,

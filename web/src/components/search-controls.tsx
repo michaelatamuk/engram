@@ -1,0 +1,90 @@
+import { AnswerPanel } from "./answer";
+import type { SearchController } from "../hooks/use-search";
+
+export function SearchControls({
+  query,
+  controller,
+}: {
+  query: string;
+  controller: SearchController;
+}) {
+  const { text, askCount, loading, error, items } = controller;
+  const filters = query
+    .split(/\s+/)
+    .filter((token) => /^(path|tag|after|before):/.test(token));
+
+  return (
+    <>
+      <form
+        class="searchbar"
+        onSubmit={(event) => {
+          event.preventDefault();
+          controller.submit();
+        }}
+      >
+        <input
+          value={text.value}
+          aria-label="Search your vault"
+          placeholder="Search your vault…"
+          onInput={(event) => {
+            controller.setText(
+              (event.currentTarget as HTMLInputElement).value,
+            );
+          }}
+        />
+        <button class="button" type="submit">
+          Search
+        </button>
+        <button
+          class="button ghost"
+          type="button"
+          onClick={() => {
+            if (query.trim()) askCount.value += 1;
+          }}
+        >
+          Ask
+        </button>
+      </form>
+
+      <AnswerPanel question={query} request={askCount.value} />
+
+      {filters.length > 0 ? (
+        <div class="chips">
+          {filters.map((token) => (
+            <button
+              class="chip filter"
+              type="button"
+              key={token}
+              title="Remove this filter"
+              onClick={() => controller.removeFilter(token)}
+            >
+              {token} ×
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <p class="visually-hidden" aria-live="polite">
+        {loading.value ? "Searching" : `${items.value?.length ?? 0} passages`}
+      </p>
+
+      {loading.value ? (
+        <>
+          <div class="skeleton" />
+          <div class="skeleton" />
+        </>
+      ) : null}
+
+      {error.value ? (
+        <div class="panel">
+          <h2>Search failed</h2>
+          <p class="muted">{error.value}</p>
+        </div>
+      ) : null}
+
+      {!loading.value && items.value?.length === 0 ? (
+        <div class="empty">Nothing found.</div>
+      ) : null}
+    </>
+  );
+}

@@ -164,7 +164,7 @@ three multipart paths.
 | prompt or context construction | `core/prompting/` |
 | use case (index, notes, search, digest, backup, settings, reading, capture, graph, research, ...) | `application/<module or domain>/` |
 | a name older callers still import from `api` | re-export it from `application/`, then from `api.py` |
-| UI change | `web/src/` (`views/`, `components/`, `styles/`) |
+| UI change | `web/src/` (`views/`, `hooks/`, `components/`, `styles/`) |
 | styles | one file per surface: `app.css`, `capture.css`, `settings.css`, `mobile.css`, `reading.css` |
 
 ## Deliberate omissions

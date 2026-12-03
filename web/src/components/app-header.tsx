@@ -1,0 +1,87 @@
+import { useSignal } from "@preact/signals";
+import { useEffect } from "preact/hooks";
+
+import { api } from "../api/client";
+import type { Stats } from "../api/types";
+import { online, pendingCount } from "../lib/offline";
+import {
+  applyPwaUpdate,
+  installEvent,
+  installed,
+  promptInstall,
+  pwaUpdate,
+} from "../lib/pwa";
+import type { Route } from "../router";
+import { captureOpen, dataVersion } from "../store";
+
+export function TopBar({ current }: { current: Route }) {
+  return (
+    <header class="top">
+      <span class="brand">engram</span>
+      {!online.value ? <span class="chip offline">offline</span> : null}
+      {pendingCount.value > 0 ? (
+        <span class="chip pending">{pendingCount.value} waiting</span>
+      ) : null}
+      {installEvent.value && !installed.value ? (
+        <button
+          class="button ghost install-button"
+          type="button"
+          onClick={() => {
+            void promptInstall().then((outcome) => {
+              if (outcome === "accepted") installed.value = true;
+            });
+          }}
+        >
+          Install app
+        </button>
+      ) : null}
+      <button
+        class="button ghost capture-button"
+        type="button"
+        onClick={() => {
+          captureOpen.value = true;
+        }}
+      >
+        Capture <span class="muted">Ctrl+Shift+N</span>
+      </button>
+      <span class="muted">{current.name}</span>
+    </header>
+  );
+}
+
+export function PwaUpdate() {
+  if (!pwaUpdate.value) return null;
+
+  return (
+    <div class="pwa-update panel" role="status">
+      <span>A new version of engram is ready.</span>
+      <button class="button" type="button" onClick={applyPwaUpdate}>
+        Reload
+      </button>
+    </div>
+  );
+}
+
+export function StatusBar() {
+  const stats = useSignal<Stats | null>(null);
+
+  useEffect(() => {
+    api
+      .stats()
+      .then((data) => {
+        stats.value = data;
+      })
+      .catch(() => undefined);
+  }, [dataVersion.value]);
+
+  return (
+    <footer class="statusbar">
+      <span>
+        {stats.value
+          ? `${stats.value.files} files · ${stats.value.chunks} passages`
+          : "index unavailable"}
+      </span>
+      {stats.value ? <span>{stats.value.embedder}</span> : null}
+    </footer>
+  );
+}
