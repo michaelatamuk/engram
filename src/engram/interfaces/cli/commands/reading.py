@@ -35,8 +35,19 @@ def _cmd_import(args) -> int:
         )
         return 0
 
+    if source.is_file() and source.suffix.lower() in {".html", ".htm", ".zip"}:
+        target = args.to or "inbox/apple"
+        result = api.import_html_notes(cfg, source, target)
+        print(
+            f"{result['imported']} imported, {result['skipped']} skipped, "
+            f"{result['attachments']} attachments into {target}"
+        )
+        return 0
+
     if not source.is_dir():
-        raise EngramError(f"expected a folder, an .enex file or Roam JSON: {source}")
+        raise EngramError(
+            f"expected a folder, .enex, Roam JSON or HTML/zip: {source}"
+        )
 
     target = args.to or f"imported/{source.name}"
     result = api.import_folder(cfg, source, target)

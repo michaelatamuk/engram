@@ -75,9 +75,9 @@ export function ImportPanel() {
     <section class="section">
       <h2>Import and restore</h2>
       <p class="muted">
-        Import an Evernote .enex, a Readwise CSV/JSON or a Roam JSON export.
-        Restoring a vault zip replaces the current files, so it asks for
-        confirmation.
+        Import an Evernote .enex, a Readwise CSV/JSON, a Roam JSON export or an
+        Apple Notes/HTML folder or zip. Restoring a vault zip replaces the
+        current files, so it asks for confirmation.
       </p>
       <div class="toolbar">
         <select
@@ -91,6 +91,7 @@ export function ImportPanel() {
           <option value="evernote">Evernote .enex</option>
           <option value="readwise">Readwise CSV/JSON</option>
           <option value="roam">Roam JSON</option>
+          <option value="apple">Apple Notes / HTML</option>
         </select>
         <button
           class="button"
@@ -103,7 +104,7 @@ export function ImportPanel() {
         <input
           ref={importInput}
           type="file"
-          accept=".enex,.csv,.json"
+          accept=".enex,.csv,.json,.html,.htm,.zip"
           class="visually-hidden"
           aria-label="Import file"
           onChange={(event) => {

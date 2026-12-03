@@ -1,6 +1,6 @@
 import { postForm } from "./http";
 
-export type ImportKind = "evernote" | "readwise" | "roam";
+export type ImportKind = "evernote" | "readwise" | "roam" | "apple";
 
 export const importsApi = {
   importFile: (kind: ImportKind, file: File) => {

@@ -136,8 +136,9 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   Depends: import model, attachment handling, link rewrite. `M`. Exit:
   fixtures with 100 notes/300 links/30 attachments import at >=98% notes,
   >=95% links, 100% tags, 0 duplicate paths; unresolved links reported. Roam
-  pages import as nested lists with rewritten page links and tags on `main`;
-  Apple Notes and attachments are open.
+  pages import as nested lists with rewritten page links and tags; Apple
+  Notes/HTML folders, zips and local images import too. The 100-note fidelity
+  fixture and attachment edge cases are open.
 - [ ] **C3 - OCR for printed text.** Screenshots and photos into searchable
   text. Depends: attachment indexing, OCR provider decision. `M`. Exit: 20
   printed fixtures at >=95% character accuracy, indexed <10 s, local OCR by

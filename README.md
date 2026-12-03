@@ -148,7 +148,7 @@ An embedding-model change does: run `engram ingest --reset`.
 | **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash and a link graph. |
 | **Read and review** | Articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
 | **Daily and healthy** | Today's note from a template, a digest, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
-| **Own it** | Markdown plus a disposable SQLite index; Evernote/Readwise/Roam/markdown import; backup, restore, export; no telemetry. |
+| **Own it** | Markdown plus a disposable SQLite index; Evernote/Readwise/Roam/HTML import; backup, restore, export; no telemetry. |
 
 ## See it
 
@@ -236,13 +236,15 @@ or note text. Secrets are write-only in the UI and masked in the API. See
 The 0.2 roadmap is closed; UI parity (U1–U6) is on `main`. Some later work is
 already merged too: capture (C0–C2a), daily notes (K1), table/board/calendar
 views (K3a/K3b) and vault health (K4). Early parts of K2 (wikilinks and
-embeds), K5 (similarity-based proposals) and C2b (Roam pages) are on `main`;
+embeds), K5 (similarity-based proposals) and C2b (Roam and Apple Notes/HTML)
+are on `main`;
 their remaining exit checks are tracked in
 [`docs/competitive-gaps.md`](docs/competitive-gaps.md). The last tagged release
 is `v0.1.3`.
 
-The current line is **0.3 — capture and first run**. C2b (Apple Notes and
-attachments), C3 (OCR), C4 (iOS capture) and C5 (email/meeting) are open.
+The current line is **0.3 - capture and first run**. C2b (fidelity fixtures and
+attachment edge cases), C3 (OCR), C4 (iOS capture) and C5 (email/meeting) are
+open.
 Versions are milestone cuts, not a promise that every item in the plan ships
 before the next tag.
 

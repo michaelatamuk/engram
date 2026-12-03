@@ -128,6 +128,8 @@ def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
             suffix = ".enex"
         elif kind == "roam":
             suffix = ".json"
+        elif kind == "apple":
+            suffix = ".zip"
         else:
             suffix = ".csv"
     with tempfile.TemporaryDirectory() as tmp:
@@ -137,6 +139,8 @@ def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
             return api.import_evernote(cfg, path)
         if kind == "roam":
             return api.import_roam(cfg, path)
+        if kind == "apple":
+            return api.import_html_notes(cfg, path)
         return api.import_readwise(cfg, path)
 
 
@@ -199,8 +203,8 @@ async def import_export(request: Request) -> ImportResponse:
     if not files:
         fail(400, "no file")
     kind = parts["fields"].get("kind", "").strip().lower()
-    if kind not in {"evernote", "readwise", "roam"}:
-        fail(400, "kind must be evernote, readwise or roam")
+    if kind not in {"evernote", "readwise", "roam", "apple"}:
+        fail(400, "kind must be evernote, readwise, roam or apple")
     cfg = cfg_of(request)
     try:
         result = await run_in_threadpool(

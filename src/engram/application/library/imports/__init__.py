@@ -5,6 +5,13 @@ from __future__ import annotations
 from . import folder
 from .evernote import import_evernote
 from .folder import import_tree
+from .html_notes import import_html_notes
 from .roam import import_roam
 
-__all__ = ["folder", "import_evernote", "import_roam", "import_tree"]
+__all__ = [
+    "folder",
+    "import_evernote",
+    "import_html_notes",
+    "import_roam",
+    "import_tree",
+]

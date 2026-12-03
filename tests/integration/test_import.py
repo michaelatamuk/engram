@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -177,6 +178,45 @@ class ImporterTest(unittest.TestCase):
         path.write_text("[]", encoding="utf-8")
         with self.assertRaises(EngramError):
             api.import_roam(self.cfg, path, "../escape")
+
+    def test_html_imports_text_and_local_images(self):
+        source = Path(self._tmp.name) / "apple"
+        (source / "attachments").mkdir(parents=True)
+        (source / "attachments" / "pic.png").write_bytes(b"png")
+        (source / "Note.html").write_text(
+            "<html><head><title>Fallback</title></head><body>"
+            "<h1>My Note</h1><p>Hello <b>world</b></p>"
+            "<img src='attachments/pic.png'>"
+            "</body></html>",
+            encoding="utf-8",
+        )
+
+        result = api.import_html_notes(self.cfg, source)
+
+        self.assertEqual(result["imported"], 1)
+        self.assertEqual(result["attachments"], 1)
+        note = (self.cfg.vault / "inbox/apple/my-note.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("# My Note", note)
+        self.assertIn("Hello world", note)
+        self.assertIn("![pic.png](attachments/my-note/pic.png)", note)
+        self.assertTrue(
+            (self.cfg.vault / "attachments/my-note/pic.png").is_file()
+        )
+
+    def test_html_zip_import_is_idempotent(self):
+        path = Path(self._tmp.name) / "apple.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(
+                "Note.html", "<html><body><h1>Zipped</h1><p>Body</p></body></html>"
+            )
+
+        api.import_html_notes(self.cfg, path)
+        second = api.import_html_notes(self.cfg, path)
+
+        self.assertEqual(second["imported"], 0)
+        self.assertEqual(second["skipped"], 1)
 
 
 if __name__ == "__main__":
