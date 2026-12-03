@@ -65,7 +65,7 @@ def corpus_digest(path: Path) -> str:
     for file in sorted(path.rglob("*.md")):
         digest.update(str(file.relative_to(path)).replace("\\", "/").encode("utf-8"))
         digest.update(b"\0")
-        digest.update(file.read_bytes())
+        digest.update(file.read_bytes().replace(b"\r\n", b"\n"))
         digest.update(b"\0")
     return digest.hexdigest()
 

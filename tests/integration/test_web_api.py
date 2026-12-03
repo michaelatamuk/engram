@@ -432,7 +432,11 @@ class WebApiTest(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             self.assertEqual(exc.code, 413)
             exc.close()
-        except (ConnectionAbortedError, ConnectionResetError):
+        except (
+            ConnectionAbortedError,
+            ConnectionResetError,
+            urllib.error.URLError,
+        ):
             # The server refuses before reading three megabytes; the client may
             # see the socket close instead of a response. Both are a rejection.
             pass

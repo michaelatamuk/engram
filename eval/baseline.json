@@ -5,7 +5,7 @@
     "embed_dim": 256,
     "chunk_size": 200,
     "chunk_overlap": 40,
-    "corpus_sha256": "9b07103a117e1a796085bc3806f7104e6cb5b006605a52dfd56f510e3b274cd1",
+    "corpus_sha256": "12bee6bce1d3a657f968c23fa79d9f826650444fffe9782080d4f9b91af55099",
     "pool": 40,
     "k": 5,
     "git_sha": "6b09b95"

@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
         if path not in MODEL_PATHS:
             return True
         now = time.time()
-        who = f"{id(self._srv)}:{self._client_ip(cfg)}"
+        who = f"{self._srv.csrf}:{self._client_ip(cfg)}"
         with _RATE_LOCK:
             recent = [stamp for stamp in _RATE.get(who, []) if now - stamp < 60]
             if len(recent) >= cfg.rate_limit:
