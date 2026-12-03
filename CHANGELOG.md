@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Quality gates: `lint-imports` enforces that `core` and `store` stay
+  independent and that nothing below `interfaces` imports it; Biome lints the
+  web client; CI publishes CycloneDX SBOMs for Python and npm; a manual
+  `eval-real` workflow measures a real embedding endpoint without touching the
+  deterministic CI baseline.
 - One vocabulary for saved passages: migration `0018` renames the
   `annotations` table to `highlights`, and `reviews`/`chunks` use
   `highlight_id`. Canonical HTTP is `GET/POST /api/highlights` and

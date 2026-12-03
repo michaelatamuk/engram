@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/engram/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1f6feb">
-  <img alt="353 Python tests" src="https://img.shields.io/badge/tests-353%20Python%20%2B%2019%20Vitest-2ea043">
+  <img alt="356 Python tests" src="https://img.shields.io/badge/tests-356%20Python%20%2B%2019%20Vitest-2ea043">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline%20shell-d97706">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea043">
 </p>
@@ -262,8 +262,10 @@ The full command reference lives in [`docs/user-guide.md`](docs/user-guide.md).
 ## Develop
 
 ```bash
-python -m unittest discover -s tests -t . -v   # 353 tests
+python -m unittest discover -s tests -t . -v   # 356 tests
+lint-imports                                    # layer contracts
 npm --prefix web run typecheck
+npm --prefix web run lint                       # Biome
 npm --prefix web run test                      # 19 Vitest
 npm --prefix web run e2e                       # Playwright: flow, PDF, axe, mobile
 npm --prefix web run build                     # emits src/engram/interfaces/web/dist
@@ -276,8 +278,8 @@ validate the real responses in tests. FastAPI serves the document directly.
 `python scripts/export_openapi.py && npm --prefix web run api:types` regenerates
 `web/openapi.json` and the TypeScript definitions; CI fails if they drift.
 
-CI runs ruff, mypy, the Python suite, Playwright e2e, both web checks, the wheel
-build and the size budget. The committed retrieval baseline uses the deterministic `hash`
+CI runs ruff, mypy, `lint-imports`, Biome, the Python suite, Playwright e2e,
+the web checks, CycloneDX SBOM generation, the wheel build and the size budget. The committed retrieval baseline uses the deterministic `hash`
 embedder (recall@5 **0.860**); real-model numbers live separately in
 `eval/questions.real.yaml` and never replace the gate.
 
