@@ -20,10 +20,11 @@ from .config import Settings
 from .core import answer as core_answer
 from .core import chunk as core_chunk
 from .core import entities as core_entities
+from .core import links as core_links
 from .core import query as core_query
 from .core import search as core_search
 from .core import simhash as core_simhash
-from .core.errors import EngramError, IndexStale
+from .core.errors import Conflict, EngramError, IndexStale
 from .log import get
 from .parse import SUPPORTED, Document, frontmatter, read_document
 from .parse import url as url_reader
@@ -34,6 +35,8 @@ from .providers import rerank as reranker
 from .store import sqlite, vectors
 
 log = get("api")
+
+EXCLUDED_PARTS = {".engram-trash", ".git", ".obsidian", "node_modules", ".venv"}
 
 STARTER_NOTE = """# Welcome
 
@@ -170,6 +173,10 @@ def _ingest(
         if not path.is_file() or path.suffix.lower() not in SUPPORTED:
             continue
 
+        parts = path.relative_to(vault).parts
+        if any(part in EXCLUDED_PARTS for part in parts):
+            continue
+
         rel = str(path.relative_to(vault)).replace("\\", "/")
         seen.add(rel)
 
@@ -190,6 +197,20 @@ def _ingest(
         sqlite.replace_tags(conn, file_id, document.tags)
         _record_entities(conn, cfg, rel, document)
         _record_event(conn, "note.added" if created else "note.updated", rel)
+
+        parsed_links = core_links.parse(document.text)
+        sqlite.replace_links(
+            conn,
+            rel,
+            [
+                (core_links.normalise(link.target), link.anchor, link.alias)
+                for link in parsed_links
+            ],
+        )
+        sqlite.add_revision(
+            conn, rel, sha, raw.decode("utf-8", errors="replace"), _now()
+        )
+        sqlite.prune_revisions(conn, rel, cfg.revisions_keep)
 
         if created:
             created_by_sha[sha] = rel
@@ -226,6 +247,12 @@ def _ingest(
             _record_event(conn, "note.removed", row["path"])
             # Same bytes under a new name is a rename, not a deletion.
             key = "renamed" if row["sha"] in created_by_sha else "removed"
+            if key == "renamed":
+                sqlite.rename_link_target(
+                    conn,
+                    core_links.normalise(row["path"]),
+                    core_links.normalise(created_by_sha[row["sha"]]),
+                )
             counters[key] += 1
 
     conn.commit()
@@ -757,3 +784,142 @@ def evaluate_entities(cfg: Settings, path: Path) -> dict:
         "recall": hits / expected_total if expected_total else 1.0,
         "cases": len(cases),
     }
+
+
+# --------------------------------------------------------------- notes
+def resolve_note(cfg: Settings, rel: str) -> Path:
+    root = cfg.vault.resolve()
+    target = (cfg.vault / rel).resolve()
+    if target != root and root not in target.parents:
+        raise EngramError(f"path is outside the vault: {rel}")
+    return target
+
+
+def write_note(
+    cfg: Settings,
+    rel: str,
+    content: str,
+    expected_sha: str | None = None,
+) -> dict:
+    """The single write path: atomic write, revision, reindex, sha precondition."""
+    target = resolve_note(cfg, rel)
+
+    if expected_sha is not None:
+        if not target.is_file():
+            raise Conflict(f"{rel} no longer exists")
+        current = hashlib.sha256(target.read_bytes()).hexdigest()
+        if current != expected_sha:
+            raise Conflict(f"{rel} changed since it was read")
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".tmp")
+    temporary.write_text(content, encoding="utf-8")
+    temporary.replace(target)
+
+    sha = hashlib.sha256(target.read_bytes()).hexdigest()
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
+    return {"path": rel, "sha": sha}
+
+
+def delete_note(cfg: Settings, rel: str) -> dict:
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"not found: {rel}")
+
+    trash = cfg.vault / ".engram-trash"
+    trash.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+    name = f"{stamp}__{rel.replace('/', '__')}"
+    target.replace(trash / name)
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
+    return {"trashed": name}
+
+
+def trashed(cfg: Settings) -> list[str]:
+    trash = cfg.vault / ".engram-trash"
+    if not trash.is_dir():
+        return []
+    return sorted(path.name for path in trash.glob("*"))
+
+
+def undelete(cfg: Settings, name: str) -> dict:
+    trash = cfg.vault / ".engram-trash"
+    matches = sorted(trash.glob(f"*{name}*")) if trash.is_dir() else []
+    if not matches:
+        raise EngramError(f"nothing in the trash matches {name!r}")
+
+    source = matches[0]
+    _, _, encoded = source.name.partition("__")
+    rel = encoded.replace("__", "/")
+
+    target = resolve_note(cfg, rel)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.replace(target)
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
+    return {"path": rel}
+
+
+def history(cfg: Settings, rel: str) -> list[dict]:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        return [
+            {"sha": row["sha"], "created": row["created"]}
+            for row in sqlite.revisions(conn, rel)
+        ]
+    finally:
+        conn.close()
+
+
+def restore_revision(cfg: Settings, rel: str, sha: str) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        content = sqlite.revision_content(conn, rel, sha)
+    finally:
+        conn.close()
+
+    if content is None:
+        raise EngramError(f"no revision {sha!r} for {rel}")
+    return write_note(cfg, rel, content)
+
+
+def backlinks(conn, rel: str) -> list[dict]:
+    key = core_links.normalise(rel)
+    stem = Path(rel).stem.lower()
+    return [
+        {"src": row["src"], "alias": row["alias"]}
+        for row in sqlite.links_to(conn, {key, stem})
+    ]
+
+
+def outgoing(conn, rel: str) -> list[dict]:
+    return [
+        {"dst": row["dst"], "anchor": row["anchor"], "alias": row["alias"]}
+        for row in sqlite.links_from(conn, rel)
+    ]
+
+
+def broken_links(conn, cfg: Settings) -> list[dict]:
+    keys: set[str] = set()
+    for row in sqlite.all_files(conn):
+        keys.add(core_links.normalise(row["path"]))
+        keys.add(Path(row["path"]).stem.lower())
+
+    return [
+        {"src": row["src"], "dst": row["dst"]}
+        for row in sqlite.all_links(conn)
+        if row["dst"] not in keys
+    ]

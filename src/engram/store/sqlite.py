@@ -413,3 +413,83 @@ def path_salience(conn: sqlite3.Connection) -> dict[str, float]:
         "JOIN entities e ON e.id = m.entity_id GROUP BY m.path"
     ).fetchall()
     return {row["path"]: float(row["value"]) for row in rows}
+
+
+# ---------------------------------------------------------------- links
+def replace_links(
+    conn: sqlite3.Connection,
+    src: str,
+    links: list[tuple[str, str | None, str | None]],
+) -> None:
+    conn.execute("DELETE FROM links WHERE src = ?", (src,))
+    for dst, anchor, alias in links:
+        conn.execute(
+            "INSERT OR IGNORE INTO links(src, dst, anchor, alias) VALUES (?, ?, ?, ?)",
+            (src, dst, anchor, alias),
+        )
+
+
+def links_to(conn: sqlite3.Connection, targets: set[str]) -> list[sqlite3.Row]:
+    if not targets:
+        return []
+    placeholders = ",".join("?" * len(targets))
+    return conn.execute(
+        f"SELECT src, dst, alias FROM links WHERE dst IN ({placeholders}) "
+        "ORDER BY src",
+        list(targets),
+    ).fetchall()
+
+
+def links_from(conn: sqlite3.Connection, src: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT dst, anchor, alias FROM links WHERE src = ? ORDER BY dst", (src,)
+    ).fetchall()
+
+
+def all_links(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute("SELECT src, dst, alias FROM links ORDER BY src, dst").fetchall()
+
+
+def rename_link_target(
+    conn: sqlite3.Connection, old: str, new: str
+) -> int:
+    cursor = conn.execute("UPDATE links SET dst = ? WHERE dst = ?", (new, old))
+    return cursor.rowcount
+
+
+# ------------------------------------------------------------ revisions
+def add_revision(
+    conn: sqlite3.Connection, path: str, sha: str, content: str, created: str
+) -> None:
+    conn.execute(
+        "INSERT OR IGNORE INTO revisions(path, sha, content, created) VALUES (?, ?, ?, ?)",
+        (path, sha, content, created),
+    )
+
+
+def revisions(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT sha, created FROM revisions WHERE path = ? ORDER BY id DESC",
+        (path,),
+    ).fetchall()
+
+
+def revision_content(
+    conn: sqlite3.Connection, path: str, sha: str
+) -> str | None:
+    row = conn.execute(
+        "SELECT content FROM revisions WHERE path = ? AND sha = ?", (path, sha)
+    ).fetchone()
+    return row["content"] if row else None
+
+
+def prune_revisions(conn: sqlite3.Connection, path: str, keep: int) -> None:
+    conn.execute(
+        """
+        DELETE FROM revisions
+        WHERE path = ? AND id NOT IN (
+          SELECT id FROM revisions WHERE path = ? ORDER BY id DESC LIMIT ?
+        )
+        """,
+        (path, path, keep),
+    )

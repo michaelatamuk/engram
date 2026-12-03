@@ -34,6 +34,7 @@ class Settings:
     telegram_token: str
     entities: str
     salience: bool
+    revisions_keep: int
     watch: bool
     watch_interval: float
 
@@ -118,6 +119,7 @@ def load(home: Path | None = None) -> Settings:
         memory=_flag("ENGRAM_MEMORY"),
         entities=_str("ENGRAM_ENTITIES", "deterministic"),
         salience=_flag("ENGRAM_SALIENCE", False),
+        revisions_keep=_int("ENGRAM_REVISIONS", 20),
         graph=_flag("ENGRAM_GRAPH"),
         pwa=_flag("ENGRAM_PWA"),
     )

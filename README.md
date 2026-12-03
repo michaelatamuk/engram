@@ -55,6 +55,21 @@ hash. URL capture refuses private, loopback and metadata addresses on every
 redirect hop. The watcher also runs inside `engram serve`; set
 `ENGRAM_WATCH=off` to disable it.
 
+## Notes
+
+```bash
+engram links --for notes/kafka.md   # backlinks and outgoing links
+engram links --broken               # dangling wikilinks
+engram history notes/kafka.md       # revision snapshots
+engram restore notes/kafka.md --revision <sha>
+engram rm notes/kafka.md            # move to .engram-trash
+engram trash                        # what is in there
+```
+
+`[[wikilinks]]` are parsed on ingest; renaming a note rewrites inbound links.
+`engram rm` trashes instead of deleting, and `.engram-trash` is excluded from
+the index. MCP writes go through the same `api.write_note` path as the CLI.
+
 ## Layout
 
 ```

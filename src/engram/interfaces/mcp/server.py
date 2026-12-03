@@ -42,11 +42,9 @@ def build_server():
 
     @mcp.tool()
     def write_note(path: str, content: str) -> str:
-        """Create or overwrite a note. Run `engram ingest` to index it."""
-        target = _resolve(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
-        return f"written: {path}"
+        """Create or overwrite a note through the single write path."""
+        result = api.write_note(cfg, path, content)
+        return f"written: {result['path']} ({result['sha'][:12]})"
 
     return mcp
 

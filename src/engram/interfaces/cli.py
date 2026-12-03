@@ -210,6 +210,71 @@ def _cmd_entities(args) -> int:
     return 0
 
 
+def _cmd_links(args) -> int:
+    cfg = config.load()
+    conn = _connect(cfg)
+
+    if args.broken:
+        rows = api.broken_links(conn, cfg)
+        if not rows:
+            print("no broken links")
+            return 0
+        for row in rows:
+            print(f"{row['src']} -> {row['dst']}")
+        return 0
+
+    if args.for_path:
+        rel = args.for_path
+        print(rel)
+        for row in api.backlinks(conn, rel):
+            print(f"  <- {row['src']}")
+        for row in api.outgoing(conn, rel):
+            print(f"  -> {row['dst']}")
+        return 0
+
+    print("use --for PATH or --broken")
+    return 0
+
+
+def _cmd_history(args) -> int:
+    cfg = config.load()
+    rows = api.history(cfg, args.path)
+    if not rows:
+        print("no revisions yet")
+        return 1
+    for row in rows:
+        print(f"{row['created']}  {row['sha'][:12]}")
+    return 0
+
+
+def _cmd_restore(args) -> int:
+    cfg = config.load()
+    if args.revision:
+        result = api.restore_revision(cfg, args.path, args.revision)
+        print(f"restored {result['path']} at {args.revision[:12]}")
+    else:
+        result = api.undelete(cfg, args.path)
+        print(f"restored {result['path']} from the trash")
+    return 0
+
+
+def _cmd_rm(args) -> int:
+    cfg = config.load()
+    result = api.delete_note(cfg, args.path)
+    print(f"moved to trash: {result['trashed']}")
+    return 0
+
+
+def _cmd_trash(_args) -> int:
+    names = api.trashed(config.load())
+    if not names:
+        print("trash is empty")
+        return 0
+    for name in names:
+        print(name)
+    return 0
+
+
 def _cmd_stats(_args) -> int:
     cfg = config.load()
     conn = _connect(cfg)
@@ -417,6 +482,26 @@ def build_parser() -> argparse.ArgumentParser:
     ent.add_argument("--eval", default=None, help="score against a labelled YAML file")
     ent.add_argument("--limit", type=int, default=50)
     ent.set_defaults(func=_cmd_entities)
+
+    links = sub.add_parser("links", help="backlinks, outgoing links or broken ones")
+    links.add_argument("--for", default=None, dest="for_path")
+    links.add_argument("--broken", action="store_true")
+    links.set_defaults(func=_cmd_links)
+
+    hist = sub.add_parser("history", help="revisions of a note")
+    hist.add_argument("path")
+    hist.set_defaults(func=_cmd_history)
+
+    restore = sub.add_parser("restore", help="restore a revision or a trashed note")
+    restore.add_argument("path")
+    restore.add_argument("--revision", default=None)
+    restore.set_defaults(func=_cmd_restore)
+
+    rm = sub.add_parser("rm", help="move a note to .engram-trash")
+    rm.add_argument("path")
+    rm.set_defaults(func=_cmd_rm)
+
+    sub.add_parser("trash", help="list trashed notes").set_defaults(func=_cmd_trash)
 
     evaluate = sub.add_parser("eval", help="measure retrieval quality")
     evaluate.add_argument("--questions", default="eval/questions.yaml")

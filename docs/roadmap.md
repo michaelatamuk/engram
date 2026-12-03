@@ -301,19 +301,19 @@ timeline with sources, and salience affects ranking measurably.
 **Exit criterion:** backlinks resolve, a note has restorable revisions, and
 contradictions are flagged with both sources.
 
-- [ ] **S5.1** `links(src, dst, anchor, alias)` table populated during ingest.
-- [ ] **S5.2** Wikilink parser `core/links.py`: `[[note]]`, `[[note|alias]]`,
+- [x] **S5.1** `links(src, dst, anchor, alias)` table populated during ingest.
+- [x] **S5.2** Wikilink parser `core/links.py`: `[[note]]`, `[[note|alias]]`,
       `[[note#heading]]`; unit-tested.
-- [ ] **S5.3** Backlinks and forward links queries, exposed via `GET /api/links`.
-- [ ] **S5.4** Revision snapshots on ingest (`revisions` table, sha + content,
+- [x] **S5.3** Backlinks and forward links queries, exposed via `GET /api/links`.
+- [x] **S5.4** Revision snapshots on ingest (`revisions` table, sha + content,
       keep last N); `engram restore <note>@<rev>`.
 - [ ] **S5.5** Contradiction detection: same entity, opposing claims.
       Fixture of 10 labelled pairs; precision target 0.8; both sources shown.
-- [ ] **S5.6** `.engram-trash/` for deletions, excluded from ingest, with
+- [x] **S5.6** `.engram-trash/` for deletions, excluded from ingest, with
       restore.
-- [ ] **S5.7** Single write path `api.write_note(...)` used by GUI, MCP and
+- [x] **S5.7** Single write path `api.write_note(...)` used by GUI, MCP and
       CLI: writes, indexes, emits events, respects sha preconditions.
-- [ ] **S5.8** Link integrity: renaming a note rewrites inbound wikilinks
+- [x] **S5.8** Link integrity: renaming a note rewrites inbound wikilinks
       (alias and anchor preserved); deleting reports dangling links;
       `engram links --broken` lists them.
 - [ ] **S5.10** Proposal queue (ADR-0010): the model proposes tags, links,

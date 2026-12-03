@@ -61,6 +61,14 @@
   labelled fixture (20 cases, target 0.8). LLM extraction is opt-in and falls
   back to the rules. Salience is recency × mentions × pin, stored, and can
   nudge ranking with `ENGRAM_SALIENCE=on`.
+- Notes: `[[wikilinks]]` are parsed on ingest into a `links` table with
+  backlinks, outgoing links and a broken-link report; renaming a note rewrites
+  inbound links. Every ingest snapshots a revision (pruned to
+  `ENGRAM_REVISIONS`), restorable with `engram restore --revision`. `engram rm`
+  moves to `.engram-trash`, which is excluded from the index. MCP and the CLI
+  share `api.write_note`, which writes atomically and honours a sha
+  precondition. Fixed: revisions were ordered by a second-resolution
+  timestamp (now by insertion), and `![[embeds]]` were parsed as links.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 
