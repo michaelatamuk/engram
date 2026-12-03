@@ -18,6 +18,22 @@
   `/api/highlights*` and `highlight_id` instead. The private
   `_first_json`/`_search`/`_SLUG` re-exports and the `asgi.serve` wrapper are
   gone too; import the runner from `engram.interfaces.web.serve`.
+- The hybrid search path is split by stage. `application/retrieval/search/hybrid.py`
+  now keeps only `search()` and `_search()`; `stages.py` owns `VectorCache`,
+  `_as_matrix`, `cache`/`_cache`, candidate collection, RRF fusion and result
+  shaping, and `literal.py` owns the exhaustive `matches()` scan. The pipeline
+  order, cache stamp, filter gating, `floor_score`, fusion, dedupe distance,
+  salience weight, rerank budget and result dicts are unchanged, and
+  `search/__init__.py` re-exports the same names.
+- The CLI parser is a package. `interfaces/cli/parser.py` became
+  `interfaces/cli/parser/`: `__init__.py` builds the root parser and calls the
+  five `add_parsers` functions, `indexing.py` registers ingest, find, ask,
+  stats, reset and eval, `notes.py` the capture and note commands,
+  `reading.py` the reading and research commands, `settings.py` config, backup
+  and export, and `integrations.py` doctor, watch, telegram, contradictions,
+  feedback, table, mcp and serve. Every subcommand, flag, default, `dest`,
+  `choices`, `nargs`, help string and handler is unchanged; only the order in
+  `--help` differs.
 - The note UI is split into sections. `NoteEditor` now composes `editor/`
   modules for its banners, toolbar, edit pane and view pane, and `NoteSidebar`
   composes `sidebar/` modules for tags, properties, highlights and links. The

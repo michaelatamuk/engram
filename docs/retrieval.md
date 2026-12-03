@@ -18,6 +18,14 @@
 10. **Rerank** — optional, over the fused head.
 11. **Answer** — the model sees numbered, delimited snippets and must cite.
 
+## Implementation
+
+`application/retrieval/search/` keeps the pipeline in three modules: `hybrid.py`
+orchestrates `search()` and `_search()`; `stages.py` owns the vector cache,
+candidate collection, RRF fusion and result shaping; and `literal.py` owns the
+exhaustive `matches()` scan. The package `__init__.py` re-exports the same
+names as before, so callers do not depend on the split.
+
 ## Measured quality
 
 Corpus: 30 synthetic notes, 360 chunks; profile `hash`, 256 dimensions,

@@ -9,7 +9,9 @@ from .budget import (
     start_model_query,
     take_model_call,
 )
-from .hybrid import VectorCache, _as_matrix, _cache, _search, cache, matches, search
+from .hybrid import _search, search
+from .literal import matches
+from .stages import VectorCache, _as_matrix, _cache, cache
 from .variants import _search_variants
 
 __all__ = [

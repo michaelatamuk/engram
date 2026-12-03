@@ -54,7 +54,8 @@ registry's public names. The maps and rules live in `config/README.md`,
 `config/registry/README.md` and `config/registry/groups/`.
 
 `interfaces/` is split by surface, not by layer. `cli/` keeps `app.py` (the
-entry point and connection factory), `parser.py` (all argparse wiring) and
+entry point and connection factory), `parser/` (the root parser plus one module
+per command group: indexing, notes, reading, settings and integrations) and
 `commands/` (index, notes, reading, settings, integrations). The
 `telegram/`, `watcher/` and `doctor/` packages each keep their transport or
 loop separate from their glue, `mcp.py` keeps the MCP server as one module, and
@@ -74,8 +75,9 @@ contradictions), `research/` (saved searches and their runs) and
 `operations/` (backup, settings, status, jobs, feedback, activity), with
 `clock.py` shared at the top. Files inside a domain are named by
 responsibility (`paths.py`, `write.py`, `lifecycle.py`, `hybrid.py`,
-`archive.py`, `health.py`, ...). Each package's `__init__.py` re-exports its
-names, so the old flat import paths keep working. `api.py` is only a facade
+`stages.py`, `literal.py`, `archive.py`, `health.py`, ...). Each package's
+`__init__.py` re-exports its names, so the old flat import paths keep working.
+`api.py` is only a facade
 that re-exports those functions, so `interfaces` continues to depend on a
 single module.
 
@@ -164,7 +166,7 @@ three multipart paths.
 
 | Change | Place |
 |---|---|
-| new CLI command | `interfaces/cli/commands/` and wire it in `parser.py` |
+| new CLI command | `interfaces/cli/commands/` and wire it in the matching `interfaces/cli/parser/` module |
 | new file format | `parse/documents/` + `parse/__init__.py` |
 | new model provider | `providers/<capability>/` |
 | new table or query | `store/migrations/`, `store/sqlite/<domain>.py` |

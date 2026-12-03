@@ -11,7 +11,15 @@ interfaces/
   cli/
     __init__.py        # re-exports main, build_parser, _connect, _reconfigure_streams
     app.py             # main, _reconfigure_streams, _connect
-    parser.py          # build_parser and all argparse wiring
+    parser/
+      __init__.py      # build_parser: the root parser and command-group calls
+      indexing.py      # ingest, find, ask, stats, reset, eval
+      notes.py         # add, triage, memory, entities, links, history, restore,
+                       # rm, trash, propose, proposals, properties, notes
+      reading.py       # import, readwise, audio, digest, related, saved, research
+      settings.py      # config, backup, export
+      integrations.py  # doctor, watch, telegram, contradictions, feedback,
+                       # table, mcp, serve
     commands/
       __init__.py
       index.py         # ingest, find, ask, stats, reset, eval
@@ -68,8 +76,8 @@ interfaces/
 ## Rules
 
 - Commands are grouped by the domain they touch, not one module per command.
-  Add a command to the matching `cli/commands/` module and register it in
-  `cli/parser.py`; `cli/app.py` stays the only entry point.
+  Add a command to the matching `cli/commands/` module and register it in the
+  matching `cli/parser/` module; `cli/app.py` stays the only entry point.
 - `cli/runtime.py` owns `_connect` and stream reconfiguration; command modules
   call `runtime._connect(cfg)`, so tests patch one connection factory and every
   command is covered. There is no `app` <-> `commands` cycle.

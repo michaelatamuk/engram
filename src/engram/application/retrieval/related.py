@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...config import Settings
 from ...store import vectors
-from ..retrieval.search.hybrid import _cache
+from ..retrieval.search.stages import _cache
 
 
 def related(conn, cfg: Settings, rel: str, k: int = 5) -> list[dict]:

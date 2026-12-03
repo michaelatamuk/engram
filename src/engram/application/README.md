@@ -33,7 +33,9 @@ application/
     search/
       budget.py            # _MODEL_STATE, start_model_query, take_model_call
       variants.py          # _search_variants
-      hybrid.py            # VectorCache, _search, search, matches
+      hybrid.py            # search, _search: the pipeline orchestration
+      stages.py            # VectorCache, cache, candidates, fusion, shaping
+      literal.py           # matches: exhaustive literal search
     answers.py             # answer, answer_stream, prompt hints
     related.py             # related notes by content and shared entities
     evaluation.py          # retrieval questions, baselines and metric summaries
