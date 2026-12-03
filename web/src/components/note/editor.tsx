@@ -1,8 +1,8 @@
-import { api } from "../api/client";
-import type { NoteResponse } from "../api/types";
-import { Markdown } from "../components/markdown";
-import { type NoteController, readingMinutes } from "../hooks/use-note";
-import type { SyncState } from "../lib/offline";
+import { api } from "../../api/client";
+import type { NoteResponse } from "../../api/types";
+import { Markdown } from "../common/markdown";
+import { type NoteController, readingMinutes } from "../../hooks/use-note";
+import type { SyncState } from "../../lib/offline";
 
 export function NoteEditor({
   path,

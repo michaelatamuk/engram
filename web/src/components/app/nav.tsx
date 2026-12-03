@@ -1,8 +1,8 @@
 import type { Signal } from "@preact/signals";
 
-import { installEvent, installed, promptInstall } from "../lib/pwa";
-import type { Route } from "../router";
-import { captureOpen, navigate, theme, toggleTheme } from "../store";
+import { installEvent, installed, promptInstall } from "../../lib/pwa";
+import type { Route } from "../../router";
+import { captureOpen, navigate, theme, toggleTheme } from "../../store";
 
 const LINKS: { label: string; target: Route }[] = [
   { label: "Search", target: { name: "search", q: "" } },

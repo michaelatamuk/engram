@@ -1,5 +1,5 @@
-import { NoteEditor } from "../components/note-editor";
-import { NoteSidebar } from "../components/note-sidebar";
+import { NoteEditor } from "../components/note/editor";
+import { NoteSidebar } from "../components/note/sidebar";
 import { useNote } from "../hooks/use-note";
 
 export function NoteView({ path }: { path: string }) {

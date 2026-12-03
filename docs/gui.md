@@ -13,18 +13,21 @@ web/src/
 ├── api/                client + types mirrored by a Python contract test
 ├── views/              digest, search, note, notes, tags, timeline, graph,
 │                       settings, reading, reader, highlights, review
-├── components/         shell/nav, capture, settings, reader and search pieces,
-│                       PDF page/overlay, plus highlight, palette, help, toasts,
-│                       markdown
+├── components/         feature folders, one per surface:
+│                       app/ (header, nav, palette, toasts),
+│                       answer/ (panel, source), note/ (editor, sidebar),
+│                       search/ (controls, results, sidebar),
+│                       reader/ (body, highlights, toolbar, pdf/),
+│                       settings/, capture/, common/
 └── styles/             tokens, base, app
 ```
 
 Views stay thin: hooks own signals, effects and actions, while components
 render the sections. `note.tsx`, `settings.tsx`, `search.tsx`, `reader.tsx`
-and `app.tsx` follow that split. `pdf-reader.tsx` is a thin composition:
+and `app.tsx` follow that split. `reader/pdf/reader.tsx` is a thin composition:
 `use-pdf-document` owns the lazy PDF.js runtime, loading and failures,
-`pdf-page` owns one canvas and its text layer, and `pdf-overlay` draws the
-normalized highlight rects.
+`reader/pdf/page.tsx` owns one canvas and its text layer, and
+`reader/pdf/overlay.tsx` draws the normalized highlight rects.
 
 One shell, twelve routes. `pip install` ships the built `dist`; the server
 falls back to `index.html` for extension-less paths, so client routes survive

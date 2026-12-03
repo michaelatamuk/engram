@@ -1,11 +1,11 @@
 import {
   HealthSection,
   UsageSection,
-} from "../components/settings-section";
-import { SettingsHeader } from "../components/settings-header";
-import { SettingsMaintenance } from "../components/settings-maintenance";
-import { SettingsSaveBar } from "../components/settings-save-bar";
-import { SettingsSections } from "../components/settings-sections";
+} from "../components/settings/section-parts";
+import { SettingsHeader } from "../components/settings/header";
+import { SettingsMaintenance } from "../components/settings/maintenance";
+import { SettingsSaveBar } from "../components/settings/save-bar";
+import { SettingsSections } from "../components/settings/sections";
 import { useSettings } from "../hooks/use-settings";
 
 export function SettingsView() {

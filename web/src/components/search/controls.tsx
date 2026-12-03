@@ -1,5 +1,5 @@
-import { AnswerPanel } from "./answer";
-import type { SearchController } from "../hooks/use-search";
+import { AnswerPanel } from "../answer/panel";
+import type { SearchController } from "../../hooks/use-search";
 
 export function SearchControls({
   query,

@@ -1,18 +1,18 @@
 import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
-import { api } from "../api/client";
-import type { Stats } from "../api/types";
-import { online, pendingCount } from "../lib/offline";
+import { api } from "../../api/client";
+import type { Stats } from "../../api/types";
+import { online, pendingCount } from "../../lib/offline";
 import {
   applyPwaUpdate,
   installEvent,
   installed,
   promptInstall,
   pwaUpdate,
-} from "../lib/pwa";
-import type { Route } from "../router";
-import { captureOpen, dataVersion } from "../store";
+} from "../../lib/pwa";
+import type { Route } from "../../router";
+import { captureOpen, dataVersion } from "../../store";
 
 export function TopBar({ current }: { current: Route }) {
   return (

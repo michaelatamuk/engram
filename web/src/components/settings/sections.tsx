@@ -1,8 +1,8 @@
-import type { SettingItem, SettingsResponse } from "../api/types";
-import type { SettingsController } from "../hooks/use-settings";
-import { SettingControl } from "./setting-control";
-import { SIMPLE } from "./settings-helpers";
-import { SettingsGroup } from "./settings-section";
+import type { SettingItem, SettingsResponse } from "../../api/types";
+import type { SettingsController } from "../../hooks/use-settings";
+import { SettingControl } from "./control";
+import { SIMPLE } from "./helpers";
+import { SettingsGroup } from "./section-parts";
 
 export function SettingsSections({
   controller,

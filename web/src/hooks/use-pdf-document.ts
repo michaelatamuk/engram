@@ -5,7 +5,7 @@ import {
   fileUrl,
   messageOf,
   type PdfModule,
-} from "../components/pdf-shared";
+} from "../components/reader/pdf/shared";
 
 type WorkerAsset = { default: string };
 export type PdfRuntime = { pdfjs: PdfModule; workerUrl: string };

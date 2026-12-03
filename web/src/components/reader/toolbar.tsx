@@ -1,5 +1,5 @@
-import type { ReaderController } from "../hooks/use-reader";
-import { navigate } from "../store";
+import type { ReaderController } from "../../hooks/use-reader";
+import { navigate } from "../../store";
 
 export function ReaderToolbar({
   path,

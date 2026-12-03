@@ -1,5 +1,5 @@
-import type { SettingsController } from "../hooks/use-settings";
-import { installEvent, installed, promptInstall } from "../lib/pwa";
+import type { SettingsController } from "../../hooks/use-settings";
+import { installEvent, installed, promptInstall } from "../../lib/pwa";
 
 export function SettingsMaintenance({
   controller,

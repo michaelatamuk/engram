@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 
-import type { Highlight } from "../api/types";
-import { PdfOverlay } from "./pdf-overlay";
+import type { Highlight } from "../../../api/types";
+import { PdfOverlay } from "./overlay";
 import {
   messageOf,
   type PdfModule,
   type PdfRect,
   type PdfSelection,
-} from "./pdf-shared";
+} from "./shared";
 
 type TextLayerInstance = InstanceType<PdfModule["TextLayer"]>;
 

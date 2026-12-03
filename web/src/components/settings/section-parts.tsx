@@ -1,6 +1,6 @@
 import type { ComponentChild } from "preact";
 
-import type { Health, SettingItem } from "../api/types";
+import type { Health, SettingItem } from "../../api/types";
 
 export type UsageSummary = {
   items: {

@@ -1,9 +1,9 @@
 import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
-import { api } from "../api/client";
-import type { Source } from "../api/types";
-import { pushToast, source } from "../store";
+import { api } from "../../api/client";
+import type { Source } from "../../api/types";
+import { pushToast, source } from "../../store";
 
 const NO_ANSWER = "The knowledge base has no information about this.";
 const TIMEOUT_MS = 60_000;

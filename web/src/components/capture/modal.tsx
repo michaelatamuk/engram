@@ -1,6 +1,6 @@
-import { useCapture } from "../hooks/use-capture";
-import { flushQueue, online, pendingCount } from "../lib/offline";
-import { captureOpen } from "../store";
+import { useCapture } from "../../hooks/use-capture";
+import { flushQueue, online, pendingCount } from "../../lib/offline";
+import { captureOpen } from "../../store";
 
 export function CaptureModal() {
   const controller = useCapture();

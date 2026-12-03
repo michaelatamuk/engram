@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 
-import type { SettingItem } from "../api/types";
-import { controlId, display } from "./settings-helpers";
+import type { SettingItem } from "../../api/types";
+import { controlId, display } from "./helpers";
 
 export function SettingControl({
   item,

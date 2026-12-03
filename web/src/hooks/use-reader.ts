@@ -3,7 +3,7 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { Highlight, NoteResponse, PdfPage } from "../api/types";
-import type { PdfSelection } from "../components/pdf-reader";
+import type { PdfSelection } from "../components/reader/pdf/reader";
 import { navigate, pushToast } from "../store";
 
 export type ReaderRect = {

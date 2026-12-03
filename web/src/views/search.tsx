@@ -1,7 +1,7 @@
-import { SourcePanel } from "../components/source";
-import { SearchControls } from "../components/search-controls";
-import { SearchResults } from "../components/search-results";
-import { SearchSidebar } from "../components/search-sidebar";
+import { SourcePanel } from "../components/answer/source";
+import { SearchControls } from "../components/search/controls";
+import { SearchResults } from "../components/search/results";
+import { SearchSidebar } from "../components/search/sidebar";
 import { useSearch } from "../hooks/use-search";
 
 export function SearchView({ query }: { query: string }) {

@@ -1,8 +1,8 @@
 import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
-import { api } from "../api/client";
-import { source } from "../store";
+import { api } from "../../api/client";
+import { source } from "../../store";
 
 export function SourcePanel() {
   const text = useSignal("");

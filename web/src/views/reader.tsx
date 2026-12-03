@@ -1,7 +1,7 @@
 import { useReader } from "../hooks/use-reader";
-import { ReaderBody } from "../components/reader-body";
-import { ReaderHighlights } from "../components/reader-highlights";
-import { ReaderToolbar } from "../components/reader-toolbar";
+import { ReaderBody } from "../components/reader/body";
+import { ReaderHighlights } from "../components/reader/highlights";
+import { ReaderToolbar } from "../components/reader/toolbar";
 
 export function ReaderView({ path }: { path: string }) {
   const controller = useReader(path);

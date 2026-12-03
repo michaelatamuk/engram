@@ -1,10 +1,10 @@
 import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
-import { api } from "../api/client";
-import type { Hit } from "../api/types";
-import { navigate, paletteOpen, helpOpen, pushToast, toggleTheme } from "../store";
-import { captureOpen, recentQueries } from "../store";
+import { api } from "../../api/client";
+import type { Hit } from "../../api/types";
+import { navigate, paletteOpen, helpOpen, pushToast, toggleTheme } from "../../store";
+import { captureOpen, recentQueries } from "../../store";
 
 type Item = {
   label: string;

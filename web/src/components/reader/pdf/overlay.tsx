@@ -1,5 +1,5 @@
-import type { Highlight } from "../api/types";
-import type { PdfRect } from "./pdf-shared";
+import type { Highlight } from "../../../api/types";
+import type { PdfRect } from "./shared";
 
 function rectOf(value: Record<string, unknown>): PdfRect | null {
   const x = Number(value.x);

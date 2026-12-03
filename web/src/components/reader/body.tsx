@@ -1,6 +1,6 @@
-import type { Highlight } from "../api/types";
-import type { ReaderController } from "../hooks/use-reader";
-import { PdfReader } from "./pdf-reader";
+import type { Highlight } from "../../api/types";
+import type { ReaderController } from "../../hooks/use-reader";
+import { PdfReader } from "./pdf/reader";
 
 function highlighted(text: string, highlights: Highlight[], page?: number) {
   const ranges = highlights

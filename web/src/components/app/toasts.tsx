@@ -1,4 +1,4 @@
-import { toasts } from "../store";
+import { toasts } from "../../store";
 
 export function Toasts() {
   if (toasts.value.length === 0) {

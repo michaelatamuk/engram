@@ -1,5 +1,5 @@
-import { useDropZone } from "../hooks/use-drop-zone";
-import { navigate } from "../store";
+import { useDropZone } from "../../hooks/use-drop-zone";
+import { navigate } from "../../store";
 
 export function DropZone() {
   const { dragging, uploads, clear } = useDropZone();

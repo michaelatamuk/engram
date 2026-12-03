@@ -1,5 +1,5 @@
-import type { SearchController } from "../hooks/use-search";
-import { Highlight } from "./highlight";
+import type { SearchController } from "../../hooks/use-search";
+import { Highlight } from "../common/highlight";
 
 export function SearchResults({
   query,

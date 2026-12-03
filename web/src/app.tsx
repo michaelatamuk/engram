@@ -1,9 +1,9 @@
-import { BottomNav, MobileMenu, SideNav } from "./components/app-nav";
-import { PwaUpdate, StatusBar, TopBar } from "./components/app-header";
-import { CaptureModal } from "./components/capture-modal";
-import { DropZone } from "./components/drop-zone";
-import { Help, Palette } from "./components/palette";
-import { Toasts } from "./components/toasts";
+import { BottomNav, MobileMenu, SideNav } from "./components/app/nav";
+import { PwaUpdate, StatusBar, TopBar } from "./components/app/header";
+import { CaptureModal } from "./components/capture/modal";
+import { DropZone } from "./components/capture/drop-zone";
+import { Help, Palette } from "./components/app/palette";
+import { Toasts } from "./components/app/toasts";
 import { useAppShell } from "./hooks/use-app-shell";
 import { route } from "./store";
 import { DigestView } from "./views/digest";

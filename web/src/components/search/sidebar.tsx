@@ -1,4 +1,4 @@
-import type { SearchController } from "../hooks/use-search";
+import type { SearchController } from "../../hooks/use-search";
 
 export function SearchSidebar({
   controller,

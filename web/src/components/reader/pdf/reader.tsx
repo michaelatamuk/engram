@@ -1,10 +1,10 @@
-import type { Highlight } from "../api/types";
-import { usePdfDocument } from "../hooks/use-pdf-document";
-import { PdfPage } from "./pdf-page";
-import type { PdfSelection } from "./pdf-shared";
+import type { Highlight } from "../../../api/types";
+import { usePdfDocument } from "../../../hooks/use-pdf-document";
+import { PdfPage } from "./page";
+import type { PdfSelection } from "./shared";
 
-export { loadPdfRuntime } from "../hooks/use-pdf-document";
-export type { PdfRect, PdfSelection } from "./pdf-shared";
+export { loadPdfRuntime } from "../../../hooks/use-pdf-document";
+export type { PdfRect, PdfSelection } from "./shared";
 
 interface PdfReaderProps {
   path: string;

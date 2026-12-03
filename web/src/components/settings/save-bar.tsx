@@ -1,5 +1,5 @@
-import type { SettingItem } from "../api/types";
-import type { SettingsController } from "../hooks/use-settings";
+import type { SettingItem } from "../../api/types";
+import type { SettingsController } from "../../hooks/use-settings";
 
 export function SettingsSaveBar({
   controller,

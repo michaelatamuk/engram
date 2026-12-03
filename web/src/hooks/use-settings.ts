@@ -3,7 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { Health, Job, SettingsResponse } from "../api/types";
-import type { UsageSummary } from "../components/settings-section";
+import type { UsageSummary } from "../components/settings/section-parts";
 import {
   applyAppearance,
   bumpData,

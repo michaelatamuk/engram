@@ -1,4 +1,4 @@
-import type { ReaderController } from "../hooks/use-reader";
+import type { ReaderController } from "../../hooks/use-reader";
 
 export function ReaderHighlights({
   controller,

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The web components are grouped by feature. `web/src/components/` now has
+  `app/`, `answer/`, `note/`, `search/`, `reader/` (with `reader/pdf/`),
+  `settings/`, `capture/` and `common/`, and each file is named by its
+  responsibility (`header.tsx`, `panel.tsx`, `editor.tsx`, `controls.tsx`,
+  `body.tsx`, `section-parts.tsx`, `modal.tsx`, `highlight.tsx`, ...).
+  `PdfReader`, every other export, the markup, CSS classes, labels, ARIA roles
+  and behavior are unchanged; only import paths and file names moved.
+
 - The web API contract is grouped by domain. `interfaces/web/schemas.py` and
   `interfaces/web/requests.py` became `interfaces/web/contracts/`: `common.py`
   holds the base models, probes and shared primitives, while `search.py`,

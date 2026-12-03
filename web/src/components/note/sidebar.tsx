@@ -1,7 +1,7 @@
-import { api } from "../api/client";
-import type { NoteResponse } from "../api/types";
-import { headings, type NoteController } from "../hooks/use-note";
-import { navigate } from "../store";
+import { api } from "../../api/client";
+import type { NoteResponse } from "../../api/types";
+import { headings, type NoteController } from "../../hooks/use-note";
+import { navigate } from "../../store";
 
 export function NoteSidebar({
   path,
