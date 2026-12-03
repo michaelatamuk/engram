@@ -14,7 +14,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 14px/1.55 var(--font);
+  font: 16px/1.6 var(--font);
   -webkit-font-smoothing: antialiased;
 }
 
