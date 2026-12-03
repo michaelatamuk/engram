@@ -30,6 +30,9 @@ not, and the order in which those gaps are worth closing.
 - Definition of done: goal, why now, depends, size, demo, acceptance
   (Given/When/Then with numbers), tests (unit/integration/e2e/eval), privacy and
   egress, performance, kill switch, ADR/docs, owner. Reuse the roadmap's DoD.
+- Structure gate for every slice: top-level allowlist, no single-module or junk
+  folders, module budgets, `tests/unit/test_layout.py`, `lint-imports`, `ruff`
+  and `mypy` stay green; update `docs/architecture.md` when a boundary moves.
 - Check a box only when its acceptance is demonstrable and CI covers it; link
   the PR or ADR next to the box.
 

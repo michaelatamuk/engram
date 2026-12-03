@@ -178,7 +178,27 @@ three multipart paths.
 | use case (index, notes, search, digest, backup, settings, reading, capture, graph, research, ...) | `application/<module or domain>/` |
 | a name older callers still import from `api` | re-export it from `application/`, then from `api.py` |
 | UI change | `web/src/` (`views/`, `hooks/`, `api/endpoints/`, `components/`, `styles/`) |
-| styles | one file per surface: `app.css`, `capture.css`, `settings.css`, `mobile.css`, `reading.css` |
+| styles | `styles/app/` partials plus one feature file per surface: `capture.css`, `settings.css`, `mobile.css`, `reading.css` |
+
+### Structural invariants
+
+Structure is enforced in CI, not by memory:
+
+- top-level `src/engram` Python modules are limited to `__init__.py`,
+  `__main__.py`, `api.py`, `log.py` and `version.py`; new code goes into a
+  domain package;
+- every folder with Python modules is a package (`__init__.py`);
+- no empty folders, no single-module leaf folders, and no junk-drawer packages
+  (`utils`, `common`, `shared`, `helpers`, `misc`, `stuff`);
+- web feature folders under `components/`, `hooks/`, `lib/`, `styles/` and
+  `api/` hold at least two modules;
+- size budgets are tripwires: 400 lines for Python, 320 for TS/TSX, 400 for
+  CSS. Split by domain before a module becomes a second facade;
+- `tests/unit/test_layout.py` checks these facts and `lint-imports` checks the
+  one-way dependency graph. A slice is not done until both pass.
+
+When a real boundary moves, update this page, the import-linter contracts and
+the layout test in the same change.
 
 ## Deliberate omissions
 
