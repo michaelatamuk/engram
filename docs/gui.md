@@ -14,8 +14,9 @@ web/src/
 ├── views/              digest, search, note, notes, tags, timeline, graph,
 │                       settings, reading, reader, highlights, review
 ├── components/         feature folders, one per surface:
-│                       app/ (header, nav, palette, toasts),
-│                       answer/ (panel, source), note/ (editor, sidebar),
+│                       app/ (header, nav, palette, palette-commands,
+│                       help, toasts), answer/ (panel, use-answer,
+│                       sources, source), note/ (editor, sidebar),
 │                       search/ (controls, results, sidebar),
 │                       reader/ (body, highlights, toolbar, pdf/),
 │                       settings/, capture/, common/

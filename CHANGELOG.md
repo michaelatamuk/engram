@@ -12,6 +12,13 @@ settings keys and canonical routes are unchanged; see
   DOM selections to normalized `PdfSelection` rects and offsets. The page
   markup, classes, ARIA, refs, selection handlers, render dependencies,
   cancellation and error reporting are unchanged.
+- The palette and answer surface are split into focused modules.
+  `components/app/palette.tsx` keeps the palette composition and listbox,
+  `palette-commands.ts` the items and fuzzy match, and `help.tsx` the shortcut
+  help; `components/answer/panel.tsx` keeps the answer markup, `use-answer.ts`
+  the signals, streaming and actions, and `sources.tsx` the citation chips.
+  Props, exports, DOM, ARIA, state transitions, API calls and behavior are
+  unchanged.
 - The GUI stylesheet is split by feature. `web/src/styles/app.css` became
   `web/src/styles/app/` partials imported in order from `web/src/main.tsx`; the
   selectors, declarations and cascade order are unchanged.

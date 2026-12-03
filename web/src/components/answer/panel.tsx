@@ -1,12 +1,5 @@
-import { useSignal } from "@preact/signals";
-import { useEffect, useRef } from "preact/hooks";
-
-import { api } from "../../api/client";
-import type { Source } from "../../api/types";
-import { pushToast, source } from "../../store";
-
-const NO_ANSWER = "The knowledge base has no information about this.";
-const TIMEOUT_MS = 60_000;
+import { AnswerSources } from "./sources";
+import { useAnswer } from "./use-answer";
 
 export function AnswerPanel({
   question,
@@ -15,139 +8,22 @@ export function AnswerPanel({
   question: string;
   request: number;
 }) {
-  const text = useSignal("");
-  const sources = useSignal<Source[]>([]);
-  const status = useSignal<"idle" | "streaming" | "done" | "empty" | "error">(
-    "idle",
-  );
-  const error = useSignal("");
-  const runs = useRef(0);
-  const history = useRef<{ q: string; a: string }[]>([]);
-  const feedback = useSignal<"useful" | "not" | null>(null);
-  const unsupported = useSignal<string[]>([]);
-
-  useEffect(() => {
-    if (request === 0) return;
-
-    const run = ++runs.current;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
-
-    text.value = "";
-    sources.value = [];
-    error.value = "";
-    status.value = "streaming";
-    feedback.value = null;
-
-    const apply = (event: {
-      type: string;
-      text?: string;
-      error?: string;
-      sources?: Source[];
-    }) => {
-      if (event.type === "sources") {
-        sources.value = event.sources ?? [];
-      } else if (event.type === "delta") {
-        text.value += event.text ?? "";
-      } else if (event.type === "error") {
-        error.value = event.error ?? "unknown error";
-        status.value = "error";
-      }
-    };
-
-    (async () => {
-      try {
-        const response = await fetch("/api/ask/stream", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q: question, history: history.current }),
-          credentials: "same-origin",
-          signal: controller.signal,
-        });
-
-        if (!response.ok || !response.body) {
-          throw new Error(`${response.status} ${response.statusText}`);
-        }
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          if (run !== runs.current) return;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-          for (const line of lines) {
-            if (!line.trim()) continue;
-            apply(JSON.parse(line));
-          }
-        }
-
-        if (run !== runs.current || status.value === "error") return;
-        status.value = text.value === NO_ANSWER ? "empty" : "done";
-        if (status.value === "done") {
-          history.current = [
-            ...history.current,
-            { q: question, a: text.value },
-          ].slice(-2);
-        }
-      } catch (cause) {
-        if (run !== runs.current) return;        if (controller.signal.aborted) {
-          error.value = "The model endpoint did not answer in time.";
-        } else {
-          error.value = cause instanceof Error ? cause.message : String(cause);
-        }
-        status.value = "error";
-      } finally {
-        window.clearTimeout(timer);
-      }
-    })();
-  }, [request]);
+  const {
+    text,
+    sources,
+    status,
+    error,
+    feedback,
+    unsupported,
+    copy,
+    save,
+    sendFeedback,
+    check,
+  } = useAnswer(question, request);
 
   if (status.value === "idle") {
     return null;
   }
-
-  const copy = async () => {
-    const citations = sources.value
-      .map((item) => `[${item.n}] ${item.path} › ${item.heading}`)
-      .join("\n");
-    await navigator.clipboard.writeText(`${text.value}\n\n${citations}`);
-    pushToast("Answer copied");
-  };
-
-  const save = async () => {
-    const citations = sources.value
-      .map((item) => `- [${item.n}] ${item.path} › ${item.heading}`)
-      .join("\n");
-    const content = `# ${question}\n\n${text.value}\n\n## Sources\n\n${citations}\n`;
-    await fetch("/api/notes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
-    });
-    pushToast("Saved to inbox");
-  };
-
-  const sendFeedback = async (useful: boolean) => {
-    await fetch("/api/feedback", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: question, useful, sources: sources.value }),
-    });
-    feedback.value = useful ? "useful" : "not";
-    pushToast("Thanks, that helps");
-  };
-
-  const check = async () => {
-    const data = await api.verify(question, text.value);
-    unsupported.value = data.unsupported ?? [];
-    if (data.error) pushToast(data.error);
-  };
 
   return (
     <div
@@ -222,27 +98,7 @@ export function AnswerPanel({
         </>
       )}
 
-      {sources.value.length > 0 && status.value !== "error" ? (
-        <div class="chips">
-          {sources.value.map((item) => (
-            <button
-              class="chip"
-              type="button"
-              key={item.n}
-              title={`${item.path} › ${item.heading}`}
-              onClick={() => {
-                source.value = {
-                  path: item.path,
-                  start: item.start ?? null,
-                  end: item.end ?? null,
-                };
-              }}
-            >
-              {item.n}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <AnswerSources sources={sources.value} status={status.value} />
     </div>
   );
 }

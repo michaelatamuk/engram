@@ -3,52 +3,8 @@ import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../../api/client";
 import type { Hit } from "../../api/types";
-import { navigate, paletteOpen, helpOpen, pushToast, toggleTheme } from "../../store";
-import { captureOpen, recentQueries } from "../../store";
-
-type Item = {
-  label: string;
-  detail?: string;
-  run: () => void;
-};
-
-const ACTIONS: Item[] = [
-  {
-    label: "Quick capture",
-    detail: "Ctrl+Shift+N",
-    run: () => {
-      captureOpen.value = true;
-    },
-  },
-  { label: "Go to digest", run: () => navigate({ name: "digest" }) },
-  { label: "Search notes", run: () => navigate({ name: "search", q: "" }) },
-  { label: "Open settings", run: () => navigate({ name: "settings" }) },
-  { label: "Toggle theme", run: toggleTheme },
-  {
-    label: "Reindex the vault",
-    run: () => {
-      api
-        .reindex()
-        .then(() => pushToast("Reindex started"))
-        .catch((cause: unknown) =>
-          pushToast(cause instanceof Error ? cause.message : String(cause)),
-        );
-    },
-  },
-];
-
-function matches(label: string, query: string): boolean {
-  if (!query) return true;
-  const haystack = label.toLowerCase();
-  const needle = query.toLowerCase().trim();
-  let position = 0;
-  for (const character of needle) {
-    position = haystack.indexOf(character, position);
-    if (position === -1) return false;
-    position += 1;
-  }
-  return true;
-}
+import { navigate, paletteOpen, recentQueries } from "../../store";
+import { ACTIONS, matches, type Item } from "./palette-commands";
 
 export function Palette() {
   const query = useSignal("");
@@ -208,48 +164,6 @@ export function Palette() {
             ))
           )}
         </ul>
-      </div>
-    </div>
-  );
-}
-
-export function Help() {
-  if (!helpOpen.value) {
-    return null;
-  }
-
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the overlay is a pointer-only dismiss target; Escape and the dialog buttons close it.
-    <div
-      class="overlay"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) helpOpen.value = false;
-      }}
-    >
-      <div
-        class="palette help"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Keyboard shortcuts"
-      >
-        <h2>Keyboard</h2>
-        <dl>
-          <dt>Ctrl / Cmd + K</dt>
-          <dd>Command palette</dd>
-          <dt>/</dt>
-          <dd>Jump to search</dd>
-          <dt>Ctrl / Cmd + Shift + N</dt>
-          <dd>Quick capture (Alt + N also works)</dd>
-          <dt>j / k</dt>
-          <dd>Move through results</dd>
-          <dt>Enter</dt>
-          <dd>Open the selected result</dd>
-          <dt>?</dt>
-          <dd>This list</dd>
-          <dt>Esc</dt>
-          <dd>Close</dd>
-        </dl>
       </div>
     </div>
   );
