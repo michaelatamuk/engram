@@ -124,12 +124,19 @@ async def transcribe(request: Request) -> dict:
 def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
     suffix = Path(name).suffix.lower()
     if not suffix:
-        suffix = ".enex" if kind == "evernote" else ".csv"
+        if kind == "evernote":
+            suffix = ".enex"
+        elif kind == "roam":
+            suffix = ".json"
+        else:
+            suffix = ".csv"
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / f"upload{suffix}"
         path.write_bytes(data)
         if kind == "evernote":
             return api.import_evernote(cfg, path)
+        if kind == "roam":
+            return api.import_roam(cfg, path)
         return api.import_readwise(cfg, path)
 
 
@@ -192,8 +199,8 @@ async def import_export(request: Request) -> ImportResponse:
     if not files:
         fail(400, "no file")
     kind = parts["fields"].get("kind", "").strip().lower()
-    if kind not in {"evernote", "readwise"}:
-        fail(400, "kind must be evernote or readwise")
+    if kind not in {"evernote", "readwise", "roam"}:
+        fail(400, "kind must be evernote, readwise or roam")
     cfg = cfg_of(request)
     try:
         result = await run_in_threadpool(

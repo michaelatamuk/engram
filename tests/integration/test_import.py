@@ -1,9 +1,11 @@
+import json
 import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
 
 from engram import api, config
+from engram.core.errors import EngramError
 from engram.parse.documents import evernote as enex
 from engram.store import sqlite
 
@@ -102,6 +104,65 @@ class ImporterTest(unittest.TestCase):
 
         self.assertEqual(second["imported"], 0)
         self.assertEqual(second["duplicates"], 2)
+
+    def test_roam_pages_become_nested_markdown(self):
+        path = Path(self._tmp.name) / "roam.json"
+        path.write_text(
+            json.dumps(
+                [
+                    {
+                        "title": "Project Atlas",
+                        "uid": "page1",
+                        "children": [
+                            {
+                                "string": "Atlas Search replaced the index.",
+                                "children": [
+                                    {"string": "Benchmark it. {{[[TODO]]}}"}
+                                ],
+                            },
+                            {"string": "See [[Notes/Beta]] and ((abc123))."},
+                        ],
+                    },
+                    {"title": "Empty page", "children": []},
+                ]
+            ),
+            encoding="utf-8",
+        )
+
+        result = api.import_roam(self.cfg, path)
+
+        self.assertEqual(result["imported"], 2)
+        self.assertEqual(result["unresolved_refs"], 1)
+        note = (self.cfg.vault / "inbox/roam/project-atlas.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("roam_uid: page1", note)
+        self.assertIn("- Atlas Search replaced the index.", note)
+        self.assertIn("  - [ ] Benchmark it.", note)
+        self.assertIn("((abc123))", note)
+
+    def test_roam_import_is_idempotent(self):
+        path = Path(self._tmp.name) / "roam.json"
+        path.write_text(
+            json.dumps({"pages": [{"title": "Once", "children": []}]}),
+            encoding="utf-8",
+        )
+
+        api.import_roam(self.cfg, path)
+        second = api.import_roam(self.cfg, path)
+
+        self.assertEqual(second["imported"], 0)
+        self.assertEqual(second["skipped"], 1)
+
+    def test_roam_rejects_bad_json_and_escaping_targets(self):
+        path = Path(self._tmp.name) / "roam.json"
+        path.write_text("not json", encoding="utf-8")
+        with self.assertRaises(EngramError):
+            api.import_roam(self.cfg, path)
+
+        path.write_text("[]", encoding="utf-8")
+        with self.assertRaises(EngramError):
+            api.import_roam(self.cfg, path, "../escape")
 
 
 if __name__ == "__main__":

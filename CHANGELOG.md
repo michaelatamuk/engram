@@ -54,6 +54,9 @@ settings keys and canonical routes are unchanged; see
 - Proposal generation also suggests links between similar notes from vector
   similarity, not only shared entities. Link proposals are capped at 20 per
   day, and a rejected pair is remembered across both generators.
+- Roam JSON exports import as nested markdown lists under `inbox/roam/`.
+  Re-importing the same page is idempotent; unresolved `((block))` refs are
+  counted in the result.
 - Ask, save-answer and feedback now send the CSRF header. Streaming answers no
   longer fail with 403; a missing model returns the normal model error.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`

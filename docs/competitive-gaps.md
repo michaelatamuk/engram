@@ -135,7 +135,9 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [ ] **C2b - Roam JSON and Apple Notes.** Add the remaining export formats.
   Depends: import model, attachment handling, link rewrite. `M`. Exit:
   fixtures with 100 notes/300 links/30 attachments import at >=98% notes,
-  >=95% links, 100% tags, 0 duplicate paths; unresolved links reported.
+  >=95% links, 100% tags, 0 duplicate paths; unresolved links reported. Roam
+  pages import as nested lists on `main`; Apple Notes, attachments and link
+  rewrite are open.
 - [ ] **C3 - OCR for printed text.** Screenshots and photos into searchable
   text. Depends: attachment indexing, OCR provider decision. `M`. Exit: 20
   printed fixtures at >=95% character accuracy, indexed <10 s, local OCR by

@@ -9,7 +9,7 @@ from ..commands import reading
 
 def add_parsers(sub: argparse._SubParsersAction) -> None:
     importer = sub.add_parser(
-        "import", help="import a markdown folder or an .enex export"
+        "import", help="import a markdown folder, .enex or Roam JSON"
     )
     importer.add_argument("path")
     importer.add_argument("--to", default=None, help="target folder inside the vault")

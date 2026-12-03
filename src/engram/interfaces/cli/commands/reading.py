@@ -25,8 +25,17 @@ def _cmd_import(args) -> int:
         )
         return 0
 
+    if source.is_file() and source.suffix.lower() == ".json":
+        target = args.to or "inbox/roam"
+        result = api.import_roam(cfg, source, target)
+        print(
+            f"{result['imported']} imported, {result['skipped']} skipped, "
+            f"{result['unresolved_refs']} unresolved block refs into {target}"
+        )
+        return 0
+
     if not source.is_dir():
-        raise EngramError(f"expected a folder or an .enex file: {source}")
+        raise EngramError(f"expected a folder, an .enex file or Roam JSON: {source}")
 
     target = args.to or f"imported/{source.name}"
     result = api.import_folder(cfg, source, target)

@@ -49,6 +49,7 @@ application/
     imports/
       folder.py            # import_tree, import_folder
       evernote.py          # import_evernote
+      roam.py              # import_roam
     captures/
       capture.py           # _front_matter, add_capture, triage
       uploads.py           # safe_filename, _unique_note_path, upload_note,
