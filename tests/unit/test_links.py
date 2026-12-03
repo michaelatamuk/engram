@@ -27,6 +27,18 @@ class LinkParseTest(unittest.TestCase):
     def test_normalise_handles_backslashes(self):
         self.assertEqual(links.normalise("notes\\kafka"), "notes/kafka")
 
+    def test_rewrite_preserves_anchors_aliases_and_embeds(self):
+        text = "[[Kafka]] [[Kafka#Rollback|the rollback]] ![[Kafka]] [[Other]]"
+        updated, count = links.rewrite_targets(
+            text, {"kafka", "notes/kafka"}, "notes/streaming"
+        )
+
+        self.assertEqual(count, 3)
+        self.assertIn("[[notes/streaming]]", updated)
+        self.assertIn("[[notes/streaming#Rollback|the rollback]]", updated)
+        self.assertIn("![[notes/streaming]]", updated)
+        self.assertIn("[[Other]]", updated)
+
 
 if __name__ == "__main__":
     unittest.main()

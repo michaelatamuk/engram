@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 from ....config import Settings
+from ....core import links as core_links
 from ....core.errors import EngramError
 from ....store import sqlite
 from ....store.sqlite import notes as note_store
@@ -85,7 +87,7 @@ def restore_revision(cfg: Settings, rel: str, sha: str) -> dict:
 
 
 def rename_note(cfg: Settings, old: str, new: str) -> dict:
-    """Move a note and reindex. Rename detection rewrites inbound links."""
+    """Move a note, rewrite inbound wikilinks and reindex."""
     source = resolve_note(cfg, old)
     if not source.is_file():
         raise EngramError(f"not found: {old}")
@@ -93,6 +95,26 @@ def rename_note(cfg: Settings, old: str, new: str) -> dict:
     target = resolve_note(cfg, new)
     if target.exists():
         raise EngramError(f"target already exists: {new}")
+
+    keys = {core_links.normalise(old), Path(old).stem.lower()}
+    new_target = new.replace("\\", "/")
+    if new_target.lower().endswith(".md"):
+        new_target = new_target[:-3]
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        sources = {row["src"] for row in note_store.links_to(conn, keys)}
+    finally:
+        conn.close()
+
+    for rel in sources:
+        path = resolve_note(cfg, rel)
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        updated, changed = core_links.rewrite_targets(text, keys, new_target)
+        if changed:
+            path.write_text(updated, encoding="utf-8")
 
     target.parent.mkdir(parents=True, exist_ok=True)
     source.replace(target)

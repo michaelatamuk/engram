@@ -67,6 +67,24 @@ class NotesTest(unittest.TestCase):
         )
         self.assertEqual(api.backlinks(self.conn, "target.md"), [])
 
+    def test_rename_note_rewrites_the_markdown_text(self):
+        (self.vault / "a.md").write_text(
+            "See [[target#^block|T]] and ![[target]].",
+            encoding="utf-8",
+        )
+        (self.vault / "target.md").write_text(
+            "# Target\n\nA block. ^block", encoding="utf-8"
+        )
+        api.ingest(self.conn, self.cfg)
+
+        api.rename_note(self.cfg, "target.md", "renamed.md")
+
+        text = (self.vault / "a.md").read_text(encoding="utf-8")
+        self.assertIn("[[renamed#^block|T]]", text)
+        self.assertIn("![[renamed]]", text)
+        self.assertFalse((self.vault / "target.md").exists())
+        self.assertTrue((self.vault / "renamed.md").is_file())
+
     def test_revisions_accumulate_and_restore(self):
         (self.vault / "target.md").write_text("# Target\n\nsecond version", "utf-8")
         api.ingest(self.conn, self.cfg)

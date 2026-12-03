@@ -52,6 +52,8 @@ settings keys and canonical routes are unchanged; see
   `[[note#^block]]` scroll to heading ids and `^block-id` anchors; `![[note]]`
   embeds the target note and a missing target keeps a quoted fallback; fenced
   and inline code are left alone.
+- Renaming a note rewrites inbound wikilinks in place, preserving anchors,
+  aliases and embeds.
 - Proposal generation also suggests links between similar notes from vector
   similarity, not only shared entities. Link proposals are capped at 20 per
   day, and a rejected pair is remembered across both generators.
