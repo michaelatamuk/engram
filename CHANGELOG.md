@@ -40,6 +40,9 @@ settings keys and canonical routes are unchanged; see
   `daily/<date>.md` once, the template supports `{{date}}` and `{{weekday}}`,
   and Settings edits the daily template. New routes: `GET /api/templates`,
   `GET /api/templates/content`, `POST /api/templates` and `POST /api/daily`.
+- Vault health is visible in Settings: duplicates, missing/broken links,
+  orphans and stale notes, with counts and links. New route: `GET /api/hygiene`.
+  The report is read-only; accept/reject stays in Proposals.
 - The digest and graph views are thin compositions. `web/src/hooks/use-digest.ts`
   owns the digest and stats signals, effects and error, while
   `web/src/components/digest/sections.tsx` renders every digest section.

@@ -93,6 +93,7 @@ from .application.knowledge.entities import (  # noqa: F401
     rebuild_entities,
 )
 from .application.knowledge.graph import graph  # noqa: F401
+from .application.knowledge.hygiene import report as hygiene  # noqa: F401
 from .application.knowledge.links import (  # noqa: F401
     _link_index,
     backlinks,

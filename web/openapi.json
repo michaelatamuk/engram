@@ -2662,6 +2662,46 @@
         }
       }
     },
+    "/api/hygiene": {
+      "get": {
+        "summary": "Vault health report",
+        "operationId": "hygiene_api_hygiene_get",
+        "parameters": [
+          {
+            "name": "stale_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 90,
+              "title": "Stale Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HygieneReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/export/note": {
       "get": {
         "summary": "Export one note",
@@ -4326,6 +4366,184 @@
           "cosine"
         ],
         "title": "Hit"
+      },
+      "HygieneBrokenLink": {
+        "properties": {
+          "src": {
+            "type": "string",
+            "title": "Src"
+          },
+          "dst": {
+            "type": "string",
+            "title": "Dst"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "src",
+          "dst"
+        ],
+        "title": "HygieneBrokenLink"
+      },
+      "HygieneCounts": {
+        "properties": {
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "missing_links": {
+            "type": "integer",
+            "title": "Missing Links"
+          },
+          "broken_links": {
+            "type": "integer",
+            "title": "Broken Links"
+          },
+          "orphans": {
+            "type": "integer",
+            "title": "Orphans"
+          },
+          "stale": {
+            "type": "integer",
+            "title": "Stale"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "duplicates",
+          "missing_links",
+          "broken_links",
+          "orphans",
+          "stale"
+        ],
+        "title": "HygieneCounts"
+      },
+      "HygieneDuplicate": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "keep": {
+            "type": "string",
+            "title": "Keep"
+          },
+          "drop": {
+            "type": "string",
+            "title": "Drop"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "keep",
+          "drop"
+        ],
+        "title": "HygieneDuplicate"
+      },
+      "HygieneMissingLink": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "src": {
+            "type": "string",
+            "title": "Src"
+          },
+          "dst": {
+            "type": "string",
+            "title": "Dst"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "src",
+          "dst"
+        ],
+        "title": "HygieneMissingLink"
+      },
+      "HygieneReport": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/HygieneDuplicate"
+            },
+            "type": "array",
+            "title": "Duplicates"
+          },
+          "missing_links": {
+            "items": {
+              "$ref": "#/components/schemas/HygieneMissingLink"
+            },
+            "type": "array",
+            "title": "Missing Links"
+          },
+          "broken_links": {
+            "items": {
+              "$ref": "#/components/schemas/HygieneBrokenLink"
+            },
+            "type": "array",
+            "title": "Broken Links"
+          },
+          "orphans": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Orphans"
+          },
+          "stale": {
+            "items": {
+              "$ref": "#/components/schemas/HygieneStaleNote"
+            },
+            "type": "array",
+            "title": "Stale"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/HygieneCounts"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "files",
+          "duplicates",
+          "missing_links",
+          "broken_links",
+          "orphans",
+          "stale",
+          "counts"
+        ],
+        "title": "HygieneReport"
+      },
+      "HygieneStaleNote": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "modified"
+        ],
+        "title": "HygieneStaleNote"
       },
       "ImportResponse": {
         "properties": {

@@ -1189,6 +1189,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hygiene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vault health report */
+        get: operations["hygiene_api_hygiene_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/note": {
         parameters: {
             query?: never;
@@ -1900,6 +1917,79 @@ export interface components {
             vector_rank?: number | null;
             /** Fts Rank */
             fts_rank?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HygieneBrokenLink */
+        HygieneBrokenLink: {
+            /** Src */
+            src: string;
+            /** Dst */
+            dst: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HygieneCounts */
+        HygieneCounts: {
+            /** Duplicates */
+            duplicates: number;
+            /** Missing Links */
+            missing_links: number;
+            /** Broken Links */
+            broken_links: number;
+            /** Orphans */
+            orphans: number;
+            /** Stale */
+            stale: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HygieneDuplicate */
+        HygieneDuplicate: {
+            /** Id */
+            id: number;
+            /** Keep */
+            keep: string;
+            /** Drop */
+            drop: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HygieneMissingLink */
+        HygieneMissingLink: {
+            /** Id */
+            id: number;
+            /** Src */
+            src: string;
+            /** Dst */
+            dst: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HygieneReport */
+        HygieneReport: {
+            /** Files */
+            files: number;
+            /** Duplicates */
+            duplicates: components["schemas"]["HygieneDuplicate"][];
+            /** Missing Links */
+            missing_links: components["schemas"]["HygieneMissingLink"][];
+            /** Broken Links */
+            broken_links: components["schemas"]["HygieneBrokenLink"][];
+            /** Orphans */
+            orphans: string[];
+            /** Stale */
+            stale: components["schemas"]["HygieneStaleNote"][];
+            counts: components["schemas"]["HygieneCounts"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** HygieneStaleNote */
+        HygieneStaleNote: {
+            /** Path */
+            path: string;
+            /** Modified */
+            modified: string;
         } & {
             [key: string]: unknown;
         };
@@ -5283,6 +5373,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hygiene_api_hygiene_get: {
+        parameters: {
+            query?: {
+                stale_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HygieneReport"];
                 };
             };
             /** @description Validation Error */

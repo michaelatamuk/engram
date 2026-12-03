@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
-from . import backups, curation, daily, jobs, memory, notes, reading, research, settings, stats
+from . import (
+    backups,
+    curation,
+    daily,
+    hygiene,
+    jobs,
+    memory,
+    notes,
+    reading,
+    research,
+    settings,
+    stats,
+)
 
 ROUTERS = (
     stats.router,
@@ -13,6 +25,7 @@ ROUTERS = (
     curation.router,
     memory.router,
     daily.router,
+    hygiene.router,
     backups.router,
     jobs.router,
 )

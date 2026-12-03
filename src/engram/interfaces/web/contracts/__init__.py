@@ -35,6 +35,14 @@ from .daily import (
     TemplateSaveRequest,
     TemplatesResponse,
 )
+from .hygiene import (
+    HygieneBrokenLink,
+    HygieneCounts,
+    HygieneDuplicate,
+    HygieneMissingLink,
+    HygieneReport,
+    HygieneStaleNote,
+)
 from .memory import (
     EntitiesResponse,
     Entity,
@@ -221,6 +229,12 @@ __all__ = [
     "HighlightNoteResponse",
     "HighlightRect",
     "HighlightsResponse",
+    "HygieneBrokenLink",
+    "HygieneCounts",
+    "HygieneDuplicate",
+    "HygieneMissingLink",
+    "HygieneReport",
+    "HygieneStaleNote",
     "HistoryResponse",
     "Hit",
     "Job",

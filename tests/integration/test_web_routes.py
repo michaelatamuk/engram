@@ -266,6 +266,7 @@ class WebRoutesTest(unittest.TestCase):
             "/api/stats",
             "/api/digest",
             "/api/tags",
+            "/api/hygiene",
             "/api/timeline",
             "/api/graph",
             "/api/health",

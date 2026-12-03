@@ -163,7 +163,7 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   later. Depends: property schema, durable view storage ADR. `L`. Exit: table
   view persists across restart; 1,000 notes filter+sort p95 <200 ms; keyboard
   and axe pass; CSV export.
-- [ ] **K4 - Vault hygiene and weekly review.** Duplicates, orphans, dead links,
+- [x] **K4 - Vault hygiene and weekly review.** Duplicates, orphans, dead links,
   stale notes, unlinked mentions. Depends: proposals/links/entities. `S`. Exit:
   a 100-note vault report finds all seeded issues; accept/reject proposals; no
   silent writes.
