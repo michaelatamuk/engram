@@ -57,7 +57,14 @@ export type SearchResponse = {
 export type NoteResponse = {
   path: string;
   text: string;
+  raw: string;
+  sha: string;
+  modified: string;
 };
+
+export type Link = { src: string; alias: string | null };
+export type Outgoing = { dst: string; anchor: string | null; alias: string | null };
+export type LinksResponse = { backlinks: Link[]; outgoing: Outgoing[] };
 
 export type RelatedResponse = {
   items: RelatedHit[];

@@ -1,6 +1,7 @@
 import type {
   Digest,
   Job,
+  LinksResponse,
   NoteResponse,
   RelatedResponse,
   SearchResponse,
@@ -25,7 +26,16 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}`);
+    let message = `${response.status} ${response.statusText}`;
+    try {
+      const data = (await response.json()) as { error?: string };
+      if (data?.error) message = data.error;
+    } catch {
+      // keep the status line
+    }
+    const failure = new Error(message) as Error & { status?: number };
+    failure.status = response.status;
+    throw failure;
   }
   return (await response.json()) as T;
 }
@@ -42,6 +52,18 @@ export const api = {
   digest: () => getJson<Digest>("/api/digest"),
   related: (path: string) =>
     getJson<RelatedResponse>(`/api/related?path=${encodeURIComponent(path)}`),
+  links: (path: string) =>
+    getJson<LinksResponse>(`/api/links?path=${encodeURIComponent(path)}`),
+  saveNote: (path: string, content: string, expectedSha: string) =>
+    postJson<NoteResponse>("/api/notes", {
+      path,
+      content,
+      expected_sha: expectedSha,
+    }),
+  deleteNote: (path: string) =>
+    postJson<{ trashed: string }>("/api/notes/delete", { path }),
+  renameNote: (from: string, to: string) =>
+    postJson<{ path: string }>("/api/notes/rename", { from, to }),
   reindex: () => postJson<Job>("/api/jobs/reindex", {}),
   job: (id: string) => getJson<Job>(`/api/jobs/${id}`),
   verify: (q: string, answer: string) =>

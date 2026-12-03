@@ -459,15 +459,15 @@ over `fetch` with the token; every citation opens its exact passage.
 **Exit criterion:** create, edit, rename and delete a note without data loss;
 backlinks resolve; the graph stays interactive within its cap.
 
-- [ ] **S9.0** Note editor: textarea + preview, autosave with `If-Match: sha`,
+- [x] **S9.0** Note editor: textarea + preview, autosave with `If-Match: sha`,
       409 conflict panel, create/rename/delete-to-trash, restore from trash.
       Verify: two tabs editing the same note — the second save conflicts and
       nothing is lost.
-- [ ] **S9.1** Markdown rendering per ADR-0007 with XSS fixtures:
+- [x] **S9.1** Markdown rendering per ADR-0007 with XSS fixtures:
       `<img onerror>`, `[x](javascript:)`, raw `<script>`. Verify: no
       executable handler or javascript: link in the DOM.
-- [ ] **S9.2** Note view: TOC, reading time, mtime, breadcrumbs.
-- [ ] **S9.3** Backlinks panel from S5.1, with forward links.
+- [x] **S9.2** Note view: TOC, reading time, mtime, breadcrumbs.
+- [x] **S9.3** Backlinks panel from S5.1, with forward links.
 - [ ] **S9.4** Tags browser: counts, filter page, editable tags.
 - [ ] **S9.5** Annotations: select a passage, add a highlight or comment,
       shown as a backlink on the source note.

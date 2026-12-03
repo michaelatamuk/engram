@@ -1650,3 +1650,24 @@ def extract_table(cfg: Settings, paths: list[str], columns: list[str]) -> dict:
         )
 
     return {"columns": columns, "rows": rows}
+
+
+def rename_note(cfg: Settings, old: str, new: str) -> dict:
+    """Move a note and reindex. Rename detection rewrites inbound links."""
+    source = resolve_note(cfg, old)
+    if not source.is_file():
+        raise EngramError(f"not found: {old}")
+
+    target = resolve_note(cfg, new)
+    if target.exists():
+        raise EngramError(f"target already exists: {new}")
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.replace(target)
+
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        ingest(conn, cfg)
+    finally:
+        conn.close()
+    return {"path": new}

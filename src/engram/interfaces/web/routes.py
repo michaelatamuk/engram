@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 from contextlib import closing
+from datetime import UTC, datetime
 from urllib.parse import parse_qs
 
 from ... import api
 from ...config import Settings
+from ...parse import frontmatter
 from ...store import sqlite
 
 
@@ -53,10 +56,31 @@ def get(cfg: Settings, path: str, query: str) -> tuple[int, object]:
             return 400, {"error": str(exc)}
         if not target.is_file():
             return 404, {"error": "not found"}
+        try:
+            data = target.read_bytes()
+        except OSError:
+            return 500, {"error": "cannot read the note"}
+        raw = data.decode("utf-8", errors="replace")
+        _, body = frontmatter.split(raw)
         return 200, {
             "path": rel,
-            "text": target.read_text(encoding="utf-8", errors="replace")[:200_000],
+            "text": body[:200_000],
+            "raw": raw[:200_000],
+            "sha": hashlib.sha256(data).hexdigest(),
+            "modified": datetime.fromtimestamp(
+                target.stat().st_mtime, UTC
+            ).isoformat(timespec="seconds"),
         }
+
+    if path == "/api/links":
+        rel = (parse_qs(query).get("path") or [""])[0].strip()
+        if not rel:
+            return 400, {"error": "missing path"}
+        with closing(_conn(cfg)) as conn:
+            return 200, {
+                "backlinks": api.backlinks(conn, rel),
+                "outgoing": api.outgoing(conn, rel),
+            }
 
     if path.startswith("/api/jobs/"):
         job_id = path.rsplit("/", 1)[-1]
@@ -138,6 +162,25 @@ def post(cfg: Settings, path: str, body: dict) -> tuple[int, object]:
             return 200, api.extract_table(cfg, paths[:10], columns[:6])
         except RuntimeError as exc:
             return 200, {"columns": columns, "rows": [], "error": str(exc)}
+
+    if path == "/api/notes/rename":
+        old = str(body.get("from") or "").strip()
+        new = str(body.get("to") or "").strip()
+        if not old or not new:
+            return 400, {"error": "from and to are required"}
+        try:
+            return 200, api.rename_note(cfg, old, new)
+        except RuntimeError as exc:
+            return 409, {"error": str(exc)}
+
+    if path == "/api/notes/delete":
+        target = str(body.get("path") or "").strip()
+        if not target:
+            return 400, {"error": "missing path"}
+        try:
+            return 200, api.delete_note(cfg, target)
+        except RuntimeError as exc:
+            return 404, {"error": str(exc)}
 
     if path == "/api/jobs/reindex":
         return 202, api.start_reindex(cfg)

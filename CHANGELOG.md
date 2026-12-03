@@ -118,6 +118,12 @@
   table of quoted fields with CSV export.
 - The web client is now the default UI; `static/` is gone and a missing build
   shows a one-screen instruction instead of a blank page.
+- Notes render as sanitised markdown (marked + DOMPurify, with XSS fixtures in
+  Vitest) with a table of contents, reading time and modified time. An editor
+  writes through `POST /api/notes` with an `If-Match` sha: a changed file
+  returns 409 and the panel offers "load theirs" or "keep mine". Rename and
+  delete (to trash) are in the toolbar, and backlinks/outgoing links come from
+  `GET /api/links`.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

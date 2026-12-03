@@ -145,7 +145,12 @@ export function App() {
         <span class="muted">{current.name}</span>
       </header>
 
-      <main id="main" class={current.name === "search" ? undefined : "single"}>
+      <main
+        id="main"
+        class={
+          current.name === "search" || current.name === "note" ? undefined : "single"
+        }
+      >
         {current.name === "search" ? <SearchView query={current.q} /> : null}
         {current.name === "note" ? <NoteView path={current.path} /> : null}
         {current.name === "digest" ? <DigestView /> : null}
