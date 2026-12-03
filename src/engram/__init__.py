@@ -5,4 +5,4 @@ Markdown in the vault is the source of truth. Everything under
 own the I/O; ``engram.interfaces`` are the entry points.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-12-03
 
 - Runtime hardening: JSON and file handlers run in Starlette's threadpool
   instead of blocking the event loop; multipart/model work uses
