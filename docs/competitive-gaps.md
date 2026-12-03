@@ -223,8 +223,8 @@ turn the vault into a scoped, auditable long-term memory.
 - [ ] **M0 - Memory contract and storage ADR.** Record shape, two tiers
   (curated markdown + ephemeral SQLite), API and scope claims. `S`.
 - [ ] **M1 - Memory API.** `remember`, `recall`, `why` with provenance. `M`.
-  `remember`/`recall` over CLI, HTTP and Settings are on `main`; `why`,
-  scopes and provenance beyond the note path are open.
+  `remember`/`recall`/`why` over CLI, HTTP and Settings are on `main`; scopes
+  and provenance beyond the note path and revisions are open.
 - [ ] **M2 - Scopes and permissions.** User/project/session/agent scopes,
   read/write/admin, deny by default. Depends: A0. `M`.
 - [ ] **M3 - Provenance and audit.** Runs, tool calls, events and approvals.
@@ -232,6 +232,8 @@ turn the vault into a scoped, auditable long-term memory.
 - [ ] **M4 - Explicit agent ingestion.** Summarized runs become memories; no
   raw transcripts. `M`.
 - [ ] **M5 - Forget, TTL and supersede.** Tombstones, expiry, history. `M`.
+  `forget` moves a curated fact to `.engram-trash` on `main`; TTL, tombstones
+  and supersede chains are open.
 - [ ] **M6 - Consolidation and decay.** Dedupe, merge proposals, salience,
   contradictions. Depends: K4. `L`.
 - [ ] **M7 - Memory quality eval.** Precision/recall, stale facts, leakage,

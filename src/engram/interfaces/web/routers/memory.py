@@ -7,11 +7,14 @@ from fastapi import APIRouter, Query, Request
 from .... import api
 from ..contracts.memory import (
     EntitiesResponse,
+    ForgetRequest,
+    ForgetResponse,
     MemoryRebuildResponse,
     MemoryRecord,
     RecallResponse,
     RememberRequest,
     RememberResponse,
+    WhyResponse,
 )
 from ..deps import connection
 from ..security import cfg_of, fail
@@ -83,6 +86,36 @@ def recall(
         return RecallResponse.model_validate(
             {"items": api.recall_facts(conn, cfg, q, limit=limit)}
         )
+
+
+@router.post(
+    "/api/memory/forget",
+    response_model=ForgetResponse,
+    openapi_extra={"summary": "Move a personal fact to the trash"},
+)
+def forget(request: Request, payload: ForgetRequest) -> ForgetResponse:
+    cfg = cfg_of(request)
+    try:
+        return ForgetResponse.model_validate(
+            api.forget_fact(cfg, payload.key)
+        )
+    except RuntimeError as exc:
+        fail(404, str(exc))
+
+
+@router.get(
+    "/api/memory/why",
+    response_model=WhyResponse,
+    openapi_extra={"summary": "Provenance for a personal fact"},
+)
+def why(request: Request, key: str = Query(default="")) -> WhyResponse:
+    cfg = cfg_of(request)
+    if not key.strip():
+        fail(400, "missing key")
+    try:
+        return WhyResponse.model_validate(api.why_fact(cfg, key))
+    except RuntimeError as exc:
+        fail(404, str(exc))
 
 
 @router.post(

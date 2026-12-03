@@ -11,6 +11,7 @@ from ...core.errors import EngramError
 from ...core.text.slug import slugify
 from ...parse import frontmatter
 from ..clock import now
+from ..content.notes.lifecycle import delete_note, history
 from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
 from ..retrieval.search import search
@@ -56,6 +57,39 @@ def remember_fact(
     ).rstrip()
     result = write_note(cfg, rel, f"---\n{front}\n---\n{fact}\n")
     return {"path": result["path"], "key": slug, "created": created}
+
+
+def _memory_rel(key: str) -> str:
+    return f"{MEMORY_DIR}/{slugify(key, limit=60)}.md"
+
+
+def forget_fact(cfg: Settings, key: str) -> dict:
+    """Move a personal fact to the trash; it stays recoverable."""
+    rel = _memory_rel(key)
+    if not resolve_note(cfg, rel).is_file():
+        raise EngramError(f"nothing remembered under {key!r}")
+    result = delete_note(cfg, rel)
+    return {"path": rel, "trashed": result["trashed"]}
+
+
+def why_fact(cfg: Settings, key: str) -> dict:
+    """Provenance for one personal fact: source note and revisions."""
+    rel = _memory_rel(key)
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"nothing remembered under {key!r}")
+    meta, body = frontmatter.split(
+        target.read_text(encoding="utf-8", errors="replace")
+    )
+    return {
+        "path": rel,
+        "key": str(meta.get("key") or Path(rel).stem),
+        "subject": str(meta.get("subject") or "me"),
+        "created": str(meta.get("created") or ""),
+        "source": str(meta.get("source") or ""),
+        "text": body.strip()[:800],
+        "revisions": history(cfg, rel),
+    }
 
 
 def _memory_note(cfg: Settings, rel: str) -> dict | None:

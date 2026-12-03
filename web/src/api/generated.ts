@@ -1171,6 +1171,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a personal fact to the trash */
+        post: operations["forget_api_memory_forget_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Provenance for a personal fact */
+        get: operations["why_api_memory_why_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entities/rebuild": {
         parameters: {
             query?: never;
@@ -1763,6 +1797,15 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** FactRevision */
+        FactRevision: {
+            /** Sha */
+            sha: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** FeedbackRequest */
         FeedbackRequest: {
             /**
@@ -1784,6 +1827,22 @@ export interface components {
         FeedbackResponse: {
             /** Ok */
             ok: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ForgetRequest */
+        ForgetRequest: {
+            /** Key */
+            key: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ForgetResponse */
+        ForgetResponse: {
+            /** Path */
+            path: string;
+            /** Trashed */
+            trashed: string;
         } & {
             [key: string]: unknown;
         };
@@ -3371,6 +3430,25 @@ export interface components {
             unsupported: string[];
             /** Error */
             error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** WhyResponse */
+        WhyResponse: {
+            /** Path */
+            path: string;
+            /** Key */
+            key: string;
+            /** Subject */
+            subject: string;
+            /** Created */
+            created: string;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+            /** Revisions */
+            revisions: components["schemas"]["FactRevision"][];
         } & {
             [key: string]: unknown;
         };
@@ -5457,6 +5535,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecallResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_api_memory_forget_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    why_api_memory_why_get: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyResponse"];
                 };
             };
             /** @description Validation Error */

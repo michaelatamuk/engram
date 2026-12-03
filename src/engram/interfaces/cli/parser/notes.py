@@ -39,6 +39,14 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     recall.add_argument("--limit", type=int, default=10)
     recall.set_defaults(func=notes._cmd_recall)
 
+    forget = sub.add_parser("forget", help="move a personal fact to the trash")
+    forget.add_argument("key")
+    forget.set_defaults(func=notes._cmd_forget)
+
+    why = sub.add_parser("why", help="provenance for a personal fact")
+    why.add_argument("key")
+    why.set_defaults(func=notes._cmd_why)
+
     ent = sub.add_parser("entities", help="list, rebuild or score extracted entities")
     ent.add_argument("--rebuild", action="store_true")
     ent.add_argument("--eval", default=None, help="score against a labelled YAML file")

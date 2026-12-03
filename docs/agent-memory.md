@@ -77,11 +77,14 @@ A first, single-user slice is on `main`:
   `source: user` and `tags: [memory]`;
 - `engram recall "birthday"` searches the vault and limits results to
   `memory/`; an empty query lists all facts;
-- `POST /api/memory/remember` and `GET /api/memory/recall` expose the same;
-- **Settings → Memory → Personal facts** has Remember and Recall controls.
+- `POST /api/memory/remember`, `GET /api/memory/recall`,
+  `GET /api/memory/why` and `POST /api/memory/forget` expose the same;
+- **Settings → Memory → Personal facts** has Remember, Recall, Why and Forget
+  controls.
 
-This slice has a flat user scope. Scopes, `why`, `forget`, TTL/decay,
-supersede chains and approval-gated agent writes remain M2–M5.
+`forget` moves the note to `.engram-trash`; it is recoverable. This slice has a
+flat user scope. Scopes, TTL/decay, supersede chains and approval-gated agent
+writes remain M2–M5.
 
 ## API and MCP tools
 

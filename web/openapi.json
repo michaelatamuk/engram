@@ -2630,6 +2630,84 @@
         }
       }
     },
+    "/api/memory/forget": {
+      "post": {
+        "summary": "Move a personal fact to the trash",
+        "operationId": "forget_api_memory_forget_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/why": {
+      "get": {
+        "summary": "Provenance for a personal fact",
+        "operationId": "why_api_memory_why_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/entities/rebuild": {
       "post": {
         "summary": "Rebuild entity memory",
@@ -3995,6 +4073,25 @@
         ],
         "title": "Fact"
       },
+      "FactRevision": {
+        "properties": {
+          "sha": {
+            "type": "string",
+            "title": "Sha"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "sha",
+          "created"
+        ],
+        "title": "FactRevision"
+      },
       "FeedbackRequest": {
         "properties": {
           "q": {
@@ -4030,6 +4127,39 @@
           "ok"
         ],
         "title": "FeedbackResponse"
+      },
+      "ForgetRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ForgetRequest"
+      },
+      "ForgetResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "trashed": {
+            "type": "string",
+            "title": "Trashed"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "trashed"
+        ],
+        "title": "ForgetResponse"
       },
       "GraphEdge": {
         "properties": {
@@ -7721,6 +7851,53 @@
           "unsupported"
         ],
         "title": "VerifyResponse"
+      },
+      "WhyResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/FactRevision"
+            },
+            "type": "array",
+            "title": "Revisions"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "key",
+          "subject",
+          "created",
+          "source",
+          "text",
+          "revisions"
+        ],
+        "title": "WhyResponse"
       }
     }
   }

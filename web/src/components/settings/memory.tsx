@@ -2,7 +2,12 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../../api/client";
-import type { Entity, Fact, MemoryRecord } from "../../api/endpoints/memory";
+import type {
+  Entity,
+  Fact,
+  MemoryRecord,
+  WhyRecord,
+} from "../../api/endpoints/memory";
 import { pushToast } from "../../store";
 
 export function MemoryPanel() {
@@ -14,6 +19,7 @@ export function MemoryPanel() {
   const fact = useSignal("");
   const recallQuery = useSignal("");
   const recalled = useSignal<Fact[] | null>(null);
+  const whyRecord = useSignal<WhyRecord | null>(null);
 
   const load = async () => {
     try {
@@ -50,6 +56,36 @@ export function MemoryPanel() {
     busy.value = "recall";
     try {
       recalled.value = (await api.recall(recallQuery.value)).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const forgetFact = async (key: string) => {
+    if (!window.confirm(`Forget ${key}? The note moves to the trash.`)) {
+      return;
+    }
+    busy.value = `forget:${key}`;
+    try {
+      await api.forget(key);
+      pushToast(`Forgot ${key}`);
+      whyRecord.value = null;
+      recalled.value = (await api.recall(recallQuery.value)).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const explainFact = async (key: string) => {
+    busy.value = `why:${key}`;
+    try {
+      whyRecord.value = await api.why(key);
       error.value = "";
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -142,11 +178,48 @@ export function MemoryPanel() {
               <strong>{item.key}</strong>{" "}
               <span class="muted">
                 {item.text} · {item.path}
-              </span>
+              </span>{" "}
+              <button
+                class="chip"
+                type="button"
+                disabled={busy.value !== ""}
+                onClick={() => void explainFact(item.key)}
+              >
+                Why
+              </button>{" "}
+              <button
+                class="chip"
+                type="button"
+                disabled={busy.value !== ""}
+                onClick={() => void forgetFact(item.key)}
+              >
+                Forget
+              </button>
             </li>
           ))}
         </ul>
       )}
+      {whyRecord.value ? (
+        <div class="panel">
+          <h3>{whyRecord.value.key}</h3>
+          <p class="muted">
+            {whyRecord.value.path} · created{" "}
+            {whyRecord.value.created.slice(0, 10)} · source{" "}
+            {whyRecord.value.source}
+          </p>
+          <p>{whyRecord.value.text}</p>
+          <p class="muted">Revisions</p>
+          <ul>
+            {whyRecord.value.revisions.map((revision) => (
+              <li key={revision.sha}>
+                <span class="muted">
+                  {revision.sha.slice(0, 12)} · {revision.created}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <h3>Entities</h3>
       <div class="toolbar">
         <button

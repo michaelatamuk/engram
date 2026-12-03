@@ -56,3 +56,27 @@ class RememberResponse(Model):
     path: str
     key: str
     created: str
+
+
+class ForgetRequest(Body):
+    key: str
+
+
+class ForgetResponse(Model):
+    path: str
+    trashed: str
+
+
+class FactRevision(Model):
+    sha: str
+    created: str
+
+
+class WhyResponse(Model):
+    path: str
+    key: str
+    subject: str
+    created: str
+    source: str
+    text: str
+    revisions: list[FactRevision]

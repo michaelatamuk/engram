@@ -33,6 +33,23 @@ def _cmd_recall(args) -> int:
     return 0
 
 
+def _cmd_forget(args) -> int:
+    cfg = config.load()
+    result = api.forget_fact(cfg, args.key)
+    print(f"forgot {args.key}: {result['trashed']}")
+    return 0
+
+
+def _cmd_why(args) -> int:
+    cfg = config.load()
+    result = api.why_fact(cfg, args.key)
+    print(f"{result['key']}  subject {result['subject']}  {result['path']}")
+    print(f"created {result['created']}  source {result['source']}")
+    for revision in result["revisions"]:
+        print(f"  revision {revision['sha'][:12]}  {revision['created']}")
+    return 0
+
+
 def _cmd_memory(args) -> int:
     cfg = config.load()
     record = api.memory(runtime._connect(cfg), cfg, args.entity)

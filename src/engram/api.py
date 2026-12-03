@@ -103,8 +103,10 @@ from .application.knowledge.links import (  # noqa: F401
     outgoing,
 )
 from .application.knowledge.personal import (  # noqa: F401
+    forget_fact,
     recall_facts,
     remember_fact,
+    why_fact,
 )
 from .application.knowledge.timeline import timeline  # noqa: F401
 from .application.library.captures import (  # noqa: F401

@@ -28,6 +28,16 @@ export type Fact = {
   text: string;
 };
 
+export type FactRevision = {
+  sha: string;
+  created: string;
+};
+
+export type WhyRecord = Fact & {
+  source: string;
+  revisions: FactRevision[];
+};
+
 export const memoryApi = {
   entities: (limit = 50) =>
     getJson<{ items: Entity[] }>(`/api/entities?limit=${limit}`),
@@ -48,5 +58,13 @@ export const memoryApi = {
   recall: (q = "", limit = 10) =>
     getJson<{ items: Fact[] }>(
       `/api/memory/recall?q=${encodeURIComponent(q)}&limit=${limit}`,
+    ),
+  forget: (key: string) =>
+    postJson<{ path: string; trashed: string }>("/api/memory/forget", {
+      key,
+    }),
+  why: (key: string) =>
+    getJson<WhyRecord>(
+      `/api/memory/why?key=${encodeURIComponent(key)}`,
     ),
 };

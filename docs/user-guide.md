@@ -71,12 +71,15 @@ day, and a rejected pair is remembered.
 ```bash
 engram remember "My birthday is July 30."
 engram recall "birthday"
+engram why my-birthday-is-july-30
+engram forget my-birthday-is-july-30
 ```
 
 `remember` writes a markdown note under `memory/` with a stable key; `recall`
-searches only that folder. The same controls live in **Settings → Memory →
-Personal facts**. This is a flat, single-user memory slice: scopes, TTL,
-`why`, `forget` and approval-gated agent writes are later memory slices.
+searches only that folder; `why` shows the note path and revisions; `forget`
+moves it to `.engram-trash`. The same controls live in **Settings → Memory →
+Personal facts**. This is a flat, single-user memory slice: scopes, TTL and
+approval-gated agent writes are later memory slices.
 
 ## Settings
 

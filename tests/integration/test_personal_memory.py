@@ -69,6 +69,22 @@ class PersonalMemoryTest(unittest.TestCase):
         self.assertIn("July 31", text)
         self.assertNotIn("July 30", text)
 
+    def test_forget_moves_to_trash_and_why_shows_revisions(self):
+        api.remember_fact(self.cfg, "My birthday is July 30.", key="birthday")
+
+        why = api.why_fact(self.cfg, "birthday")
+        self.assertEqual(why["key"], "birthday")
+        self.assertEqual(why["source"], "user")
+        self.assertTrue(why["revisions"])
+
+        result = api.forget_fact(self.cfg, "birthday")
+
+        self.assertTrue((self.cfg.vault / ".engram-trash" / result["trashed"]).is_file())
+        self.assertFalse((self.cfg.vault / "memory" / "birthday.md").exists())
+        self.assertTrue(any("birthday" in name for name in api.trashed(self.cfg)))
+        with self.assertRaises(EngramError):
+            api.why_fact(self.cfg, "birthday")
+
     def test_remember_rejects_empty_and_oversized_facts(self):
         with self.assertRaises(EngramError):
             api.remember_fact(self.cfg, "   ")
