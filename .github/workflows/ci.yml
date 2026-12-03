@@ -73,6 +73,9 @@ jobs:
         working-directory: web
         run: npm run build
       - if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm run size
+      - if: hashFiles('web/package.json') != ''
         run: pip install -e ".[dev]"
       - if: hashFiles('web/package.json') != ''
         run: python -m unittest tests.integration.test_packaging -v

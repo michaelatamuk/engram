@@ -388,23 +388,23 @@ decorative glassmorphism.
       `/digest`, `/graph`, `/settings` (history API, not hash).
 - [x] **S7.7** Store with `@preact/signals`: derived signals for results,
       streaming text and graph selection; unit-tested with Vitest.
-- [ ] **S7.8** Command palette (Ctrl/Cmd+K): fuzzy match, search, jump to
+- [x] **S7.8** Command palette (Ctrl/Cmd+K): fuzzy match, search, jump to
       note, reindex, toggle theme, open settings.
-- [ ] **S7.9** Keyboard map: `/` focus, `j`/`k` move, `Enter` open, `Esc`
+- [x] **S7.9** Keyboard map: `/` focus, `j`/`k` move, `Enter` open, `Esc`
       close, `g d` digest, `?` help overlay.
-- [ ] **S7.10** Accessibility: skip link, focus trap, visible rings, ARIA,
+- [x] **S7.10** Accessibility: skip link, focus trap, visible rings, ARIA,
       `prefers-reduced-motion`.
 - [x] **S7.11** States for every view: empty, skeleton, error with retry,
       "not permitted".
 - [x] **S7.12** Toasts for background operations, with undo where cheap.
 - [x] **S7.13** Job model: `POST /api/jobs/reindex`, `GET /api/jobs/{id}`;
       used by palette and settings; single-writer lock.
-- [ ] **S7.14** Performance: Vite build report captured in CI with a gzip
+- [x] **S7.14** Performance: Vite build report captured in CI with a gzip
       budget (JS ≤ 150 KB gzip, CSS ≤ 20 KB); recorded manual Lighthouse and
       axe runs stored in `docs/gui.md`.
 - [x] **S7.15** Vitest suites for router parsing, fuzzy match, query parser
       and formatters.
-- [ ] **S7.16** API type contract: `web/src/api/types.ts` mirrors the Python
+- [x] **S7.16** API type contract: `web/src/api/types.ts` mirrors the Python
       routes; a Python test asserts the field names of every `/api/*`
       response against those types, so a backend rename breaks CI.
 

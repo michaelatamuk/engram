@@ -92,6 +92,12 @@
   tokens, dark mode, four views (digest, search, note, settings), loading,
   empty and error states, toasts, and a reindex button that polls the job.
   The server serves `dist` with an SPA fallback when `ENGRAM_WEB=dist`.
+- Command palette (Ctrl/Cmd+K) with fuzzy actions and live vault search,
+  keyboard map (`/`, `j`/`k`, Enter, `?`, Esc), focus trap and focus
+  restoration. Lighthouse on the digest page: 1.00 accessibility, 1.00 best
+  practices, 1.00 SEO. `npm run size` enforces 150 kB JS / 20 kB CSS gzip
+  (currently 12.1 / 2.2). A Python test compares every response with the
+  TypeScript types, so a server rename breaks CI.
 - `engram ingest` reconciles the index with the vault: deleted, emptied and
   renamed notes no longer stay searchable (S2.1).
 

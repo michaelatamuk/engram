@@ -1,5 +1,6 @@
 import { signal } from "@preact/signals";
 
+import type { Hit } from "./api/types";
 import { parseRoute, routeToUrl, type Route } from "./router";
 
 export const route = signal<Route>(parseRoute(window.location));
@@ -40,7 +41,6 @@ export function startRouter(): () => void {
 export type Toast = { id: number; text: string };
 export const toasts = signal<Toast[]>([]);
 let counter = 1;
-
 export function pushToast(text: string): void {
   const id = counter++;
   toasts.value = [...toasts.value, { id, text }];
@@ -48,3 +48,8 @@ export function pushToast(text: string): void {
     toasts.value = toasts.value.filter((item) => item.id !== id);
   }, 4000);
 }
+
+export const paletteOpen = signal(false);
+export const helpOpen = signal(false);
+export const selected = signal(0);
+export const searchResults = signal<Hit[]>([]);

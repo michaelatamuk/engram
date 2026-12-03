@@ -38,3 +38,17 @@ export type Job = {
   counters?: Record<string, number> | null;
   error?: string;
 };
+
+export type SearchResponse = {
+  items: Hit[];
+  error?: string;
+};
+
+export type NoteResponse = {
+  path: string;
+  text: string;
+};
+
+export type RelatedResponse = {
+  items: RelatedHit[];
+};

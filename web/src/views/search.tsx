@@ -4,7 +4,7 @@ import { useEffect } from "preact/hooks";
 import { api } from "../api/client";
 import type { Hit } from "../api/types";
 import { Highlight } from "../components/highlight";
-import { navigate } from "../store";
+import { navigate, searchResults, selected } from "../store";
 
 export function SearchView({ query }: { query: string }) {
   const text = useSignal(query);
@@ -30,6 +30,8 @@ export function SearchView({ query }: { query: string }) {
       .then((data) => {
         if (cancelled) return;
         items.value = data.items;
+        searchResults.value = data.items;
+        selected.value = 0;
         if (data.error) error.value = data.error;
       })
       .catch((cause: unknown) => {
@@ -45,6 +47,10 @@ export function SearchView({ query }: { query: string }) {
       cancelled = true;
     };
   }, [query]);
+
+  useEffect(() => {
+    document.querySelector(".hit.selected")?.scrollIntoView({ block: "nearest" });
+  }, [selected.value]);
 
   return (
     <>
@@ -92,9 +98,9 @@ export function SearchView({ query }: { query: string }) {
           <div class="empty">Nothing found.</div>
         ) : null}
 
-        {items.value?.map((hit) => (
+        {items.value?.map((hit, position) => (
           <button
-            class="hit"
+            class={position === selected.value ? "hit selected" : "hit"}
             type="button"
             key={`${hit.path}-${hit.heading}`}
             onClick={() => navigate({ name: "note", path: hit.path })}

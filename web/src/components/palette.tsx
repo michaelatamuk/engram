@@ -1,0 +1,221 @@
+import { useSignal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
+
+import { api } from "../api/client";
+import type { Hit } from "../api/types";
+import { navigate, paletteOpen, helpOpen, pushToast, toggleTheme } from "../store";
+
+type Item = {
+  label: string;
+  detail?: string;
+  run: () => void;
+};
+
+const ACTIONS: Item[] = [
+  { label: "Go to digest", run: () => navigate({ name: "digest" }) },
+  { label: "Search notes", run: () => navigate({ name: "search", q: "" }) },
+  { label: "Open settings", run: () => navigate({ name: "settings" }) },
+  { label: "Toggle theme", run: toggleTheme },
+  {
+    label: "Reindex the vault",
+    run: () => {
+      api
+        .reindex()
+        .then(() => pushToast("Reindex started"))
+        .catch((cause: unknown) =>
+          pushToast(cause instanceof Error ? cause.message : String(cause)),
+        );
+    },
+  },
+];
+
+function matches(label: string, query: string): boolean {
+  if (!query) return true;
+  const haystack = label.toLowerCase();
+  const needle = query.toLowerCase().trim();
+  let position = 0;
+  for (const character of needle) {
+    position = haystack.indexOf(character, position);
+    if (position === -1) return false;
+    position += 1;
+  }
+  return true;
+}
+
+export function Palette() {
+  const query = useSignal("");
+  const hits = useSignal<Hit[]>([]);
+  const index = useSignal(0);
+  const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const previous = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (paletteOpen.value) {
+      previous.current = document.activeElement as HTMLElement | null;
+      query.value = "";
+      hits.value = [];
+      index.value = 0;
+      document.body.style.overflow = "hidden";
+      window.setTimeout(() => input.current?.focus(), 0);
+      return () => {
+        document.body.style.overflow = "";
+        previous.current?.focus();
+      };
+    }
+    return undefined;
+  }, [paletteOpen.value]);
+
+  useEffect(() => {
+    const text = query.value.trim();
+    if (text.length < 2) {
+      hits.value = [];
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api
+        .search(text)
+        .then((data) => {
+          if (!cancelled) {
+            hits.value = data.items.slice(0, 5);
+            index.value = 0;
+          }
+        })
+        .catch(() => undefined);
+    }, 150);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query.value]);
+
+  if (!paletteOpen.value) {
+    return null;
+  }
+
+  const actions = ACTIONS.filter((action) => matches(action.label, query.value));
+  const items: Item[] = [
+    ...actions,
+    ...hits.value.map((hit) => ({
+      label: hit.heading || hit.path,
+      detail: hit.path,
+      run: () => navigate({ name: "note", path: hit.path }),
+    })),
+  ];
+
+  const close = () => {
+    paletteOpen.value = false;
+  };
+
+  const runAt = (position: number) => {
+    const item = items[position];
+    if (!item) return;
+    close();
+    item.run();
+  };
+
+  return (
+    <div
+      class="overlay"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div
+        class="palette"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        ref={dialog}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+          } else if (event.key === "ArrowDown") {
+            event.preventDefault();
+            index.value = Math.min(index.value + 1, items.length - 1);
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            index.value = Math.max(index.value - 1, 0);
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            runAt(index.value);
+          } else if (event.key === "Tab") {
+            event.preventDefault();
+            input.current?.focus();
+          }
+        }}
+      >
+        <input
+          ref={input}
+          value={query.value}
+          placeholder="Search or run a command…"
+          aria-label="Command palette"
+          aria-controls="palette-items"
+          onInput={(event) => {
+            query.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+        <ul id="palette-items" role="listbox">
+          {items.length === 0 ? (
+            <li class="muted" style="padding: 10px 12px">
+              Nothing matches.
+            </li>
+          ) : (
+            items.map((item, position) => (
+              <li
+                key={`${item.label}-${position}`}
+                role="option"
+                aria-selected={position === index.value}
+                class={position === index.value ? "option selected" : "option"}
+                onMouseEnter={() => {
+                  index.value = position;
+                }}
+                onClick={() => runAt(position)}
+              >
+                <span>{item.label}</span>
+                {item.detail ? <span class="detail">{item.detail}</span> : null}
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export function Help() {
+  if (!helpOpen.value) {
+    return null;
+  }
+
+  return (
+    <div class="overlay" onClick={() => (helpOpen.value = false)}>
+      <div
+        class="palette help"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Keyboard shortcuts"
+      >
+        <h2>Keyboard</h2>
+        <dl>
+          <dt>Ctrl / Cmd + K</dt>
+          <dd>Command palette</dd>
+          <dt>/</dt>
+          <dd>Jump to search</dd>
+          <dt>j / k</dt>
+          <dd>Move through results</dd>
+          <dt>Enter</dt>
+          <dd>Open the selected result</dd>
+          <dt>?</dt>
+          <dd>This list</dd>
+          <dt>Esc</dt>
+          <dd>Close</dd>
+        </dl>
+      </div>
+    </div>
+  );
+}
