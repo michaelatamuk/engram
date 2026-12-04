@@ -107,12 +107,16 @@ from .application.knowledge.links import (  # noqa: F401
 )
 from .application.knowledge.notify import notify_text  # noqa: F401
 from .application.knowledge.personal import (  # noqa: F401
-    confirm_fact,
     forget_fact,
     recall_facts,
     remember_fact,
-    stale_facts,
     why_fact,
+)
+from .application.knowledge.personal_review import (  # noqa: F401
+    confirm_fact,
+    duplicate_facts,
+    merge_facts,
+    stale_facts,
 )
 from .application.knowledge.timeline import timeline  # noqa: F401
 from .application.library.captures import (  # noqa: F401

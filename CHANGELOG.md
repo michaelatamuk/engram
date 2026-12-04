@@ -73,7 +73,9 @@ settings keys and canonical routes are unchanged; see
   `strength` halves every 180 days. `engram recall --stale`,
   `GET /api/memory/stale` and Settings → Memory → Personal facts list facts
   untouched for a year; `engram confirm KEY` / `POST /api/memory/confirm`
-  resets the clock.
+  resets the clock. Settings can also find similar facts in the same scope and
+  merge a duplicate into the one to keep; the dropped fact is trashed with a
+  `merged into <key>` reason.
 - Per-agent MCP tokens: `engram mcp token create/list/revoke` and Settings →
   Agent tokens, hashed at rest, `read`/`propose` scopes, `last_used`, and
   per-token tool gating. Tool-call audit and Agent activity include the token

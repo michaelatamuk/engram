@@ -2840,6 +2840,98 @@
         }
       }
     },
+    "/api/memory/duplicates": {
+      "get": {
+        "summary": "Similar facts that can be merged",
+        "operationId": "duplicates_api_memory_duplicates_get",
+        "parameters": [
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.5,
+              "default": 0.8,
+              "title": "Threshold"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicatesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/merge": {
+      "post": {
+        "summary": "Merge a duplicate fact into another",
+        "operationId": "merge_api_memory_merge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/memory/forget": {
       "post": {
         "summary": "Move a personal fact to the trash",
@@ -4277,6 +4369,45 @@
         ],
         "title": "DigestZeroResult"
       },
+      "DuplicatePair": {
+        "properties": {
+          "keep": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "drop": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "keep",
+          "drop",
+          "score"
+        ],
+        "title": "DuplicatePair"
+      },
+      "DuplicatesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicatePair"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DuplicatesResponse"
+      },
       "EntitiesResponse": {
         "properties": {
           "items": {
@@ -5616,6 +5747,49 @@
           "snippet"
         ],
         "title": "Mention"
+      },
+      "MergeRequest": {
+        "properties": {
+          "keep": {
+            "type": "string",
+            "title": "Keep"
+          },
+          "drop": {
+            "type": "string",
+            "title": "Drop"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "keep",
+          "drop"
+        ],
+        "title": "MergeRequest"
+      },
+      "MergeResponse": {
+        "properties": {
+          "kept": {
+            "type": "string",
+            "title": "Kept"
+          },
+          "dropped": {
+            "type": "string",
+            "title": "Dropped"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "kept",
+          "dropped",
+          "path"
+        ],
+        "title": "MergeResponse"
       },
       "NeighbourhoodNode": {
         "properties": {

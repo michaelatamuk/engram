@@ -114,6 +114,10 @@ halves every 180 days. **Review stale** lists facts untouched for a year;
 visible before they are trusted blindly. `engram recall --stale` lists them and
 `engram confirm KEY` resets the clock from the CLI.
 
+**Find duplicates** compares facts in the same scope and shows similar pairs.
+Merging keeps one fact and moves the other to the trash with
+`merged into <key>` as the reason, so the decision stays auditable.
+
 ## Settings
 
 Settings opens in **Simple** mode with ten everyday choices. **Advanced** adds

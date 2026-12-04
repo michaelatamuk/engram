@@ -152,6 +152,32 @@ class WebRoutesTest(unittest.TestCase):
         self.assertTrue(why_forgotten["forgotten"])
         self.assertEqual(why_forgotten["reason"], "wrong date")
 
+    def test_memory_duplicates_can_be_merged(self):
+        for key, text in (
+            ("birthday", "My birthday is July 30."),
+            ("birthday-copy", "My birthday is on July 30."),
+        ):
+            status, _ = self._post(
+                "/api/memory/remember", {"text": text, "key": key}
+            )
+            self.assertEqual(status, 200)
+
+        status, found = self._get("/api/memory/duplicates")
+        self.assertEqual(status, 200, found)
+        self.assertEqual(len(found["items"]), 1)
+
+        keep = found["items"][0]["keep"]["key"]
+        drop = found["items"][0]["drop"]["key"]
+        status, merged = self._post(
+            "/api/memory/merge", {"keep": keep, "drop": drop}
+        )
+        self.assertEqual(status, 200, merged)
+        self.assertEqual(merged["dropped"], drop)
+
+        status, found = self._get("/api/memory/duplicates")
+        self.assertEqual(status, 200, found)
+        self.assertEqual(found["items"], [])
+
     def test_calendar_feed_is_served(self):
         response = self.client.get("/api/calendar.ics", headers=_auth())
 

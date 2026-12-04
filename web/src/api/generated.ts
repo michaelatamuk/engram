@@ -1257,6 +1257,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Similar facts that can be merged */
+        get: operations["duplicates_api_memory_duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge a duplicate fact into another */
+        post: operations["merge_api_memory_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/memory/forget": {
         parameters: {
             query?: never;
@@ -1896,6 +1930,22 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** DuplicatePair */
+        DuplicatePair: {
+            keep: components["schemas"]["Fact"];
+            drop: components["schemas"]["Fact"];
+            /** Score */
+            score: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DuplicatesResponse */
+        DuplicatesResponse: {
+            /** Items */
+            items: components["schemas"]["DuplicatePair"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** EntitiesResponse */
         EntitiesResponse: {
             /** Items */
@@ -2473,6 +2523,26 @@ export interface components {
             created: string;
             /** Snippet */
             snippet: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MergeRequest */
+        MergeRequest: {
+            /** Keep */
+            keep: string;
+            /** Drop */
+            drop: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MergeResponse */
+        MergeResponse: {
+            /** Kept */
+            kept: string;
+            /** Dropped */
+            dropped: string;
+            /** Path */
+            path: string;
         } & {
             [key: string]: unknown;
         };
@@ -6014,6 +6084,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Fact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicates_api_memory_duplicates_get: {
+        parameters: {
+            query?: {
+                threshold?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicatesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_api_memory_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeResponse"];
                 };
             };
             /** @description Validation Error */

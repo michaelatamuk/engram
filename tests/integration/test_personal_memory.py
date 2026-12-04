@@ -264,6 +264,31 @@ class PersonalMemoryTest(unittest.TestCase):
         with self.assertRaises(EngramError):
             api.confirm_fact(self.cfg, "missing")
 
+    def test_duplicate_facts_can_be_merged(self):
+        api.remember_fact(
+            self.cfg, "My birthday is July 30.", key="birthday"
+        )
+        api.remember_fact(
+            self.cfg, "My birthday is on July 30.", key="birthday-copy"
+        )
+        api.remember_fact(self.cfg, "I prefer tea.", key="tea")
+
+        pairs = api.duplicate_facts(self.cfg)
+        self.assertEqual(len(pairs), 1)
+        keys = {pairs[0]["keep"]["key"], pairs[0]["drop"]["key"]}
+        self.assertEqual(keys, {"birthday", "birthday-copy"})
+        self.assertGreaterEqual(pairs[0]["score"], 0.8)
+
+        result = api.merge_facts(self.cfg, "birthday", "birthday-copy")
+        self.assertEqual(result["dropped"], "birthday-copy")
+        self.assertEqual(api.duplicate_facts(self.cfg), [])
+        self.assertTrue(api.why_fact(self.cfg, "birthday-copy")["forgotten"])
+
+        with self.assertRaises(EngramError):
+            api.merge_facts(self.cfg, "birthday", "birthday")
+        with self.assertRaises(EngramError):
+            api.merge_facts(self.cfg, "birthday", "missing")
+
 
 if __name__ == "__main__":
     unittest.main()

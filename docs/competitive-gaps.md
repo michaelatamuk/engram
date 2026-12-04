@@ -240,7 +240,9 @@ turn the vault into a scoped, auditable long-term memory.
   hides a fact from recall/digest, and updates record `valid_from` +
   `supersedes` on `main`; decay is open.
 - [ ] **M6 - Consolidation and decay.** Dedupe, merge proposals, salience,
-  contradictions. Depends: K4. `L`.
+  contradictions. Depends: K4. `L`. Annual decay, stale review, confirmation
+  and same-scope duplicate merge are on `main`; salience and contradictions
+  are open.
 - [ ] **M7 - Memory quality eval.** Precision/recall, stale facts, leakage,
   approval bypass, cost. Depends: A1. `M`.
 - [ ] **M8 - Memory inspector UI.** Extend U6 with scopes, provenance, edit,

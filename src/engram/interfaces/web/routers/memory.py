@@ -7,12 +7,15 @@ from fastapi import APIRouter, Query, Request
 from .... import api
 from ..contracts.memory import (
     ConfirmRequest,
+    DuplicatesResponse,
     EntitiesResponse,
     Fact,
     ForgetRequest,
     ForgetResponse,
     MemoryRebuildResponse,
     MemoryRecord,
+    MergeRequest,
+    MergeResponse,
     RecallResponse,
     RememberRequest,
     RememberResponse,
@@ -134,6 +137,37 @@ def confirm(request: Request, payload: ConfirmRequest) -> Fact:
         return Fact.model_validate(api.confirm_fact(cfg, payload.key))
     except RuntimeError as exc:
         fail(404, str(exc))
+
+
+@router.get(
+    "/api/memory/duplicates",
+    response_model=DuplicatesResponse,
+    openapi_extra={"summary": "Similar facts that can be merged"},
+)
+def duplicates(
+    request: Request,
+    threshold: float = Query(default=0.8, ge=0.5, le=1.0),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> DuplicatesResponse:
+    cfg = cfg_of(request)
+    return DuplicatesResponse.model_validate(
+        {"items": api.duplicate_facts(cfg, threshold, limit)}
+    )
+
+
+@router.post(
+    "/api/memory/merge",
+    response_model=MergeResponse,
+    openapi_extra={"summary": "Merge a duplicate fact into another"},
+)
+def merge(request: Request, payload: MergeRequest) -> MergeResponse:
+    cfg = cfg_of(request)
+    try:
+        return MergeResponse.model_validate(
+            api.merge_facts(cfg, payload.keep, payload.drop)
+        )
+    except RuntimeError as exc:
+        fail(400, str(exc))
 
 
 @router.post(

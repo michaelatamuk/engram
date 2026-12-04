@@ -1,8 +1,18 @@
 import { useSignal } from "@preact/signals";
 
 import { api } from "../../api/client";
-import type { Fact, WhyRecord } from "../../api/endpoints/memory";
+import type {
+  DuplicatePair,
+  Fact,
+  WhyRecord,
+} from "../../api/endpoints/memory";
 import { pushToast } from "../../store";
+import {
+  DuplicateFacts,
+  FactList,
+  StaleFacts,
+  WhyPanel,
+} from "./fact-panels";
 
 export function PersonalFactsPanel() {
   const fact = useSignal("");
@@ -13,6 +23,7 @@ export function PersonalFactsPanel() {
   const recallScope = useSignal("");
   const recalled = useSignal<Fact[] | null>(null);
   const stale = useSignal<Fact[] | null>(null);
+  const duplicates = useSignal<DuplicatePair[] | null>(null);
   const whyRecord = useSignal<WhyRecord | null>(null);
   const busy = useSignal("");
   const error = useSignal("");
@@ -63,6 +74,41 @@ export function PersonalFactsPanel() {
     busy.value = "stale";
     try {
       stale.value = (await api.stale()).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const findDuplicates = async () => {
+    busy.value = "duplicates";
+    try {
+      duplicates.value = (await api.duplicates()).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const mergeFact = async (keep: string, drop: string) => {
+    if (!window.confirm(`Merge ${drop} into ${keep}? ${drop} is forgotten.`)) {
+      return;
+    }
+    busy.value = `merge:${drop}`;
+    try {
+      await api.merge(keep, drop);
+      pushToast(`Merged ${drop} into ${keep}`);
+      duplicates.value = (await api.duplicates()).items;
+      stale.value = (await api.stale()).items;
+      if (recalled.value !== null) {
+        recalled.value = (
+          await api.recall(recallQuery.value, 10, recallScope.value)
+        ).items;
+      }
       error.value = "";
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -200,112 +246,33 @@ export function PersonalFactsPanel() {
         >
           {busy.value === "stale" ? "Loading…" : "Review stale"}
         </button>
+        <button
+          class="button ghost"
+          type="button"
+          disabled={busy.value !== ""}
+          onClick={() => void findDuplicates()}
+        >
+          {busy.value === "duplicates" ? "Checking…" : "Find duplicates"}
+        </button>
       </div>
-      {recalled.value === null ? null : recalled.value.length === 0 ? (
-        <p class="muted">Nothing remembered for that query.</p>
-      ) : (
-        <ul>
-          {recalled.value.map((item) => (
-            <li key={item.path}>
-              <strong>{item.key}</strong>{" "}
-              <span class="muted">
-                {item.text} · {item.path} · {item.scope}
-                {item.remind ? ` · ${item.remind}` : ""}
-                {item.expires ? ` · until ${item.expires}` : ""}
-                {item.confirmed
-                  ? ` · strength ${item.strength.toFixed(2)}`
-                  : ""}
-              </span>{" "}
-              <button
-                class="chip"
-                type="button"
-                disabled={busy.value !== ""}
-                onClick={() => void explainFact(item.key)}
-              >
-                Why
-              </button>{" "}
-              <button
-                class="chip"
-                type="button"
-                disabled={busy.value !== ""}
-                onClick={() => void forgetFact(item.key)}
-              >
-                Forget
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {stale.value === null ? null : stale.value.length === 0 ? (
-        <p class="muted">Nothing needs a review.</p>
-      ) : (
-        <div class="panel">
-          <h4>Facts to review</h4>
-          <ul>
-            {stale.value.map((item) => (
-              <li key={item.path}>
-                <strong>{item.key}</strong>{" "}
-                <span class="muted">
-                  {item.text} · confirmed {item.confirmed || "never"} · strength{" "}
-                  {item.strength.toFixed(2)}
-                </span>{" "}
-                <button
-                  class="chip"
-                  type="button"
-                  disabled={busy.value !== ""}
-                  onClick={() => void confirmFact(item.key)}
-                >
-                  Confirm
-                </button>{" "}
-                <button
-                  class="chip"
-                  type="button"
-                  disabled={busy.value !== ""}
-                  onClick={() => void forgetFact(item.key)}
-                >
-                  Forget
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {whyRecord.value ? (
-        <div class="panel">
-          <h3>{whyRecord.value.key}</h3>
-          <p class="muted">
-            {whyRecord.value.path} · {whyRecord.value.scope} · created{" "}
-            {whyRecord.value.created.slice(0, 10)} · source{" "}
-            {whyRecord.value.source}
-            {whyRecord.value.valid_from
-              ? ` · valid from ${whyRecord.value.valid_from.slice(0, 10)}`
-              : ""}
-            {whyRecord.value.expires
-              ? ` · expires ${whyRecord.value.expires}`
-              : ""}
-            {whyRecord.value.supersedes
-              ? ` · supersedes ${whyRecord.value.supersedes.slice(0, 12)}`
-              : ""}
-          </p>
-          {whyRecord.value.forgotten ? (
-            <p class="muted">
-              Forgotten{whyRecord.value.reason ? `: ${whyRecord.value.reason}` : ""}
-            </p>
-          ) : (
-            <p>{whyRecord.value.text}</p>
-          )}
-          <p class="muted">Revisions</p>
-          <ul>
-            {whyRecord.value.revisions.map((revision) => (
-              <li key={revision.sha}>
-                <span class="muted">
-                  {revision.sha.slice(0, 12)} · {revision.created}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <FactList
+        items={recalled.value}
+        busy={busy}
+        onWhy={(key) => void explainFact(key)}
+        onForget={(key) => void forgetFact(key)}
+      />
+      <StaleFacts
+        items={stale.value}
+        busy={busy}
+        onConfirm={(key) => void confirmFact(key)}
+        onForget={(key) => void forgetFact(key)}
+      />
+      <DuplicateFacts
+        items={duplicates.value}
+        busy={busy}
+        onMerge={(keep, drop) => void mergeFact(keep, drop)}
+      />
+      <WhyPanel record={whyRecord.value} />
       {error.value ? <p class="panel warning">{error.value}</p> : null}
     </div>
   );

@@ -74,6 +74,27 @@ class ConfirmRequest(Body):
     key: str
 
 
+class DuplicatePair(Model):
+    keep: Fact
+    drop: Fact
+    score: float
+
+
+class DuplicatesResponse(Model):
+    items: list[DuplicatePair]
+
+
+class MergeRequest(Body):
+    keep: str
+    drop: str
+
+
+class MergeResponse(Model):
+    kept: str
+    dropped: str
+    path: str
+
+
 class ForgetRequest(Body):
     key: str
     reason: str = ""

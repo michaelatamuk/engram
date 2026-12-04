@@ -36,6 +36,12 @@ export type Fact = {
   text: string;
 };
 
+export type DuplicatePair = {
+  keep: Fact;
+  drop: Fact;
+  score: number;
+};
+
 export type FactRevision = {
   sha: string;
   created: string;
@@ -90,6 +96,15 @@ export const memoryApi = {
     ),
   confirm: (key: string) =>
     postJson<Fact>("/api/memory/confirm", { key }),
+  duplicates: (threshold = 0.8, limit = 20) =>
+    getJson<{ items: DuplicatePair[] }>(
+      `/api/memory/duplicates?threshold=${threshold}&limit=${limit}`,
+    ),
+  merge: (keep: string, drop: string) =>
+    postJson<{ kept: string; dropped: string; path: string }>(
+      "/api/memory/merge",
+      { keep, drop },
+    ),
   forget: (key: string, reason = "") =>
     postJson<{ path: string; trashed: string }>("/api/memory/forget", {
       key,
