@@ -1,6 +1,12 @@
 import type { ReaderController } from "../../hooks/use-reader";
 import { focusMode, navigate, toggleFocus } from "../../store";
 
+const STATUSES = [
+  { value: "unread", label: "Unread" },
+  { value: "reading", label: "Reading" },
+  { value: "done", label: "Done" },
+] as const;
+
 export function ReaderToolbar({
   path,
   controller,
@@ -12,29 +18,31 @@ export function ReaderToolbar({
 
   return (
     <div class="reader-head">
-      <p class="muted">{path}</p>
-      <div class="toolbar">
+      <div class="reader-meta">
         <button
-          class="button ghost"
+          class="linkish"
           type="button"
-          onClick={() => updateStatus("unread")}
+          onClick={() => navigate({ name: "reading" })}
         >
-          Unread
+          ← Library
         </button>
-        <button
-          class="button ghost"
-          type="button"
-          onClick={() => updateStatus("reading")}
-        >
-          Reading
-        </button>
-        <button
-          class="button ghost"
-          type="button"
-          onClick={() => updateStatus("done")}
-        >
-          Done
-        </button>
+        <span class="muted">{path}</span>
+      </div>
+      <div class="toolbar reader-actions">
+        <fieldset class="segmented">
+          <legend class="visually-hidden">Reading status</legend>
+          {STATUSES.map((status) => (
+            <button
+              key={status.value}
+              type="button"
+              class={savedAs.value === status.value ? "on" : ""}
+              aria-pressed={savedAs.value === status.value}
+              onClick={() => updateStatus(status.value)}
+            >
+              {status.label}
+            </button>
+          ))}
+        </fieldset>
         <button
           class="button ghost"
           type="button"
@@ -52,7 +60,6 @@ export function ReaderToolbar({
           Edit source
         </button>
       </div>
-      {savedAs.value ? <p class="muted">Status: {savedAs.value}</p> : null}
     </div>
   );
 }

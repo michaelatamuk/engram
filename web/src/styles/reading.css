@@ -45,6 +45,37 @@
   overflow-wrap: anywhere;
 }
 
+.reader-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reader-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.reader-actions {
+  align-items: center;
+  margin: 0;
+}
+
+.linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.linkish:hover {
+  text-decoration: underline;
+}
+
 .hl {
   background: color-mix(in srgb, var(--amber) 45%, transparent);
   color: inherit;

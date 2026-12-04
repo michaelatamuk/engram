@@ -86,7 +86,6 @@ folder you already keep.
 | Today | Notes | Library |
 |:--:|:--:|:--:|
 | <img src="docs/images/today.png" width="272" alt="Today: tasks, reviews and what to revisit"> | <img src="docs/images/notes.png" width="272" alt="Notes: titles, filters and saved views"> | <img src="docs/images/reader.png" width="272" alt="Library: read, highlight and comment in place"> |
-| Tasks, reviews and what to revisit. | Titles, filters and saved views. | Read, highlight and comment in place. |
 
 ## Is engram for you?
 

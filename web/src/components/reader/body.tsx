@@ -96,6 +96,7 @@ export function ReaderBody({
               {article.author ? ` · ${article.author}` : ""}
             </p>
           ) : null}
+          <p class="reader-hint">Select a passage to highlight it.</p>
           <div class="reader-text">
             {highlighted(body, shifted)}
           </div>
