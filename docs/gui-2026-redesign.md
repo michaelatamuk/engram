@@ -447,7 +447,9 @@ These are the core loops; they are not secondary screens.
 Library and reader:
 
 - prose 16–17 px, 65–75 ch, line-height 1.6–1.7, paragraph rhythm;
-- sticky outline only when it does not reduce the measure;
+- the article aligns to the content grid, not the centre of the window;
+  highlights live in a sticky right panel on wide screens and stack below on
+  narrow ones;
 - focus mode hides nav, sidebar and metadata;
 - highlight palette works in light and dark; add a non-color cue (underline,
   icon or label);

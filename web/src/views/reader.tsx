@@ -53,8 +53,12 @@ export function ReaderView({ path }: { path: string }) {
         </div>
       ) : null}
 
-      <ReaderBody path={path} controller={controller} />
-      <ReaderHighlights controller={controller} />
+      <div class="reader-layout">
+        <div class="reader-main">
+          <ReaderBody path={path} controller={controller} />
+        </div>
+        <ReaderHighlights controller={controller} />
+      </div>
     </div>
   );
 }
