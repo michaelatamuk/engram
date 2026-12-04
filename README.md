@@ -62,7 +62,7 @@ You already have the notes. engram makes them answer back.
   passage behind it.
 - **A reading loop, not a graveyard.** Save articles and PDFs, highlight,
   comment, and resurface them in review.
-- **Yours, on disk.** Markdown, ordinary attachments and a disposable index. No
+- **Yours, on disk.** Markdown, plain attachments and a disposable index. No
   account, no telemetry.
 
 Not another notes app: a retrieval and reading layer over the folder you
