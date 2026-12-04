@@ -169,6 +169,7 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(
             listed["items"][0]["fact_scopes"], ["project:engram", "user"]
         )
+        self.assertEqual(listed["items"][0]["calls_today"], 0)
         self.assertNotIn("token", listed["items"][0])
 
         status, revoked = self._post(

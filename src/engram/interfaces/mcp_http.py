@@ -38,6 +38,9 @@ class _Guard:
         self.token = token
         self.server_scopes = server_scopes
         self.limit = max(limit, 1)
+        self.daily_limit = max(
+            int(os.getenv("ENGRAM_MCP_DAILY_CALLS", "500")), 1
+        )
         self.cfg = cfg or config.load()
         self.hits: dict[str, list[float]] = defaultdict(list)
 
@@ -110,6 +113,17 @@ class _Guard:
             return
         recent.append(now)
         self.hits[ip] = recent
+        try:
+            calls = api.bump_mcp_call(self.cfg, agent)
+        except Exception:
+            calls = 0
+        if calls > self.daily_limit:
+            await JSONResponse(
+                {"error": "daily call budget exhausted"},
+                status_code=429,
+                headers={"Retry-After": "3600"},
+            )(scope, receive, send)
+            return
         token = _CURRENT_SCOPES.set(frozenset(scopes))
         agent_token = _CURRENT_AGENT.set(agent)
         fact_token = _CURRENT_FACT_SCOPES.set(frozenset(fact_scopes))

@@ -17,6 +17,7 @@ export type AgentToken = {
   created: string;
   last_used: string;
   revoked: boolean;
+  calls_today: number;
 };
 
 export const agentsApi = {

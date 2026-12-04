@@ -9,6 +9,7 @@ import sqlite3
 from ...config import Settings
 from ...core.errors import EngramError
 from ...store import sqlite
+from ...store.sqlite import token_usage
 from ...store.sqlite import tokens as token_store
 from ..clock import now
 from ..knowledge.personal import validate_scope
@@ -80,9 +81,11 @@ def create_token(
 
 
 def list_tokens(cfg: Settings) -> list[dict]:
+    day = now()[:10]
     conn = sqlite.connect(cfg.db_path)
     try:
         rows = token_store.list_all(conn)
+        usage = token_usage.all_today(conn, day)
     finally:
         conn.close()
     return [
@@ -97,9 +100,21 @@ def list_tokens(cfg: Settings) -> list[dict]:
             "created": row["created"],
             "last_used": row["last_used"] or "",
             "revoked": bool(row["revoked"]),
+            "calls_today": usage.get(row["name"], 0),
         }
         for row in rows
     ]
+
+
+def bump_mcp_call(cfg: Settings, agent: str) -> int:
+    day = now()[:10]
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        count = token_usage.bump(conn, agent, day)
+        conn.commit()
+    finally:
+        conn.close()
+    return count
 
 
 def revoke_token(cfg: Settings, name: str) -> dict:

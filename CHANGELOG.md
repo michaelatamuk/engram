@@ -75,7 +75,8 @@ settings keys and canonical routes are unchanged; see
   name. Personal facts carry `user`, `project:<id>` or `session:<id>` scopes,
   and recall can filter by scope. MCP `recall_memory` accepts a scope;
   `propose_forget_memory` queues a human-approved forget. Tokens carry fact
-  scopes and cannot read/remember/forget facts outside them.
+  scopes and cannot read/remember/forget facts outside them. Each token has a
+  daily call budget, shown as calls today in Agent tokens.
 - Open markdown tasks accept `@due(YYYY-MM-DD)`; the digest sorts them by due
   date and keeps overdue tasks visible. `engram ics`, `/api/calendar.ics` and
   Settings → Calendar export tasks and annual reminders as iCalendar.

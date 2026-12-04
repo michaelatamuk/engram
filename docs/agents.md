@@ -120,8 +120,9 @@ prompt text. **Settings → Agent activity** lists the latest calls with their
 agent/token, transport, status and duration.
 
 The HTTP transport allows 120 calls per minute per client by default; change it
-with `ENGRAM_MCP_RATE_LIMIT`. The stdio transport is local and is not rate
-limited.
+with `ENGRAM_MCP_RATE_LIMIT`. Each agent also has a daily budget
+(`ENGRAM_MCP_DAILY_CALLS`, default 500); Agent tokens shows calls used today.
+The stdio transport is local and is not rate limited.
 
 ## Contract versioning
 

@@ -85,6 +85,7 @@ class AgentToken(Model):
     created: str
     last_used: str = ""
     revoked: bool
+    calls_today: int = 0
 
 
 class AgentTokensResponse(Model):

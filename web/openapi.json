@@ -3505,6 +3505,11 @@
           "revoked": {
             "type": "boolean",
             "title": "Revoked"
+          },
+          "calls_today": {
+            "type": "integer",
+            "title": "Calls Today",
+            "default": 0
           }
         },
         "additionalProperties": true,

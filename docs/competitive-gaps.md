@@ -191,8 +191,9 @@ format, a storage ADR, export, accessibility and a 2.0 slot.
   traces. `L`. Exit: a remote MCP client cannot write without approval; every
   tool call is audited; read-only client works; current stdio tools keep
   working. Streamable HTTP, bearer auth, server-level `ENGRAM_MCP_SCOPES`,
-  `propose_note` approval, audit, rate limits and `docs/agents.md` are on
-  `main`; per-agent scopes and trace/budget tables are open.
+  `propose_note` approval, audit, rate limits, per-agent tokens with fact
+  scopes, a daily call budget and `docs/agents.md` are on `main`; full trace
+  tables are open.
 - [ ] **A1 - Agent evaluation and traces.** Depends: A0 trace schema. `M`.
   Exit: 50 tasks/100 questions with task success, citation support, tool errors,
   cost, p50/p95 and injection canaries; fake-model deterministic gate plus a

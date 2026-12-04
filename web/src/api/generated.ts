@@ -1566,6 +1566,11 @@ export interface components {
             last_used: string;
             /** Revoked */
             revoked: boolean;
+            /**
+             * Calls Today
+             * @default 0
+             */
+            calls_today: number;
         } & {
             [key: string]: unknown;
         };

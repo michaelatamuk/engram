@@ -55,7 +55,8 @@ def _cmd_mcp_token(args) -> int:
         used = item["last_used"][:19] or "never"
         print(
             f"{item['name']}  {','.join(item['scopes'])}  "
-            f"facts {','.join(item['fact_scopes'])}  {state}  uses {used}"
+            f"facts {','.join(item['fact_scopes'])}  {state}  "
+            f"calls today {item['calls_today']}  uses {used}"
         )
     return 0
 

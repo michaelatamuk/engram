@@ -41,6 +41,10 @@ class McpTokenTest(unittest.TestCase):
         resolved = api.resolve_token(self.cfg, created["token"])
         self.assertEqual(resolved["scopes"], ["read", "propose"])
         self.assertEqual(resolved["fact_scopes"], ["user"])
+
+        api.bump_mcp_call(self.cfg, "laptop-agent")
+        api.bump_mcp_call(self.cfg, "laptop-agent")
+        self.assertEqual(api.list_tokens(self.cfg)[0]["calls_today"], 2)
         self.assertFalse(api.list_tokens(self.cfg)[0]["last_used"] == "")
 
         api.revoke_token(self.cfg, "laptop-agent")

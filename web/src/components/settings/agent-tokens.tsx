@@ -140,7 +140,8 @@ export function AgentTokensPanel() {
               <span class="muted">
                 {item.scopes.join(",")} · facts{" "}
                 {item.fact_scopes.join(",")} ·{" "}
-                {item.revoked ? "revoked" : "active"}
+                {item.revoked ? "revoked" : "active"} · {item.calls_today}{" "}
+                today
                 {item.last_used
                   ? ` · used ${item.last_used.slice(0, 19).replace("T", " ")}`
                   : " · never used"}
