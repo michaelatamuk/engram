@@ -33,10 +33,11 @@
 <summary>Contents</summary>
 
 - [Why engram](#why-engram)
-- [Quick start](#quick-start)
 - [What you get](#what-you-get)
+- [Quick start](#quick-start)
 - [See it](#see-it)
 - [Is engram for you?](#is-engram-for-you)
+- [How it works](#how-it-works)
 - [Privacy](#privacy)
 - [Docs](#docs)
 - [Status](#status)
@@ -61,15 +62,20 @@ index** next to the vault, then adds the things a folder cannot:
 - **Keep it portable** — delete `data/`, rebuild the index, keep every note.
   No cloud account, no proprietary database, no telemetry.
 
-```mermaid
-flowchart LR
-  V["vault/<br/>plain .md"] --> P["parse &amp; chunk"]
-  P --> I[("SQLite<br/>FTS5 + vectors")]
-  I --> R["hybrid retrieval<br/>+ optional rerank"]
-  R --> A["answer<br/>with numbered sources"]
-  I --> U["GUI · CLI · MCP<br/>reader · review · daily"]
-  A --> U
-```
+engram is not another notes app. It is a retrieval and reading layer over the
+folder you already keep.
+
+## What you get
+
+| | |
+|---|---|
+| **Capture** | Browser hotkey and bookmarklet, phone share target, Telegram, voice, files, URLs, IMAP email and calendar invites. Offline captures queue and flush on reconnect. |
+| **Search and answer** | One global field on every page; FTS5 and vectors fused with reciprocal rank fusion; `tag:`/`path:`/`after:` filters; result scopes for notes, highlights and tags; **Generate answer** streams a cited response. |
+| **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash, a link graph and revocable read-only share links. |
+| **Library and review** | Saved articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
+| **Remember** | Personal facts (`engram remember`) with annual reminders and expiry, entities, mentions, salience and "what do I know about X" across the vault. |
+| **Today and healthy** | A daily briefing with open tasks, due dates, repeats and upcoming meetings; Today's note from a template; a weekly review note; an iCalendar feed; and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
+| **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; plain and password-encrypted backup, restore, vault and static-site export; git status/commit/pull/push in Settings; no telemetry. |
 
 ## Quick start
 
@@ -102,7 +108,7 @@ engram serve
 > `serve` produces a mismatch and an empty search. Set `ENGRAM_EMBED` once in
 > the environment or in `settings.toml` and keep it stable.
 
-Want the exact `atlas` demo from the GIF? Copy
+Want the exact `atlas` demo from the screenshots? Copy
 [`examples/vault/`](examples/vault/) over `vault/` (or point `ENGRAM_VAULT` at
 it) and run `engram ingest`. Otherwise use a term from your own notes.
 
@@ -144,18 +150,6 @@ engram ask "what did I decide about index storage?"
 Or change it in **Settings → Answers**. A chat-model change does not re-index.
 An embedding-model change does: run `engram ingest --reset`.
 
-## What you get
-
-| | |
-|---|---|
-| **Capture** | Browser hotkey and bookmarklet, phone share target, Telegram, voice, files, URLs, IMAP email and calendar invites. Offline captures queue and flush on reconnect. |
-| **Search and answer** | One global field on every page; FTS5 and vectors fused with reciprocal rank fusion; `tag:`/`path:`/`after:` filters; result scopes for notes, highlights and tags; **Generate answer** streams a cited response. |
-| **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash, a link graph and revocable read-only share links. |
-| **Library and review** | Saved articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
-| **Remember** | Personal facts (`engram remember`) with annual reminders and expiry, entities, mentions, salience and "what do I know about X" across the vault. |
-| **Today and healthy** | A daily briefing with open tasks, due dates, repeats and upcoming meetings; Today's note from a template; a weekly review note; an iCalendar feed; and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
-| **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; plain and password-encrypted backup, restore, vault and static-site export; git status/commit/pull/push in Settings; no telemetry. |
-
 ## See it
 
 <p align="center">
@@ -196,6 +190,22 @@ on your machine on purpose.
 | Outlining, daily notes and a local graph | Logseq |
 | Read-it-later and highlights | Readwise Reader |
 | Search, cited answers and agents over your own markdown | engram |
+
+## How it works
+
+Markdown and attachments stay in `vault/`; the SQLite index in `data/` is
+disposable and can be rebuilt at any time. A model change affects only the
+index, never a note.
+
+```mermaid
+flowchart LR
+  V["vault/<br/>plain .md"] --> P["parse &amp; chunk"]
+  P --> I[("SQLite<br/>FTS5 + vectors")]
+  I --> R["hybrid retrieval<br/>+ optional rerank"]
+  R --> A["answer<br/>with numbered sources"]
+  I --> U["GUI · CLI · MCP<br/>library · review · today"]
+  A --> U
+```
 
 ## Privacy
 
