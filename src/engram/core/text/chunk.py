@@ -102,6 +102,31 @@ def _is_fence(block: str) -> bool:
     return block.lstrip().startswith(_FENCE_PREFIXES)
 
 
+def _split_fence(block: str, size: int):
+    """Split a very large fenced block at line boundaries, keeping the fence."""
+    lines = block.splitlines()
+    opening = lines[0]
+    closing = lines[-1] if _is_fence(lines[-1]) else ""
+    body = lines[1:-1] if closing else lines[1:]
+    if not body:
+        yield block
+        return
+    budget = max(40, size - len(opening) - len(closing) - 2)
+    chunks: list[list[str]] = []
+    current: list[str] = []
+    for line in body:
+        candidate = "\n".join([*current, line])
+        if current and len(candidate) > budget:
+            chunks.append(current)
+            current = [line]
+        else:
+            current.append(line)
+    if current:
+        chunks.append(current)
+    for chunk in chunks:
+        yield f"{opening}\n" + "\n".join(chunk) + f"\n{closing or opening[:3]}"
+
+
 def _split_text(text: str, size: int, overlap: int):
     if overlap < 0 or overlap >= size:
         overlap = 0
@@ -127,7 +152,13 @@ def windows(text: str, size: int, overlap: int):
         if buffer:
             yield buffer
 
-        if len(block) <= size or _is_fence(block):
+        if _is_fence(block):
+            if len(block) <= max(size * 4, 2000):
+                buffer = block
+            else:
+                yield from _split_fence(block, size)
+                buffer = ""
+        elif len(block) <= size:
             buffer = block
         else:
             yield from _split_text(block, size, overlap)

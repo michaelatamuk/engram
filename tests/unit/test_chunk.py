@@ -35,6 +35,23 @@ class ChunkTest(unittest.TestCase):
         self.assertTrue(pieces[0].startswith("```python"))
         self.assertTrue(pieces[0].rstrip().endswith("```"))
 
+    def test_large_code_fence_is_split_into_fenced_chunks(self):
+        code = (
+            "```python\n"
+            + "\n".join(f"value_{i} = {i}" for i in range(400))
+            + "\n```"
+        )
+
+        pieces = list(chunk.windows(code, size=200, overlap=0))
+
+        self.assertGreater(len(pieces), 1)
+        for piece in pieces:
+            self.assertTrue(piece.startswith("```python"))
+            self.assertTrue(piece.rstrip().endswith("```"))
+        joined = "\n".join(pieces)
+        self.assertIn("value_0 = 0", joined)
+        self.assertIn("value_399 = 399", joined)
+
     def test_small_blocks_are_packed_together(self):
         text = "one\n\ntwo\n\nthree"
         pieces = list(chunk.windows(text, size=100, overlap=0))
