@@ -59,6 +59,23 @@ def pdf_response(request: Request, rel: str) -> Response:
     )
 
 
+def site_response(request: Request) -> Response:
+    cfg = cfg_of(request)
+    try:
+        result = api.export_site_bytes(cfg)
+    except RuntimeError as exc:
+        fail(500, str(exc))
+    return secure(
+        Response(
+            result["data"],
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="{result["filename"]}"'
+            },
+        )
+    )
+
+
 def vault_response(request: Request) -> Response:
     cfg = cfg_of(request)
     try:

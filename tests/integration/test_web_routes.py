@@ -6,8 +6,10 @@ the routers so the HTTP layer itself stays covered.
 """
 
 import base64
+import io
 import tempfile
 import unittest
+import zipfile
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -184,6 +186,13 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/calendar", response.headers["content-type"])
         self.assertIn("BEGIN:VCALENDAR", response.text)
+
+    def test_export_site_zip(self):
+        response = self.client.get("/api/export/site", headers=_auth())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(zipfile.is_zipfile(io.BytesIO(response.content)))
+        self.assertIn("attachment", response.headers["content-disposition"])
 
     def test_calendar_feed_token_grants_anonymous_read(self):
         response = self.client.get("/api/calendar.ics")

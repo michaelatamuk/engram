@@ -173,6 +173,7 @@ from .application.operations.backup import (  # noqa: F401
     backup,
     export_digest,
     export_note,
+    export_site_bytes,
     export_vault_bytes,
     restore,
 )

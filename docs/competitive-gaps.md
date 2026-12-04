@@ -277,8 +277,8 @@ turn the vault into a scoped, auditable long-term memory.
   arbitrary code in the server process.
 - [ ] **T6 - Publish/export.** Depends: export. `M`. Exit: static read-only
   site/zip; no auth bypass; explicitly not multi-user collaboration.
-  Revocable read-only single-note links are on `main`; a whole-site export and
-  custom domains are open.
+  Revocable read-only single-note links and a whole-vault static-site zip are
+  on `main`; custom domains and a hosted site are open.
 
 **Minimum viable next six:** `C0`, `C1`, `C2`, `K1`, `K3`, `A0`. Everything
 else can wait.

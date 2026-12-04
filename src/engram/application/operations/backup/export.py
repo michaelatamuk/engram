@@ -5,6 +5,7 @@ from __future__ import annotations
 import html as html_lib
 import re
 import tempfile
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -38,7 +39,9 @@ a{color:#8a5a12}
 """.strip()
 
 
-def _wikilinks(text: str) -> str:
+def _wikilinks(
+    text: str, href_for: Callable[[str], str | None] | None = None
+) -> str:
     def replace(match: re.Match[str]) -> str:
         target = match.group(2).strip()
         if not target:
@@ -46,18 +49,40 @@ def _wikilinks(text: str) -> str:
         path = target.replace("\\", "/")
         if not path.lower().endswith(".md"):
             path += ".md"
-        href = quote(path, safe="/")
+        label = (match.group(4) or target).strip().replace("]", "\\]")
+        if href_for is not None:
+            href = href_for(path)
+            if href is None:
+                return label
+        else:
+            href = quote(path, safe="/")
         anchor = (match.group(3) or "").strip()
         if anchor:
             href += "#" + quote(anchor, safe="")
-        label = (match.group(4) or target).strip().replace("]", "\\]")
         return f"[{label}]({href})"
 
     return _WIKILINK.sub(replace, text)
 
 
+def render_body(
+    body: str, href_for: Callable[[str], str | None] | None = None
+) -> str:
+    return _MARKDOWN.render(_wikilinks(body, href_for))
+
+
+def render_page(title: str, body_html: str) -> str:
+    return (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        f"<title>{html_lib.escape(title)}</title>"
+        f"<style>{_STYLE}</style></head><body>"
+        f"<h1>{html_lib.escape(title)}</h1>"
+        + body_html
+        + "</body></html>"
+    )
+
+
 def _render_body(body: str) -> str:
-    return _MARKDOWN.render(_wikilinks(body))
+    return render_body(body)
 
 
 def export_note(cfg: Settings, rel: str, as_html: bool = False) -> dict:
@@ -69,14 +94,7 @@ def export_note(cfg: Settings, rel: str, as_html: bool = False) -> dict:
         return {"text": text, "filename": Path(rel).name, "media": "text/markdown"}
     meta, body = frontmatter.split(text)
     title = str(meta.get("title") or Path(rel).stem)
-    html = (
-        "<!doctype html><html><head><meta charset='utf-8'>"
-        f"<title>{html_lib.escape(title)}</title>"
-        f"<style>{_STYLE}</style></head><body>"
-        f"<h1>{html_lib.escape(title)}</h1>"
-        + _render_body(body)
-        + "</body></html>"
-    )
+    html = render_page(title, _render_body(body))
     return {
         "text": html,
         "filename": Path(rel).with_suffix(".html").name,

@@ -8,7 +8,12 @@ from fastapi import FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from ..security import MAX_JSON_BODY, fail
-from .downloads import attachment_response, pdf_response, vault_response
+from .downloads import (
+    attachment_response,
+    pdf_response,
+    site_response,
+    vault_response,
+)
 from .files import file_response, index_response
 
 
@@ -34,6 +39,13 @@ def register(app: FastAPI) -> None:
     @app.get("/api/export/vault", openapi_extra={"summary": "Download the vault"})
     def export_vault(request: Request) -> Response:
         return vault_response(request)
+
+    @app.get(
+        "/api/export/site",
+        openapi_extra={"summary": "Download a read-only HTML site"},
+    )
+    def export_site(request: Request) -> Response:
+        return site_response(request)
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def static_or_get(full_path: str, request: Request) -> Response:

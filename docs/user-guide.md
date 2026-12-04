@@ -149,13 +149,16 @@ engram backup ~/engram-backup.zip          # vault + SHA-256 manifest
 engram backup ~/engram-backup.zip --with-index
 engram restore ~/engram-backup.zip         # refuses a non-empty vault
 engram export --vault ~/engram-vault.zip
+engram export --site ~/engram-site.zip
 engram export --note notes/atlas.md --html
 engram export --digest
 ```
 
-The Settings page exports the vault, a note or the digest as a download.
-`--html` renders headings, lists, code, tables and wikilinks; raw HTML in the
-note is escaped. `restore` verifies every checksum before writing and rebuilds
+The Settings page exports the vault, a note, the digest or a **read-only HTML
+site** as a download. The site zip has an index and one page per note; wikilinks
+are rewritten to the exported pages, missing targets become plain text, and
+duplicate note names get distinct pages. `--html` renders headings, lists, code,
+tables and wikilinks; raw HTML in the note is escaped. `restore` verifies every checksum before writing and rebuilds
 the index.
 
 ## Offline and phone

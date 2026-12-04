@@ -40,6 +40,9 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     export.add_argument("--vault", nargs="?", const="", default=None)
     export.add_argument("--note", default=None)
     export.add_argument("--digest", action="store_true")
+    export.add_argument(
+        "--site", action="store_true", help="export a read-only HTML site zip"
+    )
     export.add_argument("--html", action="store_true")
     export.add_argument("--out", default=None)
     export.set_defaults(func=settings._cmd_export)

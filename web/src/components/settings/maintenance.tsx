@@ -26,6 +26,9 @@ export function SettingsMaintenance({
         <a class="button ghost" href="/api/export/vault" download>
           Export vault
         </a>
+        <a class="button ghost" href="/api/export/site" download>
+          Export site
+        </a>
         <button
           class="button ghost"
           type="button"

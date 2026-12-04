@@ -3851,6 +3851,22 @@
           }
         }
       }
+    },
+    "/api/export/site": {
+      "get": {
+        "summary": "Download a read-only HTML site",
+        "operationId": "export_site_api_export_site_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

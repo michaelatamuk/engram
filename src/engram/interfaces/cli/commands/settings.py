@@ -100,6 +100,12 @@ def _cmd_export(args) -> int:
         target.write_bytes(result["data"])
         print(f"vault written to {target}")
         return 0
+    if args.site:
+        result = api.export_site_bytes(cfg)
+        target = Path(args.out or result["filename"])
+        target.write_bytes(result["data"])
+        print(f"site written to {target}")
+        return 0
     if args.note:
         result = api.export_note(cfg, args.note, as_html=args.html)
     elif args.digest:
