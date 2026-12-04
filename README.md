@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="web/public/icons/icon-192.png" width="84" alt="engram">
+  <img src="web/public/icons/icon-192.png" width="84" alt="Engram">
 </p>
 
-<h1 align="center">engram</h1>
+<h1 align="center">Engram</h1>
 
 <p align="center">
   <strong>Your notes stay markdown. Your memory gets a search engine.</strong><br>
@@ -20,7 +20,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 720px)" srcset="docs/images/hero-mobile-tile.svg">
-    <img src="docs/images/hero-2026-clean.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
+    <img src="docs/images/hero-2026-clean.svg" width="920" alt="Your folder becomes search, cited answers and review with Engram">
   </picture>
 </p>
 
@@ -35,10 +35,10 @@
 <details>
 <summary>Contents</summary>
 
-- [Why engram](#why-engram)
+- [Why Engram](#why-engram)
 - [What you get](#what-you-get)
 - [See it](#see-it)
-- [Is engram for you?](#is-engram-for-you)
+- [Is Engram for you?](#is-engram-for-you)
 - [Privacy](#privacy)
 - [Quick start](#quick-start)
 - [How it works](#how-it-works)
@@ -52,9 +52,9 @@
 
 ---
 
-## Why engram
+## Why Engram
 
-You already have the notes. engram makes them answer back.
+You already have the notes. Engram makes them answer back.
 
 - **Search that understands meaning.** Exact and semantic results in one ranked
   list.
@@ -94,7 +94,7 @@ review loop.
 ## See it
 
 <p align="center">
-  <img src="docs/images/demo.gif" width="820" alt="Demo: open engram, search for atlas, then open the note">
+  <img src="docs/images/demo.gif" width="820" alt="Demo: open Engram, search for atlas, then open the note">
 </p>
 
 | | |
@@ -102,7 +102,7 @@ review loop.
 | <strong>Find what you meant</strong><br><img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <strong>See how your notes connect</strong><br><img src="docs/images/graph-2026.png" width="440" alt="Link explorer: the neighbourhood around a note and its connections"> |
 | <strong>Everything you need today, in one place</strong><br><img src="docs/images/today.png" width="440" alt="Today: open tasks, due dates and reviews"> | <strong>Read once, remember later</strong><br><img src="docs/images/reader.png" width="440" alt="Reader: article, highlights and comments"> |
 
-## Is engram for you?
+## Is Engram for you?
 
 **Built for** people who keep notes as markdown, want local search and cited
 answers, read a lot, and are comfortable running a small local server.
@@ -116,11 +116,14 @@ It stays single-user and local on purpose.
 
 | If your centre of gravity is… | Reach for |
 |---|---|
-| A folder you fully own, with a strong editor and plugins | Obsidian — engram can share the same vault |
+| A folder you fully own, with a strong editor and plugins | Obsidian |
 | Databases, collaboration and a hosted workspace | Notion |
 | Outlining, daily notes and a local graph | Logseq |
 | Read-it-later and highlights | Readwise Reader |
-| Search, cited answers and agents over your own markdown | engram |
+| Search, cited answers and agents over your own markdown | Engram |
+
+Already in Obsidian? Point Engram at the same vault. It reads the folder
+without taking it over.
 
 ## Privacy
 
