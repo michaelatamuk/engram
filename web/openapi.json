@@ -697,6 +697,58 @@
         }
       }
     },
+    "/api/calendar/feed": {
+      "get": {
+        "summary": "Calendar feed token status",
+        "operationId": "feed_status_api_calendar_feed_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create or rotate the calendar feed token",
+        "operationId": "feed_create_api_calendar_feed_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedToken"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/feed/revoke": {
+      "post": {
+        "summary": "Revoke the calendar feed token",
+        "operationId": "feed_revoke_api_calendar_feed_revoke_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedRevoked"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/calendar.ics": {
       "get": {
         "summary": "iCalendar feed for tasks and reminders",
@@ -4692,6 +4744,68 @@
           "created"
         ],
         "title": "FactRevision"
+      },
+      "FeedRevoked": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "FeedRevoked"
+      },
+      "FeedStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "FeedStatus"
+      },
+      "FeedToken": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "token",
+          "path",
+          "created"
+        ],
+        "title": "FeedToken"
       },
       "FeedbackRequest": {
         "properties": {

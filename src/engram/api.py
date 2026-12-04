@@ -78,6 +78,12 @@ from .application.curation.proposals import (  # noqa: F401
     reject_proposal,
 )
 from .application.knowledge.calendar import calendar_ics  # noqa: F401
+from .application.knowledge.calendar_feed import (  # noqa: F401
+    calendar_feed_status,
+    check_calendar_feed,
+    create_calendar_feed,
+    revoke_calendar_feed,
+)
 from .application.knowledge.digest import (  # noqa: F401
     DIGEST_DIR,
     _active_projects,

@@ -86,7 +86,9 @@ settings keys and canonical routes are unchanged; see
   daily call budget, shown as calls today in Agent tokens.
 - Open markdown tasks accept `@due(YYYY-MM-DD)`; the digest sorts them by due
   date and keeps overdue tasks visible. `engram ics`, `/api/calendar.ics` and
-  Settings → Calendar export tasks and annual reminders as iCalendar.
+  Settings → Calendar export tasks and annual reminders as iCalendar. Calendar
+  apps can subscribe through a revocable feed token created in Settings; the
+  token is stored as a hash and grants access only to the calendar feed.
   `engram notify` prints the overdue/today/coming-up list and can send it over
   Telegram for cron. Settings → Reminders turns on the same send inside
   `engram serve`, with a time and chat id; it runs once per day and skips days

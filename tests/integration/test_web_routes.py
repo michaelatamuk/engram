@@ -185,6 +185,29 @@ class WebRoutesTest(unittest.TestCase):
         self.assertIn("text/calendar", response.headers["content-type"])
         self.assertIn("BEGIN:VCALENDAR", response.text)
 
+    def test_calendar_feed_token_grants_anonymous_read(self):
+        response = self.client.get("/api/calendar.ics")
+        self.assertEqual(response.status_code, 401)
+
+        status, feed = self._post("/api/calendar/feed", {})
+        self.assertEqual(status, 200, feed)
+        token = feed["token"]
+        self.assertTrue(token)
+
+        response = self.client.get(f"/api/calendar.ics?token={token}")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("BEGIN:VCALENDAR", response.text)
+
+        response = self.client.get("/api/calendar.ics?token=wrong")
+        self.assertEqual(response.status_code, 401)
+
+        status, revoked = self._post("/api/calendar/feed/revoke", {})
+        self.assertEqual(status, 200, revoked)
+        self.assertFalse(revoked["enabled"])
+
+        response = self.client.get(f"/api/calendar.ics?token={token}")
+        self.assertEqual(response.status_code, 401)
+
     def test_agent_tokens_round_trip(self):
         status, created = self._post(
             "/api/agents/tokens",

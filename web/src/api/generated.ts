@@ -416,6 +416,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar feed token status */
+        get: operations["feed_status_api_calendar_feed_get"];
+        put?: never;
+        /** Create or rotate the calendar feed token */
+        post: operations["feed_create_api_calendar_feed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feed/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke the calendar feed token */
+        post: operations["feed_revoke_api_calendar_feed_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar.ics": {
         parameters: {
             query?: never;
@@ -2087,6 +2122,41 @@ export interface components {
         FactRevision: {
             /** Sha */
             sha: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FeedRevoked */
+        FeedRevoked: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Created
+             * @default
+             */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FeedStatus */
+        FeedStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Created
+             * @default
+             */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FeedToken */
+        FeedToken: {
+            /** Token */
+            token: string;
+            /** Path */
+            path: string;
             /** Created */
             created: string;
         } & {
@@ -4453,6 +4523,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_status_api_calendar_feed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedStatus"];
+                };
+            };
+        };
+    };
+    feed_create_api_calendar_feed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedToken"];
+                };
+            };
+        };
+    };
+    feed_revoke_api_calendar_feed_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedRevoked"];
                 };
             };
         };

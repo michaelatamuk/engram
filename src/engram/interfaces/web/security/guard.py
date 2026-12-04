@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ....application.knowledge import calendar_feed
 from .. import auth
 from .config import reload_cfg
 from .headers import error, secure, unauthorized
@@ -67,7 +68,18 @@ def install(
             return error("host not allowed", 421)
 
         if path not in _OPEN_PATHS or method != "GET":
-            if not auth.check(request.headers.get("authorization", ""), cfg_now.token):
+            allowed = auth.check(
+                request.headers.get("authorization", ""), cfg_now.token
+            )
+            if (
+                not allowed
+                and method == "GET"
+                and path == calendar_feed.PATH
+            ):
+                allowed = calendar_feed.check_calendar_feed(
+                    cfg_now, request.query_params.get("token", "")
+                )
+            if not allowed:
                 return unauthorized()
             if method == "POST" and not origin_ok(cfg_now, request, app.state.csrf):
                 return error("cross-origin request refused", 403)

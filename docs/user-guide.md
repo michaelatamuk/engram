@@ -32,7 +32,10 @@ Open tasks are markdown checkboxes. Add an optional due date:
 `- [ ] send the report @due(2026-12-05)`. The digest lists open tasks by due
 date; overdue items stay visible until checked. **Settings → Calendar** downloads
 an iCalendar feed of due tasks and annual memory reminders; the same feed is at
-`/api/calendar.ics`.
+`/api/calendar.ics`. Calendar apps usually cannot send Basic auth, so use
+**Create feed link** there and subscribe to the private URL it shows. The token
+is printed once, can be rotated, and can be revoked without changing the main
+password.
 
 For a daily notification, run `engram notify` from cron/Task Scheduler, or
 `engram notify --send` with `ENGRAM_TELEGRAM_TOKEN` and
