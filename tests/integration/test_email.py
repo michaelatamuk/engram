@@ -53,11 +53,18 @@ def _message(mid: str, subject: str, body: str) -> bytes:
     return message.as_bytes()
 
 
-def _invite_message() -> bytes:
+def _invite_message(
+    message_id: str = "<invite@example.com>",
+    sequence: int = 1,
+    status: str = "CONFIRMED",
+) -> bytes:
     ics = (
         "BEGIN:VCALENDAR\n"
         "BEGIN:VEVENT\n"
         "UID:meeting-1@example.com\n"
+        f"SEQUENCE:{sequence}\n"
+        f"STATUS:{status}\n"
+        "RRULE:FREQ=WEEKLY\n"
         "SUMMARY:Design review\n"
         "DTSTART:20261205T090000Z\n"
         "DTEND:20261205T100000Z\n"
@@ -70,7 +77,7 @@ def _invite_message() -> bytes:
         "END:VCALENDAR\n"
     )
     message = EmailMessage()
-    message["Message-ID"] = "<invite@example.com>"
+    message["Message-ID"] = message_id
     message["Subject"] = "Invitation: Design review"
     message["From"] = "Ada <ada@example.com>"
     message.set_content("Invite attached.")
@@ -177,6 +184,9 @@ class EmailCaptureTest(unittest.TestCase):
         self.assertIn("Design review", text)
         self.assertIn("organizer: ada@example.com", text)
         self.assertIn("bob@example.com", text)
+        self.assertIn("status: confirmed", text)
+        self.assertIn("sequence: 1", text)
+        self.assertIn("rrule: FREQ=WEEKLY", text)
         self.assertIn("start: '2026-12-05T09:00:00Z'", text)
         self.assertIn("- [ ] send the deck", text)
         self.assertIn("- [ ] book the room", text)
@@ -192,6 +202,45 @@ class EmailCaptureTest(unittest.TestCase):
 
         self.assertEqual(result["imported"], 1)
         self.assertTrue(box.starttls_called)
+
+    def test_cancelled_invite_updates_the_same_meeting(self):
+        box = FakeIMAP(
+            [
+                _invite_message("<one@example.com>", sequence=1),
+                _invite_message(
+                    "<two@example.com>", sequence=2, status="CANCELLED"
+                ),
+            ]
+        )
+        with patch(IMAP, return_value=box):
+            result = api.pull_email(self.cfg)
+
+        self.assertEqual(result["meetings"], 1)
+        files = list((self.cfg.vault / "inbox" / "meetings").glob("*.md"))
+        self.assertEqual(len(files), 1)
+        text = files[0].read_text(encoding="utf-8")
+        self.assertIn("status: cancelled", text)
+        self.assertIn("sequence: 2", text)
+        self.assertIn("Cancelled.", text)
+        self.assertIn("cancelled", text)
+
+    def test_stale_invite_sequence_does_not_overwrite(self):
+        box = FakeIMAP(
+            [
+                _invite_message(
+                    "<late@example.com>", sequence=1, status="CANCELLED"
+                ),
+                _invite_message("<new@example.com>", sequence=3),
+            ]
+        )
+        with patch(IMAP, return_value=box):
+            api.pull_email(self.cfg)
+
+        text = next(
+            (self.cfg.vault / "inbox" / "meetings").glob("*.md")
+        ).read_text(encoding="utf-8")
+        self.assertIn("status: confirmed", text)
+        self.assertIn("sequence: 3", text)
 
     def test_attachment_is_saved_and_linked(self):
         message = EmailMessage()

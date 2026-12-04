@@ -26,9 +26,11 @@ endpoint before you rely on them. A first run creates `vault/` (or uses
   repeated pulls safe. Calendar invites (`.ics`) also create a note under
   `inbox/meetings/` with start/end, organizer, attendees, location and action
   items from the invite description. Attachments (PDF, images, audio, zip) are
-  saved under `attachments/` and linked from the email note. Set **Check email
-  every (minutes)** to let `engram serve` pull in the background; the panel
-  shows the last pull and the last error.
+  saved under `attachments/` and linked from the email note. Invite updates keep
+  the same note by `UID` and `SEQUENCE`; a `STATUS:CANCELLED` invite marks it
+  cancelled, and `RRULE` is stored with the meeting. Set **Check email every
+  (minutes)** to let `engram serve` pull in the background; the panel shows the
+  last pull and the last error.
 
 Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 **Settings → Import and restore** takes Evernote `.enex`, Readwise CSV/JSON,

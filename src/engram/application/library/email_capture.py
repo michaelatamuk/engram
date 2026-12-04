@@ -20,9 +20,11 @@ import yaml
 from ...config import Settings
 from ...core.errors import EngramError
 from ...core.text.slug import slugify
+from ...parse import frontmatter
 from ...store import sqlite
 from ...store.sqlite import email as email_store
 from ..clock import now
+from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
 from .captures.uploads import save_attachment
 
@@ -155,6 +157,9 @@ def ics_events(text: str) -> list[dict]:
             "ORGANIZER",
             "UID",
             "DESCRIPTION",
+            "STATUS",
+            "SEQUENCE",
+            "RRULE",
         }:
             current[key] = _ics_value(value)
         elif key == "ATTENDEE":
@@ -234,6 +239,22 @@ def _write_meeting(
     uid = str(event.get("UID") or message_id)
     digest = hashlib.sha256(uid.encode()).hexdigest()[:8]
     rel = f"inbox/meetings/{slugify(title, limit=60)}-{digest}.md"
+    status = str(event.get("STATUS") or "CONFIRMED").upper()
+    cancelled = status == "CANCELLED"
+    try:
+        sequence = int(str(event.get("SEQUENCE") or "0"))
+    except ValueError:
+        sequence = 0
+    target = resolve_note(cfg, rel)
+    if target.is_file():
+        previous, _ = frontmatter.split(
+            target.read_text(encoding="utf-8", errors="replace")
+        )
+        try:
+            if sequence < int(previous.get("sequence") or 0):
+                return None
+        except ValueError:
+            pass
     attendees = list(event.get("ATTENDEE") or [])
     organizer = str(event.get("ORGANIZER") or "").removeprefix("mailto:")
     description = str(event.get("DESCRIPTION") or "").strip()
@@ -243,14 +264,20 @@ def _write_meeting(
         "meeting_uid": uid,
         "message_id": message_id,
         "summary": title,
+        "status": status.lower(),
+        "sequence": sequence,
+        "rrule": str(event.get("RRULE") or ""),
         "start": start,
         "end": _ics_date(str(event.get("DTEND") or "")),
         "organizer": organizer,
         "attendees": attendees,
         "location": str(event.get("LOCATION") or "").strip(),
-        "tags": ["meeting", "inbox"],
+        "tags": ["meeting", "inbox"]
+        + (["cancelled"] if cancelled else []),
     }
     body = f"# {title}\n\n"
+    if cancelled:
+        body += "**Cancelled.**\n\n"
     if organizer:
         body += f"Organizer: {organizer}\n\n"
     if attendees:
