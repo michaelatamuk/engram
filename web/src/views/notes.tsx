@@ -284,7 +284,19 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
 
       {error.value ? <p class="muted">{error.value}</p> : null}
       {!loading.value && notes.value.length === 0 && !error.value ? (
-        <div class="empty">No notes match.</div>
+        <div class="empty">
+          <p>No notes match.</p>
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              filter.value = "";
+              navigate({ name: "notes", where: "", sort: ordering.value });
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
       ) : null}
 
       {notes.value.length > 0 ? (

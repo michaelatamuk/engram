@@ -1,5 +1,45 @@
+import { source } from "../../store";
 import { AnswerSources } from "./sources";
 import { useAnswer } from "./use-answer";
+
+function AnswerText({
+  text,
+  sources,
+}: {
+  text: string;
+  sources: { n: number; path: string; heading: string; start?: number | null; end?: number | null }[];
+}) {
+  const parts = text.split(/(\[\d+\])/g);
+  return (
+    <div class="answer-text">
+      {parts.map((part, index) => {
+        const match = /^\[(\d+)\]$/.exec(part);
+        if (!match) return <span key={index}>{part}</span>;
+        const number = Number(match[1]);
+        const citation = sources.find((item) => item.n === number);
+        if (!citation) return <span key={index}>{part}</span>;
+        return (
+          <button
+            class="cite"
+            type="button"
+            key={index}
+            title={`${citation.path} · ${citation.heading}`}
+            aria-label={`Source ${number}: ${citation.path}`}
+            onClick={() => {
+              source.value = {
+                path: citation.path,
+                start: citation.start ?? null,
+                end: citation.end ?? null,
+              };
+            }}
+          >
+            {number}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function AnswerPanel({
   question,
@@ -48,7 +88,7 @@ export function AnswerPanel({
         </>
       ) : (
         <>
-          <div class="answer-text">{text.value}</div>
+          <AnswerText text={text.value} sources={sources.value} />
           {status.value === "streaming" ? <span class="caret" /> : null}
           {status.value === "done" ? (
             <>

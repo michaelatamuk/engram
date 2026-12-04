@@ -53,6 +53,8 @@ These changes are on `main` and are already reflected in tests:
   tools** only when needed;
 - note actions sit after the reading content in view mode;
 - Focus on a note or reader hides the shell and `Esc` restores it;
+- answer citations `[1]` are inline buttons that open and highlight the source;
+- Notes empty state offers **Clear filters**;
 - the top bar has a global search field on desktop;
 - the sidebar has six primary destinations and a labelled **More** group;
   decorative dots and the theme item were removed;
@@ -90,8 +92,8 @@ web/vite.config.ts
 The following are still specification, not current behaviour:
 
 - contextual inspector;
-- citations in text and margin-note polish (focus mode and prose scale are
-  shipped);
+- margin notes and hover previews (inline citations, focus mode and prose
+  scale are shipped);
 - per-route empty/error copy;
 - settings index/search.
 
