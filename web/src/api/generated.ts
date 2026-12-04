@@ -1326,6 +1326,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export personal facts */
+        get: operations["export_facts_api_memory_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import personal facts */
+        post: operations["import_facts_api_memory_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/memory/forget": {
         parameters: {
             query?: never;
@@ -2934,6 +2968,77 @@ export interface components {
             backlinks: components["schemas"]["Link"][];
             /** Outgoing */
             outgoing: components["schemas"]["Outgoing"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** MemoryExport */
+        MemoryExport: {
+            /** Version */
+            version: number;
+            /** Facts */
+            facts: components["schemas"]["MemoryItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** MemoryImportRequest */
+        MemoryImportRequest: {
+            /** Facts */
+            facts: components["schemas"]["MemoryItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** MemoryImportResult */
+        MemoryImportResult: {
+            /** Imported */
+            imported: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Errors
+             * @default []
+             */
+            errors: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** MemoryItem */
+        MemoryItem: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /**
+             * Subject
+             * @default me
+             */
+            subject: string;
+            /**
+             * Scope
+             * @default user
+             */
+            scope: string;
+            /**
+             * Remind
+             * @default
+             */
+            remind: string;
+            /**
+             * Expires
+             * @default
+             */
+            expires: string;
+            /**
+             * Created
+             * @default
+             */
+            created: string;
+            /**
+             * Confirmed
+             * @default
+             */
+            confirmed: string;
         } & {
             [key: string]: unknown;
         };
@@ -6722,6 +6827,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MergeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_facts_api_memory_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryExport"];
+                };
+            };
+        };
+    };
+    import_facts_api_memory_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryImportResult"];
                 };
             };
             /** @description Validation Error */

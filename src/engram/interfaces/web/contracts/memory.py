@@ -70,6 +70,32 @@ class RememberResponse(Model):
     created: str
 
 
+class MemoryItem(Model):
+    key: str
+    text: str
+    subject: str = "me"
+    scope: str = "user"
+    remind: str = ""
+    expires: str = ""
+    created: str = ""
+    confirmed: str = ""
+
+
+class MemoryExport(Model):
+    version: int
+    facts: list[MemoryItem]
+
+
+class MemoryImportRequest(Body):
+    facts: list[MemoryItem]
+
+
+class MemoryImportResult(Model):
+    imported: int
+    failed: int
+    errors: list[dict] = []
+
+
 class ConfirmRequest(Body):
     key: str
 

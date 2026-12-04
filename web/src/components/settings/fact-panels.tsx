@@ -9,11 +9,13 @@ type Busy = { value: string };
 export function FactList({
   items,
   busy,
+  onEdit,
   onWhy,
   onForget,
 }: {
   items: Fact[] | null;
   busy: Busy;
+  onEdit: (item: Fact) => void;
   onWhy: (key: string) => void;
   onForget: (key: string) => void;
 }) {
@@ -34,6 +36,14 @@ export function FactList({
               ? ` · strength ${item.strength.toFixed(2)}`
               : ""}
           </span>{" "}
+          <button
+            class="chip"
+            type="button"
+            disabled={busy.value !== ""}
+            onClick={() => onEdit(item)}
+          >
+            Edit
+          </button>{" "}
           <button
             class="chip"
             type="button"
@@ -59,11 +69,13 @@ export function FactList({
 export function StaleFacts({
   items,
   busy,
+  onEdit,
   onConfirm,
   onForget,
 }: {
   items: Fact[] | null;
   busy: Busy;
+  onEdit: (item: Fact) => void;
   onConfirm: (key: string) => void;
   onForget: (key: string) => void;
 }) {
@@ -82,6 +94,14 @@ export function StaleFacts({
               {item.text} · confirmed {item.confirmed || "never"} · strength{" "}
               {item.strength.toFixed(2)}
             </span>{" "}
+            <button
+              class="chip"
+              type="button"
+              disabled={busy.value !== ""}
+              onClick={() => onEdit(item)}
+            >
+              Edit
+            </button>{" "}
             <button
               class="chip"
               type="button"

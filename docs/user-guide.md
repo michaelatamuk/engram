@@ -144,6 +144,11 @@ halves every 180 days. **Review stale** lists facts untouched for a year;
 visible before they are trusted blindly. `engram recall --stale` lists them and
 `engram confirm KEY` resets the clock from the CLI.
 
+**Edit** fills the form with the full fact and updates the same key. **Export
+facts** downloads a JSON backup of every fact (full text, scope, reminder,
+expiry, confirmation); **Import facts** upserts from that file and reports
+failures per key.
+
 **Find duplicates** compares facts in the same scope and shows similar pairs.
 Merging keeps one fact and moves the other to the trash with
 `merged into <key>` as the reason, so the decision stays auditable.

@@ -252,7 +252,9 @@ turn the vault into a scoped, auditable long-term memory.
 - [ ] **M7 - Memory quality eval.** Precision/recall, stale facts, leakage,
   approval bypass, cost. Depends: A1. `M`.
 - [ ] **M8 - Memory inspector UI.** Extend U6 with scopes, provenance, edit,
-  approve, merge and forget. `M`.
+  approve, merge and forget. `M`. Scopes, provenance, edit, merge, forget,
+  stale confirmation and JSON export/import are on `main`; one-click approval
+  of agent memory proposals from the inspector is open.
 - [ ] **M9 - Multi-agent isolation.** Per-agent scopes and shared project
   memory. `L`.
 

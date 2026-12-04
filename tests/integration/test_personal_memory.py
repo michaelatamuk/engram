@@ -264,6 +264,36 @@ class PersonalMemoryTest(unittest.TestCase):
         with self.assertRaises(EngramError):
             api.confirm_fact(self.cfg, "missing")
 
+    def test_facts_export_and_import(self):
+        long_text = "A long fact. " + "x" * 1200
+        api.remember_fact(
+            self.cfg,
+            long_text,
+            key="long",
+            remind="07-30",
+            expires="2030-01-01",
+            scope="project:engram",
+        )
+
+        exported = api.export_facts(self.cfg)
+        self.assertEqual(exported["version"], 1)
+        self.assertEqual(exported["facts"][0]["text"], long_text.strip())
+        self.assertEqual(exported["facts"][0]["scope"], "project:engram")
+
+        second = replace(
+            self.cfg,
+            vault=self.root / "vault2",
+            db_path=self.root / "data2" / "index.db",
+        )
+        second.vault.mkdir()
+        result = api.import_facts(second, exported["facts"])
+        self.assertEqual(result["imported"], 1)
+        self.assertEqual(result["failed"], 0)
+
+        imported = api.export_facts(second)["facts"]
+        self.assertEqual(imported[0]["text"], long_text.strip())
+        self.assertEqual(imported[0]["remind"], "07-30")
+
     def test_duplicate_facts_can_be_merged(self):
         api.remember_fact(
             self.cfg, "My birthday is July 30.", key="birthday"

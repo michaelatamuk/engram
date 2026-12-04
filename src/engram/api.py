@@ -118,6 +118,10 @@ from .application.knowledge.personal import (  # noqa: F401
     remember_fact,
     why_fact,
 )
+from .application.knowledge.personal_io import (  # noqa: F401
+    export_facts,
+    import_facts,
+)
 from .application.knowledge.personal_review import (  # noqa: F401
     confirm_fact,
     duplicate_facts,

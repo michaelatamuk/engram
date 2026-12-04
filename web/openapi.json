@@ -2984,6 +2984,62 @@
         }
       }
     },
+    "/api/memory/export": {
+      "get": {
+        "summary": "Export personal facts",
+        "operationId": "export_facts_api_memory_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryExport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/import": {
+      "post": {
+        "summary": "Import personal facts",
+        "operationId": "import_facts_api_memory_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/memory/forget": {
       "post": {
         "summary": "Move a personal fact to the trash",
@@ -6446,6 +6502,122 @@
           "outgoing"
         ],
         "title": "LinksResponse"
+      },
+      "MemoryExport": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryItem"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "version",
+          "facts"
+        ],
+        "title": "MemoryExport"
+      },
+      "MemoryImportRequest": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryItem"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "facts"
+        ],
+        "title": "MemoryImportRequest"
+      },
+      "MemoryImportResult": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "imported",
+          "failed"
+        ],
+        "title": "MemoryImportResult"
+      },
+      "MemoryItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "default": "me"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": "user"
+          },
+          "remind": {
+            "type": "string",
+            "title": "Remind",
+            "default": ""
+          },
+          "expires": {
+            "type": "string",
+            "title": "Expires",
+            "default": ""
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "default": ""
+          },
+          "confirmed": {
+            "type": "string",
+            "title": "Confirmed",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "key",
+          "text"
+        ],
+        "title": "MemoryItem"
       },
       "MemoryRebuildResponse": {
         "properties": {

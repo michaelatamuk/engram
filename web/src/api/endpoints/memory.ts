@@ -36,6 +36,17 @@ export type Fact = {
   text: string;
 };
 
+export type MemoryItem = {
+  key: string;
+  text: string;
+  subject: string;
+  scope: string;
+  remind: string;
+  expires: string;
+  created: string;
+  confirmed: string;
+};
+
 export type DuplicatePair = {
   keep: Fact;
   drop: Fact;
@@ -96,6 +107,13 @@ export const memoryApi = {
     ),
   confirm: (key: string) =>
     postJson<Fact>("/api/memory/confirm", { key }),
+  exportFacts: () =>
+    getJson<{ version: number; facts: MemoryItem[] }>("/api/memory/export"),
+  importFacts: (facts: MemoryItem[]) =>
+    postJson<{ imported: number; failed: number; errors: unknown[] }>(
+      "/api/memory/import",
+      { facts },
+    ),
   duplicates: (threshold = 0.8, limit = 20) =>
     getJson<{ items: DuplicatePair[] }>(
       `/api/memory/duplicates?threshold=${threshold}&limit=${limit}`,

@@ -154,6 +154,24 @@ class WebRoutesTest(unittest.TestCase):
         self.assertTrue(why_forgotten["forgotten"])
         self.assertEqual(why_forgotten["reason"], "wrong date")
 
+    def test_memory_export_and_import(self):
+        status, _ = self._post(
+            "/api/memory/remember",
+            {"text": "Portable fact.", "key": "portable"},
+        )
+        self.assertEqual(status, 200)
+
+        status, exported = self._get("/api/memory/export")
+        self.assertEqual(status, 200, exported)
+        self.assertEqual(exported["facts"][0]["key"], "portable")
+
+        status, imported = self._post(
+            "/api/memory/import", {"facts": exported["facts"]}
+        )
+        self.assertEqual(status, 200, imported)
+        self.assertEqual(imported["imported"], 1)
+        self.assertEqual(imported["failed"], 0)
+
     def test_memory_duplicates_can_be_merged(self):
         for key, text in (
             ("birthday", "My birthday is July 30."),

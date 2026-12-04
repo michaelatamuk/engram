@@ -7,6 +7,7 @@ import type {
   WhyRecord,
 } from "../../api/endpoints/memory";
 import { pushToast } from "../../store";
+import { FactEditor } from "./fact-editor";
 import {
   DuplicateFacts,
   FactList,
@@ -25,6 +26,7 @@ export function PersonalFactsPanel() {
   const stale = useSignal<Fact[] | null>(null);
   const duplicates = useSignal<DuplicatePair[] | null>(null);
   const whyRecord = useSignal<WhyRecord | null>(null);
+  const editingKey = useSignal("");
   const busy = useSignal("");
   const error = useSignal("");
 
@@ -33,15 +35,17 @@ export function PersonalFactsPanel() {
     if (!text) return;
     busy.value = "remember";
     try {
+      const editing = editingKey.value;
       const result = await api.remember(
         text,
-        undefined,
+        editing || undefined,
         "me",
         remind.value,
         expires.value,
         scope.value,
       );
-      pushToast(`Remembered ${result.key}`);
+      pushToast(editing ? `Updated ${result.key}` : `Remembered ${result.key}`);
+      editingKey.value = "";
       fact.value = "";
       remind.value = "";
       expires.value = "";
@@ -67,6 +71,43 @@ export function PersonalFactsPanel() {
       error.value = cause instanceof Error ? cause.message : String(cause);
     } finally {
       busy.value = "";
+    }
+  };
+
+  const editFact = async (item: Fact) => {
+    busy.value = `edit:${item.key}`;
+    try {
+      const exported = await api.exportFacts();
+      const full =
+        exported.facts.find((fact) => fact.key === item.key) ?? item;
+      fact.value = full.text;
+      remind.value = full.remind;
+      expires.value = full.expires;
+      scope.value = full.scope;
+      editingKey.value = item.key;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const cancelEdit = () => {
+    editingKey.value = "";
+    fact.value = "";
+    remind.value = "";
+    expires.value = "";
+  };
+
+  const refreshFacts = async () => {
+    if (recalled.value !== null) {
+      recalled.value = (
+        await api.recall(recallQuery.value, 10, recallScope.value)
+      ).items;
+    }
+    if (stale.value !== null) {
+      stale.value = (await api.stale()).items;
     }
   };
 
@@ -171,48 +212,17 @@ export function PersonalFactsPanel() {
   return (
     <div>
       <h3>Personal facts</h3>
-      <div class="toolbar">
-        <input
-          value={fact.value}
-          placeholder="My birthday is July 30"
-          aria-label="Fact to remember"
-          onInput={(event) => {
-            fact.value = (event.currentTarget as HTMLInputElement).value;
-          }}
-        />
-        <input
-          value={remind.value}
-          placeholder="07-30"
-          aria-label="Reminder MM-DD"
-          onInput={(event) => {
-            remind.value = (event.currentTarget as HTMLInputElement).value;
-          }}
-        />
-        <input
-          value={expires.value}
-          placeholder="2027-01-01"
-          aria-label="Expires YYYY-MM-DD"
-          onInput={(event) => {
-            expires.value = (event.currentTarget as HTMLInputElement).value;
-          }}
-        />
-        <input
-          value={scope.value}
-          placeholder="user"
-          aria-label="Memory scope"
-          onInput={(event) => {
-            scope.value = (event.currentTarget as HTMLInputElement).value;
-          }}
-        />
-        <button
-          class="button"
-          type="button"
-          disabled={busy.value !== "" || !fact.value.trim()}
-          onClick={() => void remember()}
-        >
-          {busy.value === "remember" ? "Remembering…" : "Remember"}
-        </button>
-      </div>
+      <FactEditor
+        fact={fact}
+        remind={remind}
+        expires={expires}
+        scope={scope}
+        editingKey={editingKey}
+        busy={busy}
+        onRemember={() => void remember()}
+        onCancel={cancelEdit}
+        onImported={() => void refreshFacts()}
+      />
       <div class="toolbar">
         <input
           value={recallQuery.value}
@@ -258,12 +268,14 @@ export function PersonalFactsPanel() {
       <FactList
         items={recalled.value}
         busy={busy}
+        onEdit={(item) => void editFact(item)}
         onWhy={(key) => void explainFact(key)}
         onForget={(key) => void forgetFact(key)}
       />
       <StaleFacts
         items={stale.value}
         busy={busy}
+        onEdit={(item) => void editFact(item)}
         onConfirm={(key) => void confirmFact(key)}
         onForget={(key) => void forgetFact(key)}
       />

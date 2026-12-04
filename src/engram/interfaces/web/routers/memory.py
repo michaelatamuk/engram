@@ -12,6 +12,9 @@ from ..contracts.memory import (
     Fact,
     ForgetRequest,
     ForgetResponse,
+    MemoryExport,
+    MemoryImportRequest,
+    MemoryImportResult,
     MemoryRebuildResponse,
     MemoryRecord,
     MergeRequest,
@@ -168,6 +171,30 @@ def merge(request: Request, payload: MergeRequest) -> MergeResponse:
         )
     except RuntimeError as exc:
         fail(400, str(exc))
+
+
+@router.get(
+    "/api/memory/export",
+    response_model=MemoryExport,
+    openapi_extra={"summary": "Export personal facts"},
+)
+def export_facts(request: Request) -> MemoryExport:
+    return MemoryExport.model_validate(api.export_facts(cfg_of(request)))
+
+
+@router.post(
+    "/api/memory/import",
+    response_model=MemoryImportResult,
+    openapi_extra={"summary": "Import personal facts"},
+)
+def import_facts(
+    request: Request, payload: MemoryImportRequest
+) -> MemoryImportResult:
+    return MemoryImportResult.model_validate(
+        api.import_facts(
+            cfg_of(request), [item.model_dump() for item in payload.facts]
+        )
+    )
 
 
 @router.post(
