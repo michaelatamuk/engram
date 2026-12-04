@@ -39,6 +39,10 @@ For a daily notification, run `engram notify` from cron/Task Scheduler, or
 `ENGRAM_TELEGRAM_CHAT` set. It prints overdue tasks, today's tasks and
 reminders within seven days.
 
+`engram serve` can send that message itself: set `ENGRAM_NOTIFY=1` and
+`ENGRAM_NOTIFY_TIME` (default `09:00`). The loop sends at most once per day,
+skips days with nothing due, and survives restarts.
+
 ## Search and ask
 
 - `engram find "why we dropped Kafka"` needs no model.

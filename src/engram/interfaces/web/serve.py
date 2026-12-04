@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import socket
 import threading
 import webbrowser
@@ -14,6 +15,7 @@ from ... import api
 from ...config import Settings
 from ...config import load as load_config
 from ...store import sqlite
+from ...store.sqlite import meta as meta_store
 from .asgi import create_app
 
 
@@ -36,6 +38,42 @@ def _daily_digest(cfg: Settings, stop: threading.Event | None = None) -> None:
                 api.write_digest(current, data)
                 written = today
         except Exception:  # noqa: BLE001 - a digest must not stop the app
+            pass
+        if stop.wait(60):
+            return
+
+
+def _notify_due(now: datetime, sent: str, at: str) -> bool:
+    return sent != now.date().isoformat() and now.strftime("%H:%M") >= at
+
+
+def _daily_notify(cfg: Settings, stop: threading.Event | None = None) -> None:
+    """Send the short due list once a day over Telegram when enabled."""
+    stop = stop or threading.Event()
+    while not stop.is_set():
+        try:
+            current = load_config(home=cfg.home)
+            now = datetime.now(UTC).astimezone()
+            chat = os.getenv("ENGRAM_TELEGRAM_CHAT", "").strip()
+            at = os.getenv("ENGRAM_NOTIFY_TIME", "09:00")
+            if current.telegram_token and chat:
+                with closing(sqlite.connect(current.db_path)) as conn:
+                    sent = meta_store.meta_get(conn, "notify.last_sent") or ""
+                    due = _notify_due(now, sent, at)
+                    text = api.notify_text(conn, current) if due else ""
+                if due:
+                    if "Nothing due today" not in text:
+                        from ..telegram import HttpTransport
+
+                        HttpTransport(current.telegram_token).send_message(
+                            int(chat), text
+                        )
+                    with closing(sqlite.connect(current.db_path)) as conn:
+                        meta_store.meta_set(
+                            conn, "notify.last_sent", now.date().isoformat()
+                        )
+                        conn.commit()
+        except Exception:  # noqa: BLE001 - notify must not stop the app
             pass
         if stop.wait(60):
             return
@@ -102,6 +140,15 @@ def serve(
         print("digest     one note a day")
 
     threading.Thread(target=_research_loop, args=(cfg, stop), daemon=True).start()
+
+    if os.getenv("ENGRAM_NOTIFY") == "1":
+        threading.Thread(
+            target=_daily_notify, args=(cfg, stop), daemon=True
+        ).start()
+        print(
+            "notify     Telegram at "
+            f"{os.getenv('ENGRAM_NOTIFY_TIME', '09:00')}"
+        )
 
     print("ctrl+c to stop")
 
