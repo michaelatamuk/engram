@@ -222,6 +222,7 @@ async def import_export(request: Request) -> ImportResponse:
         "chat",
         "image",
         "email",
+        "mbox",
     }:
         fail(400, "unknown import kind")
     cfg = cfg_of(request)

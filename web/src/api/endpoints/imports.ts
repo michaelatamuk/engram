@@ -14,7 +14,8 @@ export type ImportKind =
   | "rss"
   | "chat"
   | "image"
-  | "email";
+  | "email"
+  | "mbox";
 
 export const importsApi = {
   importFile: (kind: ImportKind, file: File) => {

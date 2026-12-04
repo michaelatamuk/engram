@@ -206,6 +206,32 @@ class SourceImportTest(unittest.TestCase):
         self.assertIn("## First post", text)
         self.assertIn("Hello from the feed.", text)
 
+    def test_mbox_thread_keeps_messages(self):
+        path = Path(self._tmp.name) / "thread.mbox"
+        path.write_text(
+            "From ada@example.com Sat Dec  4 10:00:00 2026\n"
+            "From: Ada <ada@example.com>\n"
+            "Subject: Index decision\n"
+            "Date: Fri, 4 Dec 2026 10:00:00 +0000\n"
+            "Content-Type: text/plain; charset=utf-8\n\n"
+            "Keep the index disposable.\n\n"
+            "From grace@example.com Sat Dec  4 10:05:00 2026\n"
+            "From: Grace <grace@example.com>\n"
+            "Subject: Index decision\n"
+            "Date: Fri, 4 Dec 2026 10:05:00 +0000\n"
+            "Content-Type: text/plain; charset=utf-8\n\n"
+            "Agreed.\n",
+            encoding="utf-8",
+        )
+
+        result = api.import_source(self.cfg, "mbox", path)
+
+        self.assertEqual(result["messages"], 2)
+        text = self._files("imported")[0].read_text(encoding="utf-8")
+        self.assertIn("source_type: email_thread", text)
+        self.assertIn("Keep the index disposable.", text)
+        self.assertIn("Agreed.", text)
+
     def test_chat_export_keeps_speakers(self):
         path = Path(self._tmp.name) / "chat.txt"
         path.write_text(

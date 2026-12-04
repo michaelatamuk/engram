@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import mailbox
 import re
 from email import policy
 from email.parser import BytesParser
@@ -279,6 +280,56 @@ def import_image(cfg: Settings, path: Path) -> dict:
     rel = path_for("imported", title, data)
     write_note(cfg, rel, note(front, body))
     return {"imported": 1, "attachments": 1}
+
+
+def import_mbox(cfg: Settings, path: Path) -> dict:
+    """Turn an .mbox thread into one note with its messages in order."""
+    try:
+        box = mailbox.mbox(str(path), create=False)
+    except (OSError, mailbox.Error) as exc:
+        raise RuntimeError(f"cannot read the mailbox: {exc}") from exc
+
+    messages: list[dict[str, str]] = []
+    subject = ""
+    try:
+        for raw in box:
+            message = BytesParser(policy=policy.default).parsebytes(
+                raw.as_bytes()
+            )
+            subject = subject or str(message.get("Subject") or "").strip()
+            body = message.get_body(preferencelist=("plain",))
+            text = body.get_content() if body is not None else ""
+            if not isinstance(text, str):
+                text = str(text)
+            messages.append(
+                {
+                    "from": str(message.get("From") or "").strip(),
+                    "date": str(message.get("Date") or "").strip(),
+                    "text": text.strip(),
+                }
+            )
+    finally:
+        box.close()
+
+    if not messages:
+        raise RuntimeError("no messages found in the mailbox")
+    title = subject or path.stem or "Email thread"
+    lines = [f"# {title}", ""]
+    for entry in messages:
+        header = " · ".join(
+            part for part in (entry["date"], entry["from"]) if part
+        )
+        lines.append(f"## {header or 'Message'}")
+        lines.append(entry["text"] or "_(no plain-text body)_")
+        lines.append("")
+    front = {
+        "title": title,
+        "source_type": "email_thread",
+        "tags": ["import", "email"],
+    }
+    rel = path_for("imported", title, path.read_bytes())
+    write_note(cfg, rel, note(front, "\n".join(lines)))
+    return {"imported": 1, "messages": len(messages)}
 
 
 def import_email(cfg: Settings, path: Path) -> dict:

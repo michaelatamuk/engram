@@ -13,6 +13,7 @@ from .text_sources import (
     import_csv,
     import_email,
     import_image,
+    import_mbox,
     import_opml,
     import_rss,
 )
@@ -32,6 +33,7 @@ def import_source(cfg: Settings, kind: str, path: Path) -> dict:
         "chat": import_chat,
         "image": import_image,
         "email": import_email,
+        "mbox": import_mbox,
     }
     handler = handlers.get(kind)
     if handler is None:
