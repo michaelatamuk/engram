@@ -83,11 +83,11 @@ already keep.
   <img src="docs/images/demo.gif" width="820" alt="Demo: open engram, search for atlas, then open the note">
 </p>
 
-| Search | Today |
+| Search | Graph |
 |:--:|:--:|
-| <img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <img src="docs/images/today.png" width="440" alt="Today: tasks, reviews and what to revisit"> |
-| **Notes** | **Library** |
-| <img src="docs/images/notes.png" width="440" alt="Notes: titles, filters and saved views"> | <img src="docs/images/reader.png" width="440" alt="Library: read, highlight and comment in place"> |
+| <img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <img src="docs/images/graph.png" width="440" alt="Link explorer: the neighbourhood around a note and its connections"> |
+| **Today** | **Reader** |
+| <img src="docs/images/today.png" width="440" alt="Today: open tasks, due dates and reviews"> | <img src="docs/images/reader.png" width="440" alt="Reader: article, highlights and comments"> |
 
 ## Is engram for you?
 
