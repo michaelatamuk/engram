@@ -7,11 +7,13 @@ from .evernote import import_evernote
 from .folder import import_tree
 from .html_notes import import_html_notes
 from .roam import import_roam
+from .sources import import_source
 
 __all__ = [
     "folder",
     "import_evernote",
     "import_html_notes",
     "import_roam",
+    "import_source",
     "import_tree",
 ]

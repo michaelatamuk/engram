@@ -93,6 +93,13 @@ export function ImportPanel() {
           <option value="readwise">Readwise CSV/JSON</option>
           <option value="roam">Roam JSON</option>
           <option value="apple">Apple Notes / HTML</option>
+          <option value="epub">EPUB book</option>
+          <option value="transcript">Transcript .vtt/.srt</option>
+          <option value="csv">CSV table</option>
+          <option value="code">Code / text file</option>
+          <option value="bookmarks">Browser bookmarks .html</option>
+          <option value="feeds">Feeds .opml</option>
+          <option value="chat">Chat export .txt</option>
         </select>
         <button
           class="button"
@@ -105,7 +112,7 @@ export function ImportPanel() {
         <input
           ref={importInput}
           type="file"
-          accept=".enex,.csv,.json,.html,.htm,.zip"
+          accept=".enex,.csv,.json,.html,.htm,.zip,.epub,.vtt,.srt,.txt,.md,.py,.ts,.tsx,.js,.go,.rs,.java,.c,.cpp,.h,.opml"
           class="visually-hidden"
           aria-label="Import file"
           onChange={(event) => {

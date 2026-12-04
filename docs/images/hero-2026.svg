@@ -22,7 +22,8 @@
       <line x1="16" y1="70" x2="110" y2="70" stroke="#F3EFE6" stroke-opacity="0.3"/>
     </g>
   </g>
-  <text x="196" y="390" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1.8" fill="#F3EFE6">MARKDOWN · PDFS · NOTES</text>
+  <text x="196" y="380" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="1.6" fill="#F3EFE6">MARKDOWN · PDFS · WEB</text>
+  <text x="196" y="400" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="1.6" fill="#F3EFE6">EMAIL · CALENDAR · VOICE</text>
 
   <path d="M330 286 C400 286 440 270 500 270" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="4 6"/>
   <path d="M500 270l-9-4v8z" fill="#E0A33E" fill-opacity="0.8"/>

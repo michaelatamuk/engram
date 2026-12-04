@@ -141,7 +141,9 @@ def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
             return api.import_roam(cfg, path)
         if kind == "apple":
             return api.import_html_notes(cfg, path)
-        return api.import_readwise(cfg, path)
+        if kind == "readwise":
+            return api.import_readwise(cfg, path)
+        return api.import_source(cfg, kind, path)
 
 
 def _restore(
@@ -205,8 +207,20 @@ async def import_export(request: Request) -> ImportResponse:
     if not files:
         fail(400, "no file")
     kind = parts["fields"].get("kind", "").strip().lower()
-    if kind not in {"evernote", "readwise", "roam", "apple"}:
-        fail(400, "kind must be evernote, readwise, roam or apple")
+    if kind not in {
+        "evernote",
+        "readwise",
+        "roam",
+        "apple",
+        "epub",
+        "transcript",
+        "csv",
+        "code",
+        "bookmarks",
+        "feeds",
+        "chat",
+    }:
+        fail(400, "unknown import kind")
     cfg = cfg_of(request)
     try:
         result = await run_in_threadpool(

@@ -18,7 +18,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero-2026.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
+  <picture>
+    <source media="(max-width: 720px)" srcset="docs/images/hero-mobile.svg">
+    <img src="docs/images/hero-2026.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
+  </picture>
 </p>
 
 <p align="center">
@@ -72,16 +75,18 @@ already keep.
 | **Search** | One field on every page. Exact and semantic results, scoped to notes, highlights and tags. |
 | **Answer** | A cited answer for the query, with numbered sources. |
 | **Capture** | Hotkey, share target, voice, URL, email and files; an offline queue. |
+| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks, OPML feeds and chat exports become notes with provenance. |
 | **Write** | Markdown, wikilinks, typed properties, table/board/calendar views, saved views and share links. |
-| **Library and review** | Articles and PDFs, highlights and comments, 1/3/7/21/60-day review. |
+| **Library and review** | Articles, PDFs, EPUB books and transcripts, highlights and comments, 1/3/7/21/60-day review. |
 | **Today** | Tasks, due dates, repeats, meetings, a weekly review and health checks. |
 | **Own it** | Plain files, a disposable index, import/export/backup, git and no telemetry. |
 
 ### What goes in
 
-Every source becomes a note with provenance: markdown, PDFs, saved pages,
-email, calendar and voice today; EPUB and transcript import are the next
-adapters. One vault, one search, one review loop.
+Every source becomes a note with provenance: markdown, PDFs and saved pages;
+EPUB books and VTT/SRT transcripts; CSV tables, source files, browser
+bookmarks, OPML feeds and chat exports; email, calendar and voice. One vault,
+one search, one review loop.
 
 ## See it
 
@@ -254,8 +259,9 @@ is `v0.1.3`.
 The current line is **0.3 - capture and first run**. C2b (fidelity fixtures and
 attachment edge cases), C3 (OCR), C4 (iOS capture) and C5 (email/meeting) are
 open.
-The next source adapters are EPUB and transcript import (VTT/SRT), then images
-with OCR — each lands as a note, not a new silo.
+EPUB, VTT/SRT transcripts, CSV, source files, browser bookmarks, OPML feeds and
+chat exports now import as notes. Images with OCR and first-class email threads
+are next — each lands as a note, not a new silo.
 
 Versions are milestone cuts, not a promise that every item in the plan ships
 before the next tag.
