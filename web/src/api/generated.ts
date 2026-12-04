@@ -1582,6 +1582,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automatic IMAP pull status */
+        get: operations["status_api_email_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/email/pull": {
         parameters: {
             query?: never;
@@ -2229,6 +2246,23 @@ export interface components {
              * @default 0
              */
             attachments: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EmailStatus */
+        EmailStatus: {
+            /** Auto Minutes */
+            auto_minutes: number;
+            /**
+             * Last Pull
+             * @default
+             */
+            last_pull: string;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
         } & {
             [key: string]: unknown;
         };
@@ -7143,6 +7177,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_email_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatus"];
                 };
             };
         };

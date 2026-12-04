@@ -9,6 +9,12 @@ class EmailPullRequest(Body):
     limit: int | None = None
 
 
+class EmailStatus(Model):
+    auto_minutes: int
+    last_pull: str = ""
+    last_error: str = ""
+
+
 class EmailPullResponse(Model):
     checked: int
     imported: int

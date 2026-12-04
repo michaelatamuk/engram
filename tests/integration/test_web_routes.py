@@ -254,6 +254,10 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(listed["items"], [])
 
     def test_email_pull_route(self):
+        status, state = self._get("/api/email/status")
+        self.assertEqual(status, 200, state)
+        self.assertEqual(state["auto_minutes"], 0)
+
         with patch(
             "engram.api.pull_email",
             return_value={"checked": 3, "imported": 2, "skipped": 1},

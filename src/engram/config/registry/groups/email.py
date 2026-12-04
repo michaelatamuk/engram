@@ -76,4 +76,17 @@ EMAIL_SETTINGS: tuple[Setting, ...] = (
         maximum=200,
         env="ENGRAM_EMAIL_LIMIT",
     ),
+    Setting(
+        key="email.poll_minutes",
+        field="email_poll_minutes",
+        label="Check email every (minutes)",
+        help="0 turns automatic pulls off. engram serve must be running.",
+        group="Email",
+        level="advanced",
+        kind="int",
+        default=0,
+        minimum=0,
+        maximum=1440,
+        env="ENGRAM_EMAIL_POLL_MINUTES",
+    ),
 )

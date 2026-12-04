@@ -44,6 +44,7 @@ class Settings:
     imap_password: str
     imap_folder: str
     email_limit: int
+    email_poll_minutes: int
     entities: str
     salience: bool
     revisions_keep: int
@@ -152,6 +153,7 @@ def load(home: Path | None = None) -> Settings:
         imap_password=values["imap_password"],
         imap_folder=values["imap_folder"],
         email_limit=values["email_limit"],
+        email_poll_minutes=values["email_poll_minutes"],
         watch=values["watch"],
         watch_interval=values["watch_interval"],
         rerank=rerank_on,

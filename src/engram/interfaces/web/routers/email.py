@@ -5,10 +5,23 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 
 from .... import api
-from ..contracts.email import EmailPullRequest, EmailPullResponse
+from ..contracts.email import (
+    EmailPullRequest,
+    EmailPullResponse,
+    EmailStatus,
+)
 from ..security import cfg_of, fail
 
 router = APIRouter()
+
+
+@router.get(
+    "/api/email/status",
+    response_model=EmailStatus,
+    openapi_extra={"summary": "Automatic IMAP pull status"},
+)
+def status(request: Request) -> EmailStatus:
+    return EmailStatus.model_validate(api.email_status(cfg_of(request)))
 
 
 @router.post(

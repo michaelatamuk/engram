@@ -78,6 +78,25 @@ def _daily_notify(cfg: Settings, stop: threading.Event | None = None) -> None:
             return
 
 
+def _email_loop(cfg: Settings, stop: threading.Event | None = None) -> None:
+    """Pull IMAP on the configured interval while the app is running."""
+    stop = stop or threading.Event()
+    while not stop.is_set():
+        try:
+            current = load_config(home=cfg.home)
+            if current.email_poll_minutes > 0 and api.email_due(current):
+                error = ""
+                try:
+                    api.pull_email(current)
+                except Exception as exc:  # noqa: BLE001 - retry next time
+                    error = str(exc)
+                api.mark_email_pull(current, error)
+        except Exception:  # noqa: BLE001 - email must not stop the app
+            pass
+        if stop.wait(60):
+            return
+
+
 def _research_loop(cfg: Settings, stop: threading.Event | None = None) -> None:
     stop = stop or threading.Event()
     while not stop.is_set():
@@ -139,6 +158,9 @@ def serve(
         print("digest     one note a day")
 
     threading.Thread(target=_research_loop, args=(cfg, stop), daemon=True).start()
+    threading.Thread(target=_email_loop, args=(cfg, stop), daemon=True).start()
+    if cfg.email_poll_minutes > 0:
+        print(f"email      every {cfg.email_poll_minutes} min")
 
     threading.Thread(target=_daily_notify, args=(cfg, stop), daemon=True).start()
     if cfg.notify_daily:

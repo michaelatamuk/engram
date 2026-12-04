@@ -3591,6 +3591,24 @@
         }
       }
     },
+    "/api/email/status": {
+      "get": {
+        "summary": "Automatic IMAP pull status",
+        "operationId": "status_api_email_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/email/pull": {
       "post": {
         "summary": "Import the newest IMAP messages",
@@ -4936,6 +4954,30 @@
           "skipped"
         ],
         "title": "EmailPullResponse"
+      },
+      "EmailStatus": {
+        "properties": {
+          "auto_minutes": {
+            "type": "integer",
+            "title": "Auto Minutes"
+          },
+          "last_pull": {
+            "type": "string",
+            "title": "Last Pull",
+            "default": ""
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "auto_minutes"
+        ],
+        "title": "EmailStatus"
       },
       "EntitiesResponse": {
         "properties": {
