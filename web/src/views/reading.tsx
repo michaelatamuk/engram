@@ -1,10 +1,46 @@
 import { useSignal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { ReadingItem } from "../api/types";
+import type { ImportKind } from "../api/endpoints/imports";
 import { Page } from "../components/app/page";
-import { navigate } from "../store";
+import { navigate, pushToast } from "../store";
+
+const CODE = [
+  "py",
+  "ts",
+  "tsx",
+  "js",
+  "jsx",
+  "go",
+  "rs",
+  "java",
+  "c",
+  "cpp",
+  "h",
+  "md",
+  "txt",
+];
+
+function kindOf(name: string): ImportKind | null {
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  if (extension === "epub") return "epub";
+  if (extension === "vtt" || extension === "srt") return "transcript";
+  if (extension === "csv") return "csv";
+  if (extension === "eml") return "email";
+  if (extension === "opml") return "feeds";
+  if (extension === "xml" || extension === "rss" || extension === "atom") {
+    return "rss";
+  }
+  if (extension === "html" || extension === "htm") return "bookmarks";
+  if (extension === "json") return "chat";
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(extension)) {
+    return "image";
+  }
+  if (CODE.includes(extension)) return "code";
+  return null;
+}
 
 export function ReadingView() {
   const items = useSignal<ReadingItem[]>([]);
@@ -14,6 +50,8 @@ export function ReadingView() {
   const error = useSignal("");
   const showDone = useSignal(false);
   const adding = useSignal(false);
+  const importInput = useRef<HTMLInputElement>(null);
+  const importing = useSignal(false);
 
   const load = () =>
     api
@@ -28,6 +66,27 @@ export function ReadingView() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function importFile(file: File) {
+    const kind = kindOf(file.name);
+    if (!kind) {
+      error.value =
+        "Choose an EPUB, transcript, CSV, code, email, bookmark, feed, chat or image file.";
+      return;
+    }
+    importing.value = true;
+    error.value = "";
+    try {
+      await api.importFile(kind, file);
+      pushToast(`Imported ${file.name}`);
+      if (kind === "epub" || kind === "transcript") await load();
+      if (importInput.current) importInput.current.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      importing.value = false;
+    }
+  }
 
   async function save() {
     if (!url.value.trim()) return;
@@ -53,15 +112,36 @@ export function ReadingView() {
       title="Library"
       description="Saved pages and PDFs, stored in the vault. Open one to read and highlight; highlights join search and reviews."
       actions={
-        <button
-          class="button"
-          type="button"
-          onClick={() => {
-            adding.value = !adding.value;
-          }}
-        >
-          {adding.value ? "Close" : "Add page"}
-        </button>
+        <>
+          <button
+            class="button ghost"
+            type="button"
+            disabled={importing.value}
+            onClick={() => importInput.current?.click()}
+          >
+            {importing.value ? "Importing…" : "Import file"}
+          </button>
+          <button
+            class="button"
+            type="button"
+            onClick={() => {
+              adding.value = !adding.value;
+            }}
+          >
+            {adding.value ? "Close" : "Add page"}
+          </button>
+          <input
+            ref={importInput}
+            class="visually-hidden"
+            type="file"
+            aria-label="Import a source file"
+            accept=".epub,.vtt,.srt,.csv,.eml,.opml,.xml,.rss,.atom,.html,.htm,.json,.txt,.md,.py,.ts,.tsx,.js,.jsx,.go,.rs,.java,.c,.cpp,.h,.png,.jpg,.jpeg,.webp,.gif"
+            onChange={(event) => {
+              const file = (event.currentTarget as HTMLInputElement).files?.[0];
+              if (file) void importFile(file);
+            }}
+          />
+        </>
       }
       tools={
         <div class="toolbar">
@@ -106,12 +186,13 @@ export function ReadingView() {
               {busy.value ? "Saving…" : "Save"}
             </button>
           </div>
-          {error.value ? (
-            <p class="panel warning" role="alert">
-              {error.value}
-            </p>
-          ) : null}
         </div>
+      ) : null}
+
+      {error.value ? (
+        <p class="panel warning" role="alert">
+          {error.value}
+        </p>
       ) : null}
 
       {items.value.length === 0 ? (

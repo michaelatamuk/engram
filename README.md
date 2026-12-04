@@ -86,7 +86,9 @@ already keep.
 Every source becomes a note with provenance: markdown, PDFs and saved pages;
 EPUB books and VTT/SRT transcripts; CSV tables, source files, browser
 bookmarks, OPML and RSS/Atom feeds, chat exports, images and .eml email;
-calendar and voice. One vault, one search, one review loop.
+calendar and voice. Import a single source from **Library → Import file**, or
+bulk exports from **Settings → Import and restore**. One vault, one search, one
+review loop.
 
 ## See it
 
