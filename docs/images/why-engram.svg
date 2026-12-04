@@ -1,55 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 420" width="1160" height="420" role="img" aria-label="Your folder becomes searchable memory with engram">
-  <rect x="1" y="1" width="1158" height="418" rx="24" fill="#F7F5EF" stroke="#E4DCCD"/>
-  <text x="64" y="84" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.6" fill="#6B6459">YOUR FOLDER</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-label="A folder of markdown becomes search, cited answers and review with engram">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E0A33E" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#E0A33E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
 
-  <g font-family="ui-monospace, Consolas, monospace">
-    <rect x="64" y="104" width="304" height="48" rx="10" fill="#FFFFFF" stroke="#E4DCCD"/>
-    <rect x="78" y="116" width="24" height="24" rx="6" fill="#F7F5EF" stroke="#E4DCCD"/>
-    <path d="M84 121h9l4 4v9h-13z" fill="none" stroke="#8A8378" stroke-width="1.2"/>
-    <text x="114" y="134" font-size="13" fill="#1A1915">notes/atlas.md</text>
+  <rect width="1200" height="460" rx="28" fill="#171614"/>
+  <circle cx="610" cy="270" r="330" fill="url(#glow)"/>
 
-    <rect x="64" y="166" width="304" height="48" rx="10" fill="#FFFFFF" stroke="#E4DCCD"/>
-    <rect x="78" y="178" width="24" height="24" rx="6" fill="#F7F5EF" stroke="#E4DCCD"/>
-    <path d="M84 184h9v11h-9z" fill="none" stroke="#8A8378" stroke-width="1.2"/>
-    <text x="114" y="196" font-size="13" fill="#1A1915">reading/slow.pdf</text>
+  <text x="64" y="86" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="30" font-weight="650" letter-spacing="-0.6" fill="#F3EFE6">Your notes already know the answer.</text>
+  <text x="64" y="120" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" fill="#AFA79A">engram turns the folder you keep into search, cited answers and a memory that returns.</text>
 
-    <rect x="64" y="228" width="304" height="48" rx="10" fill="#FFFFFF" stroke="#E4DCCD"/>
-    <rect x="78" y="240" width="24" height="24" rx="6" fill="#F7F5EF" stroke="#E4DCCD"/>
-    <path d="M84 246h9l4 4v9h-13z" fill="none" stroke="#8A8378" stroke-width="1.2"/>
-    <text x="114" y="258" font-size="13" fill="#1A1915">daily/2026-12-04.md</text>
+  <line x1="64" y1="152" x2="1136" y2="152" stroke="#332E27"/>
+
+  <g transform="translate(196 286)">
+    <g transform="rotate(-8) translate(-72 -54)">
+      <rect width="144" height="108" rx="8" fill="#211E19" stroke="#F3EFE6" stroke-opacity="0.55"/>
+      <line x1="16" y1="24" x2="112" y2="24" stroke="#E0A33E" stroke-opacity="0.55"/>
+      <line x1="16" y1="42" x2="128" y2="42" stroke="#F3EFE6" stroke-opacity="0.25"/>
+      <line x1="16" y1="56" x2="100" y2="56" stroke="#F3EFE6" stroke-opacity="0.25"/>
+    </g>
+    <g transform="rotate(5) translate(-58 -42)">
+      <rect width="144" height="108" rx="8" fill="#211E19" stroke="#F3EFE6" stroke-opacity="0.7"/>
+      <line x1="16" y1="24" x2="120" y2="24" stroke="#E0A33E" stroke-opacity="0.7"/>
+      <line x1="16" y1="42" x2="128" y2="42" stroke="#F3EFE6" stroke-opacity="0.3"/>
+      <line x1="16" y1="56" x2="92" y2="56" stroke="#F3EFE6" stroke-opacity="0.3"/>
+      <line x1="16" y1="70" x2="110" y2="70" stroke="#F3EFE6" stroke-opacity="0.3"/>
+    </g>
   </g>
+  <text x="196" y="390" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" letter-spacing="1.4" fill="#8C8477">MARKDOWN · PDFS · NOTES</text>
 
-  <line x1="392" y1="210" x2="474" y2="210" stroke="#C6BBA9" stroke-width="1.5"/>
-  <path d="M474 210l-8-4v8z" fill="#C6BBA9"/>
+  <path d="M330 286 C400 286 440 270 500 270" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="4 6"/>
+  <path d="M500 270l-9-4v8z" fill="#E0A33E" fill-opacity="0.8"/>
 
-  <circle cx="590" cy="204" r="76" fill="#E0A33E" opacity="0.12"/>
-  <g transform="translate(590 204) scale(0.15) translate(-256 -256)">
-    <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
-    <circle cx="256" cy="256" r="94" fill="#171614"/>
+  <g transform="translate(610 270)">
+    <circle r="74" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
+    <circle r="98" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
+    <g transform="scale(0.19) translate(-256 -256)">
+      <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
+      <circle cx="256" cy="256" r="94" fill="#171614"/>
+    </g>
   </g>
-  <text x="590" y="300" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="18" font-weight="650" fill="#1A1915">engram</text>
+  <text x="610" y="390" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" letter-spacing="1.4" fill="#8C8477">ENGRAM</text>
 
-  <line x1="706" y1="210" x2="788" y2="210" stroke="#C6BBA9" stroke-width="1.5"/>
-  <path d="M788 210l-8-4v8z" fill="#C6BBA9"/>
-
-  <text x="828" y="84" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.6" fill="#6B6459">YOUR MEMORY, SEARCHABLE</text>
+  <path d="M720 270 C780 270 820 286 890 286" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="4 6"/>
+  <path d="M890 286l-9-4v8z" fill="#E0A33E" fill-opacity="0.8"/>
 
   <g font-family="Segoe UI, Inter, system-ui, sans-serif">
-    <circle cx="846" cy="128" r="14" fill="#E0A33E" opacity="0.16"/>
-    <circle cx="846" cy="128" r="4" fill="#8A4F12"/>
-    <text x="876" y="126" font-size="16" font-weight="600" fill="#1A1915">Find what you meant</text>
-    <text x="876" y="146" font-size="13" fill="#6B6459">meaning, not just keywords</text>
+    <g transform="translate(936 214)">
+      <circle cx="14" cy="14" r="14" fill="#E0A33E" opacity="0.14"/>
+      <circle cx="12" cy="12" r="5" fill="none" stroke="#E0A33E" stroke-width="1.6"/>
+      <line x1="16" y1="16" x2="21" y2="21" stroke="#E0A33E" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="44" y="11" font-size="16" font-weight="600" fill="#F3EFE6">Search by meaning</text>
+      <text x="44" y="30" font-size="12" fill="#AFA79A">exact + semantic, one list</text>
+    </g>
 
-    <circle cx="846" cy="196" r="14" fill="#E0A33E" opacity="0.16"/>
-    <circle cx="846" cy="196" r="4" fill="#8A4F12"/>
-    <text x="876" y="194" font-size="16" font-weight="600" fill="#1A1915">Answer with receipts</text>
-    <text x="876" y="214" font-size="13" fill="#6B6459">every claim linked to its source</text>
+    <g transform="translate(936 274)">
+      <circle cx="14" cy="14" r="14" fill="#E0A33E" opacity="0.14"/>
+      <path d="M8 10h12v9H13l-4 4v-4H8z" fill="none" stroke="#E0A33E" stroke-width="1.5" stroke-linejoin="round"/>
+      <text x="44" y="11" font-size="16" font-weight="600" fill="#F3EFE6">Answer with sources</text>
+      <text x="44" y="30" font-size="12" fill="#AFA79A">every claim links back</text>
+    </g>
 
-    <circle cx="846" cy="264" r="14" fill="#E0A33E" opacity="0.16"/>
-    <circle cx="846" cy="264" r="4" fill="#8A4F12"/>
-    <text x="876" y="262" font-size="16" font-weight="600" fill="#1A1915">Read once, remember later</text>
-    <text x="876" y="282" font-size="13" fill="#6B6459">highlights return in review</text>
+    <g transform="translate(936 334)">
+      <circle cx="14" cy="14" r="14" fill="#E0A33E" opacity="0.14"/>
+      <path d="M21 12a7 7 0 1 0-2 5" fill="none" stroke="#E0A33E" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M21 7v5h-5" fill="none" stroke="#E0A33E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="44" y="11" font-size="16" font-weight="600" fill="#F3EFE6">Review what matters</text>
+      <text x="44" y="30" font-size="12" fill="#AFA79A">highlights return on schedule</text>
+    </g>
   </g>
 
-  <text x="580" y="382" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" fill="#6B6459">Your markdown stays yours. The index is disposable.</text>
+  <text x="1136" y="424" text-anchor="end" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" fill="#8C8477">Markdown stays yours. The index is disposable.</text>
 </svg>
