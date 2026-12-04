@@ -36,11 +36,10 @@ def _open_tasks(conn, cfg: Settings, limit: int = 20) -> list[dict]:
             document = read_document(cfg.vault / path)
         except OSError:
             continue
-        for task in core_tasks.open_tasks(document.text):
-            found.append({"path": path, "task": task})
-            if len(found) >= limit:
-                return found
-    return found
+        for task, due in core_tasks.open_tasks_with_due(document.text):
+            found.append({"path": path, "task": task, "due": due})
+    found.sort(key=lambda item: (item["due"] or "9999-12-31", item["path"]))
+    return found[:limit]
 
 
 _REMIND = re.compile(r"^(\d{2})-(\d{2})$")

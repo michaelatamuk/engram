@@ -4111,6 +4111,11 @@
           "task": {
             "type": "string",
             "title": "Task"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due",
+            "default": ""
           }
         },
         "additionalProperties": true,

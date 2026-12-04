@@ -1814,6 +1814,11 @@ export interface components {
             path: string;
             /** Task */
             task: string;
+            /**
+             * Due
+             * @default
+             */
+            due: string;
         } & {
             [key: string]: unknown;
         };

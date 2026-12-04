@@ -258,8 +258,9 @@ turn the vault into a scoped, auditable long-term memory.
 - [ ] **T3 - Tasks and reminders.** Depends: parser, scheduler, notification
   channel. `L`. Exit: markdown task model; due/recurrence; 09:00 local across a
   DST boundary; no duplicate reminders; complete state persists; ICS export.
-  Annual memory reminders appear in the digest within seven days; scheduling,
-  notifications and ICS are open.
+  Annual memory reminders appear in the digest within seven days; open tasks
+  accept `@due(YYYY-MM-DD)` and sort by due date. Scheduling, notifications
+  and ICS are open.
 - [ ] **T4 - Safe automations.** Depends: events, proposals. `M`. Exit:
   deterministic rules such as “tag -> propose/move/digest”; idempotent; dry-run
   diff; activity log; disable switch; no silent writes.

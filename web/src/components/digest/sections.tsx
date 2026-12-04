@@ -7,7 +7,10 @@ export function OpenTasks({ tasks }: { tasks: Digest["tasks"] }) {
       <ul>
         {tasks.map((item) => (
           <li key={`${item.path}-${item.task}`}>
-            {item.task} <span class="muted">({link(item.path)})</span>
+            {item.task}{" "}
+            <span class="muted">
+              ({link(item.path)}){item.due ? ` · due ${item.due}` : ""}
+            </span>
           </li>
         ))}
       </ul>

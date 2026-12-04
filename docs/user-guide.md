@@ -26,6 +26,12 @@ Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 Roam JSON, Apple Notes/HTML (a file or zip) and a markdown tree; `engram
 import PATH` also accepts an Apple Notes/HTML folder.
 
+## Tasks and reminders
+
+Open tasks are markdown checkboxes. Add an optional due date:
+`- [ ] send the report @due(2026-12-05)`. The digest lists open tasks by due
+date; overdue items stay visible until checked.
+
 ## Search and ask
 
 - `engram find "why we dropped Kafka"` needs no model.

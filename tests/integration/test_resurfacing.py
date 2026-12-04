@@ -20,7 +20,7 @@ class ResurfacingTest(unittest.TestCase):
         (vault / "notes" / "atlas.md").write_text(
             "---\nproject: atlas\ncreated: 2025-12-03\n---\n"
             "# Atlas Search\n\nAtlas Search replaced the old index.\n\n"
-            "- [ ] document the migration\n- [x] ship it",
+            "- [ ] document the migration @due(2026-12-05)\n- [x] ship it",
             encoding="utf-8",
         )
         (vault / "notes" / "atlas-plan.md").write_text(
@@ -93,9 +93,11 @@ class ResurfacingTest(unittest.TestCase):
     def test_digest_collects_tasks_projects_and_the_day(self):
         data = api.digest(self.conn, self.cfg, now=NOW)
 
-        self.assertIn(
-            {"path": "notes/atlas.md", "task": "document the migration"}, data["tasks"]
+        task = next(
+            item for item in data["tasks"] if item["path"] == "notes/atlas.md"
         )
+        self.assertEqual(task["task"], "document the migration")
+        self.assertEqual(task["due"], "2026-12-05")
         self.assertNotIn("ship it", [item["task"] for item in data["tasks"]])
         self.assertIn({"project": "atlas", "notes": 2}, data["projects"])
         self.assertTrue(

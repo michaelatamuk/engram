@@ -75,6 +75,7 @@ class EventRef(Model):
 class DigestTask(Model):
     path: str
     task: str
+    due: str = ""
 
 
 class DigestReminder(Model):
