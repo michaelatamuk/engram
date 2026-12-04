@@ -154,7 +154,7 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
       >
         <input
           value={filter.value}
-          placeholder="filter: status=active priority=high"
+          placeholder="Filter notes: status=active priority=high"
           aria-label="Filter notes by property"
           onInput={(event) => {
             filter.value = (event.currentTarget as HTMLInputElement).value;

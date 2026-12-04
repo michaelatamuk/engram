@@ -1,18 +1,15 @@
-import { useSignal } from "@preact/signals";
-
 import { api } from "../../api/client";
 import { online, pendingCount } from "../../lib/offline";
 import { applyPwaUpdate, pwaUpdate } from "../../lib/pwa";
-import { captureOpen, navigate, pushToast, route } from "../../store";
+import {
+  captureOpen,
+  navigate,
+  paletteOpen,
+  pushToast,
+  route,
+} from "../../store";
 
 export function TopBar() {
-  const query = useSignal("");
-
-  const search = () => {
-    const value = query.value.trim();
-    if (value) navigate({ name: "search", q: value });
-  };
-
   const openToday = async () => {
     try {
       const result = await api.daily();
@@ -40,23 +37,15 @@ export function TopBar() {
         />
       </button>
       {route.value.name === "search" ? null : (
-        <form
-          class="top-search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            search();
+        <button
+          class="top-command"
+          type="button"
+          onClick={() => {
+            paletteOpen.value = true;
           }}
         >
-          <input
-            value={query.value}
-            type="search"
-            placeholder="Search or jump…"
-            aria-label="Search from anywhere"
-            onInput={(event) => {
-              query.value = (event.currentTarget as HTMLInputElement).value;
-            }}
-          />
-        </form>
+          <span>Search</span> <span class="kbd">Ctrl K</span>
+        </button>
       )}
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (

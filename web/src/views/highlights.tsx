@@ -45,8 +45,8 @@ export function HighlightsView() {
       <div class="toolbar">
         <input
           value={query.value}
-          placeholder="Search quotes and comments…"
-          aria-label="Search highlights"
+          placeholder="Filter highlights…"
+          aria-label="Filter highlights"
           onInput={(event) => {
             query.value = (event.currentTarget as HTMLInputElement).value;
           }}

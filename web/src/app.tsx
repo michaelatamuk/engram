@@ -35,6 +35,20 @@ export function App() {
     }
   }, [current]);
 
+  const wide = [
+    "search",
+    "notes",
+    "reading",
+    "review",
+    "highlights",
+    "tags",
+    "timeline",
+    "graph",
+    "digest",
+  ].includes(current.name);
+  const mainClass =
+    current.name === "reader" ? undefined : wide ? "workspace" : "single";
+
   return (
     <div class={focusMode.value ? "app focus-mode" : "app"}>
       <a class="skip" href="#main">
@@ -47,10 +61,7 @@ export function App() {
 
       <PwaUpdate />
 
-      <main
-        id="main"
-        class={current.name === "reader" ? undefined : "single"}
-      >
+      <main id="main" class={mainClass}>
         {current.name === "search" ? <SearchView query={current.q} /> : null}
         {current.name === "note" ? <NoteView path={current.path} /> : null}
         {current.name === "digest" ? <DigestView /> : null}

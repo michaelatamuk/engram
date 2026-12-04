@@ -334,6 +334,47 @@ Target:
   full-height sheet.
 - Safe-area insets on iOS and installed PWA.
 
+## 6a. Page frame: one place for page tools
+
+Every route uses the same vertical structure, so the user always knows where
+to look:
+
+```text
+[ global command button ]        top bar, every page
+[ H1 + description ] [ primary action ] [ ⋯ menu ]
+[ filter / sort / view / scope ] same band on every page
+[ content ]
+```
+
+Rules:
+
+- The global command button is the only global search/navigation entry. It
+  opens the palette; it is not a second input field.
+- The page `H1` is the only page title.
+- A page has exactly one primary action, top right.
+- Secondary actions (export, remove view, delete) live in the `⋯` menu.
+- Page-local free text always lives in the same filter row, labelled
+  **Filter …**; it never pretends to be global search.
+- View, sort, layout and scope controls live in the same filter row, not in
+  extra toolbars.
+- Empty/error copy appears in the content area with the same actions.
+
+Per-page mapping:
+
+| Page | Primary action | Local filter/tools |
+|---|---|---|
+| Search | Ask | search input, filters |
+| Notes | New note | filter, sort, views/layout |
+| Reading | Save URL | status, author, filter |
+| Highlights | Review due | filter, group |
+| Review | — | — |
+| Tags/Timeline/Graph | — | scope when relevant |
+| Digest | Weekly review | — |
+| Settings | Save | search settings |
+
+Mobile: the page header keeps the `H1` and primary action; local filters move
+to a **Filter** button that opens a sheet in the same position on every page.
+
 ## 7. Search and Ask
 
 ### 7.1 One composer

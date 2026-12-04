@@ -17,15 +17,22 @@ test("the tab title follows the route", async ({ page }) => {
 test("the search page has only one search field", async ({ page }) => {
   await page.goto("/search?q=atlas");
   await expect(page.getByLabel("Search your vault")).toBeVisible();
-  await expect(page.getByLabel("Search from anywhere")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Search Ctrl K" })).toHaveCount(0);
 });
 
-test("the header searches from anywhere", async ({ page }) => {
+test("the header opens the command palette", async ({ page }) => {
   await page.goto("/notes");
-  await page.getByLabel("Search from anywhere").fill("atlas");
-  await page.getByLabel("Search from anywhere").press("Enter");
-  await expect(page).toHaveURL(/\/search\?q=atlas/);
-  await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Search Ctrl K" })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Command palette" })
+    .fill("atlas");
+  await page
+    .getByRole("option", { name: "Atlas notes/atlas.md" })
+    .click();
+  await expect(page).toHaveURL(/\/note\?path=notes%2Fatlas.md/);
+  await expect(page.getByRole("heading", { name: "Atlas" })).toBeVisible();
 });
 
 test("the header shows only the engram mark", async ({ page }) => {

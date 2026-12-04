@@ -126,7 +126,7 @@ export function Palette() {
         <input
           ref={input}
           value={query.value}
-          placeholder="Search or run a command…"
+          placeholder="Search notes or run a command…"
           aria-label="Command palette"
           aria-controls="palette-items"
           aria-activedescendant={

@@ -1,10 +1,30 @@
 .graph {
   width: 100%;
-  max-width: 640px;
+  max-width: 920px;
   height: auto;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+}
+
+.graph .node-label {
+  fill: var(--muted);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.graph-empty {
+  max-width: 680px;
+  margin-top: var(--space-5);
+  text-align: left;
+}
+
+.graph-empty h2 {
+  margin: 0 0 var(--space-2);
+  color: var(--ink);
+  font-size: 18px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .graph line {
@@ -32,6 +52,10 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+.explorer.solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .explorer .graph {

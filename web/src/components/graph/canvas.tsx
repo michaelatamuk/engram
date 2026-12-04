@@ -53,6 +53,24 @@ export function GraphCanvas({
           </circle>
         );
       })}
+      {placements.length <= 30
+        ? placements.map((item) => {
+            const point = points.get(item.path);
+            if (!point) return null;
+            const label = item.path.split("/").pop()?.replace(/\.md$/i, "");
+            return (
+              <text
+                key={`label-${item.path}`}
+                x={point.x}
+                y={point.y + (item.path === path ? 24 : 20)}
+                text-anchor="middle"
+                class="node-label"
+              >
+                {label}
+              </text>
+            );
+          })
+        : null}
     </svg>
   );
 }
