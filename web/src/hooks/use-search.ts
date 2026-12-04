@@ -9,7 +9,7 @@ export type { SearchController, SearchTable } from "./search/types";
 export function useSearch(query: string): SearchController {
   const bulkState = useSearchBulkState();
   const queryState = useSearchQuery(query, bulkState);
-  const bulk = useSearchBulk(queryState.items, bulkState);
+  const bulk = useSearchBulk(bulkState, queryState.refresh);
   const table = useSearchTable(queryState.items, queryState.error);
 
   return {
@@ -31,6 +31,7 @@ export function useSearch(query: string): SearchController {
     setText: queryState.setText,
     submit: queryState.submit,
     removeFilter: queryState.removeFilter,
+    refresh: queryState.refresh,
     pick: queryState.pick,
     applyBulk: bulk.applyBulk,
     undoBulk: bulk.undoBulk,

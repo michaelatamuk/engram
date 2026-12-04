@@ -24,6 +24,7 @@ export function useSearchQuery(
   const loading = useSignal(false);
   const error = useSignal("");
   const askCount = useSignal(0);
+  const refreshTick = useSignal(0);
   const debounce = useRef<number | undefined>(undefined);
 
   const uniquePaths = Array.from(
@@ -71,7 +72,7 @@ export function useSearchQuery(
       cancelled = true;
       controller.abort();
     };
-  }, [query]);
+  }, [query, refreshTick.value]);
 
   useEffect(() => {
     document.querySelector(".hit.selected")?.scrollIntoView({ block: "nearest" });
@@ -103,6 +104,10 @@ export function useSearchQuery(
     navigate({ name: "search", q: rest });
   }
 
+  function refresh() {
+    refreshTick.value += 1;
+  }
+
   function pick(hit: Hit) {
     if (!bulk.selecting.value) {
       navigate({ name: "note", path: hit.path });
@@ -123,6 +128,7 @@ export function useSearchQuery(
     setText,
     submit,
     removeFilter,
+    refresh,
     pick,
   };
 }

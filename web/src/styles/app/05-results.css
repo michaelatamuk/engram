@@ -29,8 +29,22 @@
 }
 
 .search-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-bottom: -1px;
   white-space: nowrap;
+}
+
+.ask-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .ask-hint {
+    display: none;
+  }
 }
 
 .search-main {

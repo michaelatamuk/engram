@@ -1,7 +1,6 @@
-import { useSignal, type Signal } from "@preact/signals";
+import { useSignal } from "@preact/signals";
 
 import { api } from "../../api/client";
-import type { Hit } from "../../api/types";
 import { pushToast } from "../../store";
 import type { SearchBulk, SearchBulkState } from "./types";
 
@@ -16,8 +15,8 @@ export function useSearchBulkState(): SearchBulkState {
 }
 
 export function useSearchBulk(
-  items: Signal<Hit[] | null>,
   state: SearchBulkState,
+  refresh: () => void,
 ): SearchBulk {
   const { selecting, chosen, bulkAction, bulkValue, undoToken } = state;
 
@@ -27,16 +26,20 @@ export function useSearchBulk(
     if (!paths.length) return;
 
     try {
-      const result = await api.bulk(action, paths, bulkValue.value);
+      const value = bulkValue.value.trim();
+      const result = await api.bulk(action, paths, value);
       undoToken.value = result.undo;
       chosen.value = [];
-      if (action !== "tag") {
-        items.value = (items.value ?? []).filter(
-          (hit) => !paths.includes(hit.path),
-        );
-      }
+      refresh();
+      const count = `${result.changed} ${
+        result.changed === 1 ? "note" : "notes"
+      }`;
       pushToast(
-        `${result.changed} ${result.changed === 1 ? "note" : "notes"} updated`,
+        action === "move"
+          ? `Moved ${count} to ${value}/ — Undo in Result tools`
+          : action === "delete"
+            ? `Moved ${count} to trash — Undo in Result tools`
+            : `Tagged ${count} with ${value} — Undo in Result tools`,
       );
     } catch (cause) {
       pushToast(cause instanceof Error ? cause.message : String(cause));

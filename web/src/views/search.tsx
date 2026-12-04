@@ -94,17 +94,22 @@ export function SearchView({ query }: { query: string }) {
             ) : (
               <span />
             )}
-            <button
-              class="button ghost search-ask"
-              type="button"
-              disabled={!query.trim()}
-              title="Answer using your notes, with citations"
-              onClick={() => {
-                controller.askCount.value += 1;
-              }}
-            >
-              Answer from notes
-            </button>
+            <div class="search-ask">
+              <span class="ask-hint">
+                Written from your notes, with citations
+              </span>
+              <button
+                class="button ghost"
+                type="button"
+                disabled={!query.trim()}
+                title="Write an answer to this query using your notes, with citations"
+                onClick={() => {
+                  controller.askCount.value += 1;
+                }}
+              >
+                Generate answer
+              </button>
+            </div>
           </div>
 
       {showNotes ? (

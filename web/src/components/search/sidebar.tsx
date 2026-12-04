@@ -1,4 +1,5 @@
 import type { SearchController } from "../../hooks/use-search";
+import { navigate } from "../../store";
 
 export function SearchSidebar({
   controller,
@@ -42,6 +43,29 @@ export function SearchSidebar({
           </button>
         ) : null}
       </div>
+
+      {undoToken.value ? (
+        <div class="bulk">
+          <p class="muted">
+            {bulkAction.value === "move"
+              ? `Moved to ${bulkValue.value}/`
+              : bulkAction.value === "delete"
+                ? "Moved to trash"
+                : `Tagged ${bulkValue.value}`}
+          </p>
+          {bulkAction.value === "move" && bulkValue.value.trim() ? (
+            <button
+              class="button ghost"
+              type="button"
+              onClick={() =>
+                navigate({ name: "search", q: `path:${bulkValue.value}` })
+              }
+            >
+              Open {bulkValue.value}/
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {selecting.value ? (
         <div class="bulk">

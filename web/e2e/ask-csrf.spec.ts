@@ -13,7 +13,7 @@ test("Ask sends the CSRF token on the stream", async ({ page }) => {
 
   await page.goto("/search?q=anything");
   await page
-    .getByRole("button", { name: "Answer from notes", exact: true })
+    .getByRole("button", { name: "Generate answer", exact: true })
     .click();
   await expect(page.getByText("Hello")).toBeVisible();
   expect(token).not.toBe("");
@@ -33,7 +33,7 @@ test("an inline citation opens its source", async ({ page }) => {
 
   await page.goto("/search?q=anything");
   await page
-    .getByRole("button", { name: "Answer from notes", exact: true })
+    .getByRole("button", { name: "Generate answer", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Source 1: notes/atlas.md" })

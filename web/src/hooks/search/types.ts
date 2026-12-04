@@ -17,6 +17,7 @@ export type SearchQuery = {
   setText: (value: string) => void;
   submit: () => void;
   removeFilter: (token: string) => void;
+  refresh: () => void;
   pick: (hit: Hit) => void;
 };
 
