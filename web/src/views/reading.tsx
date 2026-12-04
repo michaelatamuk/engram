@@ -97,7 +97,9 @@ export function ReadingView() {
       </div>
 
       {items.value.length === 0 ? (
-        <div class="empty">Nothing saved yet.</div>
+        <div class="empty">
+          Nothing saved yet. Paste a URL above to start reading.
+        </div>
       ) : (
         <div class="table-wrap">
           <table>
