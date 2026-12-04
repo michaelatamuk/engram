@@ -82,6 +82,10 @@ class McpTokenTest(unittest.TestCase):
             guard._scopes(f"Bearer {full['token']}"),
             {"read", "propose"},
         )
+        self.assertEqual(
+            guard._identity(f"Bearer {read_only['token']}"),
+            ("reader", {"read"}),
+        )
 
 
 if __name__ == "__main__":

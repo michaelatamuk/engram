@@ -1515,6 +1515,11 @@ export interface components {
             tool: string;
             /** Transport */
             transport: string;
+            /**
+             * Agent
+             * @default
+             */
+            agent: string;
             /** Ok */
             ok: boolean;
             /** Duration Ms */

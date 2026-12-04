@@ -36,7 +36,8 @@ export function AgentActivityPanel() {
             <li key={`${item.ts}-${item.tool}-${item.duration_ms}`}>
               <strong>{item.tool}</strong>{" "}
               <span class="muted">
-                {item.ok ? "ok" : "failed"} · {item.transport} ·{" "}
+                {item.agent || "unknown"} · {item.ok ? "ok" : "failed"} ·{" "}
+                {item.transport} ·{" "}
                 {item.duration_ms.toFixed(1)} ms ·{" "}
                 {item.ts.slice(0, 19).replace("T", " ")}
                 {item.error ? ` · ${item.error}` : ""}

@@ -68,6 +68,7 @@ class AgentCall(Model):
     ts: str
     tool: str
     transport: str
+    agent: str = ""
     ok: bool
     duration_ms: float
     error: str = ""

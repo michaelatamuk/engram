@@ -158,7 +158,13 @@ class WebRoutesTest(unittest.TestCase):
             conn,
             "mcp.tool",
             "platform_contract",
-            {"transport": "http", "ok": True, "duration_ms": 1.5, "error": ""},
+            {
+                "transport": "http",
+                "agent": "laptop-agent",
+                "ok": True,
+                "duration_ms": 1.5,
+                "error": "",
+            },
         )
         conn.commit()
         conn.close()
@@ -167,6 +173,7 @@ class WebRoutesTest(unittest.TestCase):
 
         self.assertEqual(status, 200, payload)
         self.assertEqual(payload["items"][0]["tool"], "platform_contract")
+        self.assertEqual(payload["items"][0]["agent"], "laptop-agent")
         self.assertTrue(payload["items"][0]["ok"])
 
     def test_search_can_explain_the_match(self):

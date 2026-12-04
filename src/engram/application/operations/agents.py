@@ -22,6 +22,7 @@ def activity(conn, limit: int = 50) -> list[dict]:
                 "ts": str(row["ts"]),
                 "tool": str(row["ref"]),
                 "transport": str(payload.get("transport") or ""),
+                "agent": str(payload.get("agent") or ""),
                 "ok": bool(payload.get("ok", False)),
                 "duration_ms": float(payload.get("duration_ms") or 0.0),
                 "error": str(payload.get("error") or ""),

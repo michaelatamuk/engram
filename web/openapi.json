@@ -3417,6 +3417,11 @@
             "type": "string",
             "title": "Transport"
           },
+          "agent": {
+            "type": "string",
+            "title": "Agent",
+            "default": ""
+          },
           "ok": {
             "type": "boolean",
             "title": "Ok"

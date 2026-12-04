@@ -4,6 +4,7 @@ export type AgentCall = {
   ts: string;
   tool: string;
   transport: string;
+  agent: string;
   ok: boolean;
   duration_ms: number;
   error: string;

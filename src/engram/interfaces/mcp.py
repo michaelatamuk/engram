@@ -17,6 +17,9 @@ _CURRENT_SCOPES: ContextVar[frozenset[str]] = ContextVar(
     "engram_mcp_scopes",
     default=frozenset({"read", "propose", "write"}),
 )
+_CURRENT_AGENT: ContextVar[str] = ContextVar(
+    "engram_mcp_agent", default="stdio"
+)
 
 
 def _require(scope: str) -> None:
@@ -50,6 +53,7 @@ def _audit(
                 tool,
                 {
                     "transport": transport,
+                    "agent": _CURRENT_AGENT.get(),
                     "ok": ok,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                     "error": error[:200],
@@ -115,6 +119,7 @@ def build_server(
             "version": "1",
             "transport": transport,
             "mode": "local-write" if allow_write else "read-only",
+            "agent": _CURRENT_AGENT.get(),
             "scopes": sorted(current),
             "tools": tools,
             "approval": "Settings → Proposals",
@@ -229,9 +234,9 @@ class _Guard:
         self.cfg = cfg or config.load()
         self.hits: dict[str, list[float]] = defaultdict(list)
 
-    def _scopes(self, presented: str) -> set[str] | None:
+    def _identity(self, presented: str) -> tuple[str, set[str]] | None:
         if self.token and _token_ok(presented, self.token):
-            return set(self.server_scopes)
+            return "shared", set(self.server_scopes)
         value = (presented or "").strip()
         if value.lower().startswith("bearer "):
             value = value[7:].strip()
@@ -241,7 +246,11 @@ class _Guard:
             return None
         if record is None:
             return None
-        return set(record["scopes"]) & self.server_scopes
+        return record["name"], set(record["scopes"]) & self.server_scopes
+
+    def _scopes(self, presented: str) -> set[str] | None:
+        identity = self._identity(presented)
+        return identity[1] if identity else None
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -257,12 +266,13 @@ class _Guard:
         presented = headers.get("authorization", "") or headers.get(
             "x-engram-token", ""
         )
-        scopes = self._scopes(presented)
-        if not scopes or "read" not in scopes:
+        identity = self._identity(presented)
+        if not identity or "read" not in identity[1]:
             await JSONResponse({"error": "unauthorized"}, status_code=401)(
                 scope, receive, send
             )
             return
+        agent, scopes = identity
 
         from .web.security.net import host_ok
 
@@ -288,9 +298,11 @@ class _Guard:
         recent.append(now)
         self.hits[ip] = recent
         token = _CURRENT_SCOPES.set(frozenset(scopes))
+        agent_token = _CURRENT_AGENT.set(agent)
         try:
             await self.app(scope, receive, send)
         finally:
+            _CURRENT_AGENT.reset(agent_token)
             _CURRENT_SCOPES.reset(token)
 
 
