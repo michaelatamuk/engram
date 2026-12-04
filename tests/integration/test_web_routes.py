@@ -220,6 +220,17 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 400, error)
         self.assertIn("git repository", error["error"])
 
+    def test_encrypted_backup_route(self):
+        response = self.client.post(
+            "/api/backup/encrypted",
+            json={"password": "secret"},
+            headers=_auth(),
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.content.startswith(b"ENGRAM-ENC-1\n"))
+        self.assertIn(".enc", response.headers["content-disposition"])
+
     def test_export_site_zip(self):
         response = self.client.get("/api/export/site", headers=_auth())
 

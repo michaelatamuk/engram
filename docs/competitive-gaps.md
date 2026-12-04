@@ -270,7 +270,9 @@ turn the vault into a scoped, auditable long-term memory.
   panel and offline queue are open.
 - [ ] **T2 - Encrypted backup/remote.** Depends: T1, backup. `M`. Exit: clean
   machine restore; no plaintext in the remote; key recovery and rotation; threat
-  model documented.
+  model documented. Password-encrypted local backups (scrypt + AES-GCM), CLI,
+  API and Settings restore are on `main`; remote upload, key recovery and
+  rotation are open.
 - [ ] **T3 - Tasks and reminders.** Depends: parser, scheduler, notification
   channel. `L`. Exit: markdown task model; due/recurrence; 09:00 local across a
   DST boundary; no duplicate reminders; complete state persists; ICS export.

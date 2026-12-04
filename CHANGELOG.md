@@ -92,6 +92,10 @@ settings keys and canonical routes are unchanged; see
   Confirmed meeting notes are exported with start/end, location and `RRULE`;
   cancelled meetings are skipped. `notifications.meeting_reminder_minutes`
   adds a `VALARM` (default 10 minutes, 0 disables).
+- Encrypted backups: `engram backup --encrypt`, `POST /api/backup/encrypted`
+  and **Settings → Encrypted backup** write a scrypt + AES-GCM archive.
+  Restore detects the container and accepts a password; plain zip backups keep
+  working. The `crypto` extra installs `cryptography`.
 - Personal facts can be edited from the UI without retyping the key; **Export
   facts** / **Import facts** move the full fact set as JSON
   (`GET /api/memory/export`, `POST /api/memory/import`).

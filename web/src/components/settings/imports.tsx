@@ -12,6 +12,7 @@ export function ImportPanel() {
   const folderInput = useRef<HTMLInputElement>(null);
   const restoreInput = useRef<HTMLInputElement>(null);
   const confirmRestore = useSignal(false);
+  const restorePassword = useSignal("");
   const busy = useSignal("");
   const error = useSignal("");
   const notice = useSignal("");
@@ -61,7 +62,7 @@ export function ImportPanel() {
     error.value = "";
     notice.value = "";
     try {
-      const result = await api.restoreVault(file);
+      const result = await api.restoreVault(file, restorePassword.value);
       notice.value = `restored: ${JSON.stringify(result.result)}`;
       pushToast("Vault restored");
     } catch (cause) {
@@ -155,18 +156,29 @@ export function ImportPanel() {
           />{" "}
           I understand restore replaces the vault.
         </label>
+        <input
+          type="password"
+          value={restorePassword.value}
+          placeholder="Backup password (if encrypted)"
+          aria-label="Backup password"
+          onInput={(event) => {
+            restorePassword.value = (
+              event.currentTarget as HTMLInputElement
+            ).value;
+          }}
+        />
         <button
           class="button ghost"
           type="button"
           disabled={!confirmRestore.value || busy.value !== ""}
           onClick={() => restoreInput.current?.click()}
         >
-          {busy.value === "restore" ? "Restoring…" : "Choose backup zip"}
+          {busy.value === "restore" ? "Restoring…" : "Choose backup"}
         </button>
         <input
           ref={restoreInput}
           type="file"
-          accept=".zip"
+          accept=".zip,.enc"
           class="visually-hidden"
           aria-label="Vault backup"
           onChange={(event) => {

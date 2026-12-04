@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, Request
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from fastapi import APIRouter, Query, Request, Response
 
 from .... import api
 from ..contracts.operations import (
+    EncryptedBackupRequest,
     ExportTextResponse,
     ExtractRequest,
     ExtractResponse,
@@ -50,6 +55,38 @@ def export_note(
 def export_digest(request: Request) -> ExportTextResponse:
     cfg = cfg_of(request)
     return ExportTextResponse.model_validate(api.export_digest(cfg))
+
+
+@router.post(
+    "/api/backup/encrypted",
+    openapi_extra={"summary": "Download a password-encrypted backup"},
+)
+def encrypted_backup(
+    request: Request, payload: EncryptedBackupRequest
+) -> Response:
+    if not payload.password:
+        fail(400, "a backup password is required")
+    cfg = cfg_of(request)
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "backup.enc"
+        try:
+            api.backup(
+                cfg,
+                target,
+                with_index=payload.with_index,
+                password=payload.password,
+            )
+        except RuntimeError as exc:
+            fail(400, str(exc))
+        data = target.read_bytes()
+    stamp = datetime.now(UTC).date().isoformat()
+    return Response(
+        data,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="engram-{stamp}.enc"'
+        },
+    )
 
 
 @router.post(

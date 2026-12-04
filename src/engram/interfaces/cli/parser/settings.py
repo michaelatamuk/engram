@@ -35,6 +35,11 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     backup = sub.add_parser("backup", help="zip the vault with checksums")
     backup.add_argument("target", nargs="?", default="engram-backup.zip")
     backup.add_argument("--with-index", action="store_true")
+    backup.add_argument(
+        "--encrypt",
+        action="store_true",
+        help="password-protect the archive (ENGRAM_BACKUP_PASSWORD)",
+    )
     backup.set_defaults(func=settings._cmd_backup)
     export = sub.add_parser("export", help="export the vault, a note or a digest")
     export.add_argument("--vault", nargs="?", const="", default=None)

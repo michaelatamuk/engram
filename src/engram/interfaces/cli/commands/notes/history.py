@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from ..... import api, config
@@ -20,8 +21,13 @@ def _cmd_history(args) -> int:
 
 def _cmd_restore(args) -> int:
     cfg = config.load()
-    if str(args.path).lower().endswith(".zip"):
-        result = api.restore(cfg, Path(args.path), force=args.force)
+    if str(args.path).lower().endswith((".zip", ".enc")):
+        result = api.restore(
+            cfg,
+            Path(args.path),
+            force=args.force,
+            password=os.getenv("ENGRAM_BACKUP_PASSWORD"),
+        )
         print(
             f"restored {result['restored']} files; "
             f"{result['chunks']} passages indexed"

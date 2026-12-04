@@ -1,5 +1,7 @@
+import { api } from "../../api/client";
 import type { SettingsController } from "../../hooks/settings/use-settings";
 import { installEvent, installed, promptInstall } from "../../lib/pwa";
+import { pushToast } from "../../store";
 
 export function SettingsMaintenance({
   controller,
@@ -16,6 +18,23 @@ export function SettingsMaintenance({
     confirmingReset,
   } = controller;
 
+  const encryptedBackup = async () => {
+    const password = window.prompt("Backup password");
+    if (!password) return;
+    try {
+      const result = await api.encryptedBackup(password);
+      const url = URL.createObjectURL(result.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = result.filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      pushToast("Encrypted backup downloaded");
+    } catch (cause) {
+      pushToast(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
   return (
     <section class="section">
       <h2>Files and maintenance</h2>
@@ -29,6 +48,13 @@ export function SettingsMaintenance({
         <a class="button ghost" href="/api/export/site" download>
           Export site
         </a>
+        <button
+          class="button ghost"
+          type="button"
+          onClick={() => void encryptedBackup()}
+        >
+          Encrypted backup
+        </button>
         <button
           class="button ghost"
           type="button"

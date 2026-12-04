@@ -3390,6 +3390,42 @@
         }
       }
     },
+    "/api/backup/encrypted": {
+      "post": {
+        "summary": "Download a password-encrypted backup",
+        "operationId": "encrypted_backup_api_backup_encrypted_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncryptedBackupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/feedback": {
       "post": {
         "summary": "Record answer feedback",
@@ -5089,6 +5125,25 @@
           "auto_minutes"
         ],
         "title": "EmailStatus"
+      },
+      "EncryptedBackupRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "with_index": {
+            "type": "boolean",
+            "title": "With Index",
+            "default": false
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "EncryptedBackupRequest"
       },
       "EntitiesResponse": {
         "properties": {

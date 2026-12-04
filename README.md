@@ -150,7 +150,7 @@ An embedding-model change does: run `engram ingest --reset`.
 | **Read and review** | Articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
 | **Remember** | Personal facts (`engram remember`) with annual reminders and expiry, entities, mentions, salience and "what do I know about X" across the vault. |
 | **Daily and healthy** | Today's note from a template, a digest with open tasks, due dates, repeats and upcoming meetings, a weekly review note, an iCalendar feed, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
-| **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; backup, restore, vault and static-site export; git status/commit/pull/push in Settings; no telemetry. |
+| **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; plain and password-encrypted backup, restore, vault and static-site export; git status/commit/pull/push in Settings; no telemetry. |
 
 ## See it
 

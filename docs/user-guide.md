@@ -192,12 +192,20 @@ engram git sync
 ```bash
 engram backup ~/engram-backup.zip          # vault + SHA-256 manifest
 engram backup ~/engram-backup.zip --with-index
+ENGRAM_BACKUP_PASSWORD=... engram backup ~/engram-backup.enc --encrypt
+ENGRAM_BACKUP_PASSWORD=... engram restore ~/engram-backup.enc
 engram restore ~/engram-backup.zip         # refuses a non-empty vault
 engram export --vault ~/engram-vault.zip
 engram export --site ~/engram-site.zip
 engram export --note notes/atlas.md --html
 engram export --digest
 ```
+
+Encrypted backups use scrypt and AES-GCM; the password is never stored.
+`ENGRAM_BACKUP_PASSWORD` works for cron, and the CLI prompts when run
+interactively. **Files and maintenance → Encrypted backup** downloads the same
+format. Restoring detects encryption automatically; enter the password in
+**Import and restore**.
 
 The Settings page exports the vault, a note, the digest or a **read-only HTML
 site** as a download. The site zip has an index and one page per note; wikilinks

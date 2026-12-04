@@ -144,12 +144,14 @@ def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
         return api.import_readwise(cfg, path)
 
 
-def _restore(cfg, data: bytes) -> dict[str, int]:
+def _restore(
+    cfg, data: bytes, password: str | None = None
+) -> dict[str, int]:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "vault.zip"
         path.write_bytes(data)
         try:
-            return api.restore(cfg, path, force=True)
+            return api.restore(cfg, path, force=True, password=password)
         except zipfile.BadZipFile as exc:
             raise RuntimeError("this file is not a zip archive") from exc
 
@@ -236,7 +238,10 @@ async def restore_vault(request: Request) -> RestoreResponse:
     cfg = cfg_of(request)
     try:
         result = await run_in_threadpool(
-            _restore, cfg, files[0]["data"]
+            _restore,
+            cfg,
+            files[0]["data"],
+            (parts["fields"].get("password") or "").strip() or None,
         )
     except RuntimeError as exc:
         fail(409, str(exc))

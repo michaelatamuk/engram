@@ -26,9 +26,10 @@ export const importsApi = {
       form,
     );
   },
-  restoreVault: (file: File) => {
+  restoreVault: (file: File, password = "") => {
     const form = new FormData();
     form.append("confirm", "true");
+    if (password) form.append("password", password);
     form.append("file", file, file.name);
     return postForm<{ result: Record<string, number> }>("/api/restore", form);
   },

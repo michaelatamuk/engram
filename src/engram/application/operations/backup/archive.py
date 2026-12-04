@@ -15,14 +15,33 @@ from ....store.sqlite import meta as meta_store
 from ...clock import now
 from ...content.indexing.ingest import ingest
 from ...content.notes.paths import resolve_note
+from .encrypted import decrypt, encrypt, is_encrypted
 
 BACKUP_VERSION = 1
 
 
-def backup(cfg: Settings, target: Path, with_index: bool = False) -> dict:
+def backup(
+    cfg: Settings,
+    target: Path,
+    with_index: bool = False,
+    password: str | None = None,
+) -> dict:
     """A zip of the vault plus a SHA-256 manifest. The index is optional."""
     target = target.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
+    if password:
+        temp = target.with_name(target.name + ".plain.tmp")
+        try:
+            result = backup(cfg, temp, with_index=with_index)
+            target.write_bytes(encrypt(temp.read_bytes(), password))
+        finally:
+            temp.unlink(missing_ok=True)
+        return {
+            "archive": str(target),
+            "files": result["files"],
+            "index": with_index,
+            "encrypted": True,
+        }
     vault = cfg.vault.resolve()
     files: dict[str, str] = {}
 
@@ -62,10 +81,34 @@ def backup(cfg: Settings, target: Path, with_index: bool = False) -> dict:
             json.dumps(manifest, ensure_ascii=False, indent=2),
         )
 
-    return {"archive": str(target), "files": len(files), "index": with_index}
+    return {
+        "archive": str(target),
+        "files": len(files),
+        "index": with_index,
+        "encrypted": False,
+    }
 
 
-def restore(cfg: Settings, source: Path, force: bool = False) -> dict:
+def restore(
+    cfg: Settings,
+    source: Path,
+    force: bool = False,
+    password: str | None = None,
+) -> dict:
+    """Restore a plain zip or decrypt a password-protected backup first."""
+    source = source.expanduser().resolve()
+    raw = source.read_bytes()
+    if not is_encrypted(raw):
+        return _restore_zip(cfg, source, force)
+    temp = source.with_name(source.name + ".decrypted.zip")
+    temp.write_bytes(decrypt(raw, password or ""))
+    try:
+        return _restore_zip(cfg, temp, force)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _restore_zip(cfg: Settings, source: Path, force: bool = False) -> dict:
     """Verify the manifest, then write the vault and rebuild the index."""
     source = source.expanduser().resolve()
     if not source.is_file():

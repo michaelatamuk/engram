@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import getpass
+import os
 import sys
 from pathlib import Path
 
@@ -83,12 +85,29 @@ def _cmd_config(args) -> int:
     return 1
 
 
+def _backup_password() -> str:
+    value = os.getenv("ENGRAM_BACKUP_PASSWORD")
+    if value:
+        return value
+    if sys.stdin.isatty():
+        return getpass.getpass("Backup password: ")
+    raise SystemExit("set ENGRAM_BACKUP_PASSWORD for an encrypted backup")
+
+
 def _cmd_backup(args) -> int:
     cfg = config.load()
-    result = api.backup(cfg, Path(args.target), with_index=args.with_index)
+    password = _backup_password() if args.encrypt else None
+    result = api.backup(
+        cfg,
+        Path(args.target),
+        with_index=args.with_index,
+        password=password,
+    )
     print(f"{result['files']} files written to {result['archive']}")
     if result["index"]:
         print("the search data is included")
+    if result["encrypted"]:
+        print("the archive is encrypted")
     return 0
 
 

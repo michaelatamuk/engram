@@ -21,6 +21,11 @@ class Job(Model):
     finished: str | None = None
 
 
+class EncryptedBackupRequest(Body):
+    password: str
+    with_index: bool = False
+
+
 class FeedbackResponse(Model):
     ok: bool
 
@@ -160,6 +165,7 @@ __all__ = [
     "AgentTokenRevoke",
     "AgentTokenRevoked",
     "AgentTokensResponse",
+    "EncryptedBackupRequest",
     "ExportTextResponse",
     "ExtractRequest",
     "ExtractResponse",

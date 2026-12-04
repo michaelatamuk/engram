@@ -20,7 +20,9 @@ dependencies = [
 parsers = ["pymupdf>=1.24", "trafilatura>=1.12"]
 local = ["sentence-transformers>=3.0"]
 mcp = ["mcp>=1.2"]
+crypto = ["cryptography>=42"]
 dev = [
+  "cryptography>=42",
   "pytest>=8.0",
   "ruff>=0.6",
   "mypy>=1.11",

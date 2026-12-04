@@ -1514,6 +1514,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup/encrypted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download a password-encrypted backup */
+        post: operations["encrypted_backup_api_backup_encrypted_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feedback": {
         parameters: {
             query?: never;
@@ -2335,6 +2352,18 @@ export interface components {
              * @default
              */
             last_error: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EncryptedBackupRequest */
+        EncryptedBackupRequest: {
+            /** Password */
+            password: string;
+            /**
+             * With Index
+             * @default false
+             */
+            with_index: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -7194,6 +7223,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportTextResponse"];
+                };
+            };
+        };
+    };
+    encrypted_backup_api_backup_encrypted_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncryptedBackupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
