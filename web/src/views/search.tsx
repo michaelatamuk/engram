@@ -10,6 +10,7 @@ export function SearchView({ query }: { query: string }) {
   return (
     <>
       <div>
+        <h1>Search</h1>
         <SearchControls query={query} controller={controller} />
         <SearchResults query={query} controller={controller} />
       </div>

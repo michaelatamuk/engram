@@ -1,5 +1,5 @@
 import type { SearchController } from "../../hooks/use-search";
-import { groupHits, whyMatched } from "../../lib/search-groups";
+import { cleanSnippet, groupHits } from "../../lib/search-groups";
 import { Highlight } from "../common/highlight";
 
 export function SearchResults({
@@ -16,41 +16,50 @@ export function SearchResults({
     <>
       {groups.map((group, position) => {
         const lead = group.lead;
-        const score = lead.cosine > 0 ? lead.cosine.toFixed(3) : "bm25";
-        const meta =
-          group.hits.length > 1
-            ? `${group.hits.length} passages · ${score}`
-            : score;
+        const current = position === selected.value;
         return (
-          <button
+          <a
             class={
-              position === selected.value
+              current
                 ? "hit selected"
                 : selecting.value && chosen.value.includes(group.path)
                   ? "hit picked"
                   : "hit"
             }
-            type="button"
+            href={`/note?path=${encodeURIComponent(group.path)}`}
+            aria-current={current ? "true" : undefined}
             key={group.path}
-            onClick={() => controller.pick(lead)}
+            onClick={(event) => {
+              if (selecting.value) {
+                event.preventDefault();
+                controller.pick(lead);
+                return;
+              }
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.button !== 0
+              ) {
+                return;
+              }
+              event.preventDefault();
+              controller.pick(lead);
+            }}
           >
-            <div class="top-row">
-              <span>
-                {selecting.value ? (
-                  <span class="pick">
-                    {chosen.value.includes(group.path) ? "✓" : "◯"}
-                  </span>
-                ) : null}
-                {group.path}
-              </span>
-              <span>{meta}</span>
-            </div>
-            <h3>{lead.heading || "—"}</h3>
+            <h3>{lead.heading || group.path}</h3>
             <p>
-              <Highlight text={lead.snippet} query={query} />
+              <Highlight text={cleanSnippet(lead.snippet)} query={query} />
             </p>
-            <p class="muted">{whyMatched(lead)}</p>
-          </button>
+            <div class="top-row">
+              <span>{group.path}</span>
+              <span>
+                {group.hits.length > 1
+                  ? `${group.hits.length} passages`
+                  : ""}
+              </span>
+            </div>
+          </a>
         );
       })}
     </>

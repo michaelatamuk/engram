@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Hit } from "../api/types";
-import { groupHits, whyMatched } from "./search-groups";
+import { cleanSnippet, groupHits, whyMatched } from "./search-groups";
 
 function hit(path: string, id: number, extra: Partial<Hit> = {}): Hit {
   return {
@@ -24,10 +24,9 @@ describe("groupHits", () => {
     ]);
 
     expect(groups).toHaveLength(1);
-    const group = groups[0]!;
-    expect(group.path).toBe("notes/a.md");
-    expect(group.lead.id).toBe(1);
-    expect(group.hits).toHaveLength(3);
+    expect(groups[0]?.path).toBe("notes/a.md");
+    expect(groups[0]?.lead.id).toBe(1);
+    expect(groups[0]?.hits).toHaveLength(3);
   });
 
   it("preserves first-seen note order", () => {
@@ -41,11 +40,21 @@ describe("groupHits", () => {
       "notes/a.md",
       "notes/b.md",
     ]);
-    expect(groups[0]!.hits.map((item) => item.id)).toEqual([1, 3]);
+    expect(groups[0]?.hits.map((item) => item.id)).toEqual([1, 3]);
   });
 
   it("returns no groups for no hits", () => {
     expect(groupHits([])).toEqual([]);
+  });
+});
+
+describe("cleanSnippet", () => {
+  it("removes wiki, embed, anchor and markdown noise", () => {
+    expect(
+      cleanSnippet(
+        "See [[reading/slow|Slow productivity]], ![[notes/missing]] ^quote **bold**",
+      ),
+    ).toBe("See Slow productivity, notes/missing bold");
   });
 });
 

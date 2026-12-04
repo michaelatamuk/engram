@@ -47,6 +47,21 @@ test.describe("accessibility", () => {
     await expectNoSeriousViolations(page, "Review");
   });
 
+  test("Search has no serious violations", async ({ page }) => {
+    await page.goto("/search?q=atlas");
+    await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
+    await expect(page.locator(".hit").first()).toBeVisible();
+    await expectNoSeriousViolations(page, "Search");
+  });
+
+  test("Capture has no serious violations", async ({ page }) => {
+    await page.goto("/capture");
+    await expect(
+      page.getByRole("dialog", { name: "Quick capture" }),
+    ).toBeVisible();
+    await expectNoSeriousViolations(page, "Capture");
+  });
+
   test("Settings has no serious violations", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();

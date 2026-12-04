@@ -6,6 +6,8 @@ import type { Source } from "../../api/types";
 import { pushToast } from "../../store";
 
 const NO_ANSWER = "The knowledge base has no information about this.";
+const MODEL_ERROR =
+  "The answer model could not answer. Search is still available.";
 const TIMEOUT_MS = 60_000;
 
 export type AnswerStatus = "idle" | "streaming" | "done" | "empty" | "error";
@@ -44,7 +46,7 @@ export function useAnswer(question: string, request: number) {
       } else if (event.type === "delta") {
         text.value += event.text ?? "";
       } else if (event.type === "error") {
-        error.value = event.error ?? "unknown error";
+        error.value = MODEL_ERROR;
         status.value = "error";
       }
     };
@@ -92,13 +94,11 @@ export function useAnswer(question: string, request: number) {
             { q: question, a: text.value },
           ].slice(-2);
         }
-      } catch (cause) {
+      } catch {
         if (run !== runs.current) return;
-        if (controller.signal.aborted) {
-          error.value = "The model endpoint did not answer in time.";
-        } else {
-          error.value = cause instanceof Error ? cause.message : String(cause);
-        }
+        error.value = controller.signal.aborted
+          ? "The answer model did not answer in time. Search is still available."
+          : MODEL_ERROR;
         status.value = "error";
       } finally {
         window.clearTimeout(timer);

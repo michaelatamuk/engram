@@ -20,6 +20,19 @@ export function groupHits(hits: Hit[]): SearchGroup[] {
   return [...groups.values()];
 }
 
+/** Strip wiki/embed/anchor syntax and markdown noise from a result snippet. */
+export function cleanSnippet(text: string): string {
+  return text
+    .replace(
+      /!?\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g,
+      (_match, target: string, label?: string) => label || target,
+    )
+    .replace(/\^[\w-]+/g, "")
+    .replace(/[*_`>#]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** A short, honest explanation of why the lead passage matched. */
 export function whyMatched(hit: Hit): string {
   const ranks: string[] = [];

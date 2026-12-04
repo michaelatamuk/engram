@@ -40,7 +40,7 @@ export function App() {
 
       <SideNav current={current} />
 
-      <TopBar current={current} />
+      <TopBar />
 
       <PwaUpdate />
 
@@ -57,7 +57,6 @@ export function App() {
         {current.name === "search" ? <SearchView query={current.q} /> : null}
         {current.name === "note" ? <NoteView path={current.path} /> : null}
         {current.name === "digest" ? <DigestView /> : null}
-        {current.name === "capture" ? <DigestView /> : null}
         {current.name === "settings" ? <SettingsView /> : null}
         {current.name === "tags" ? <TagsView /> : null}
         {current.name === "timeline" ? <TimelineView tag={current.tag} /> : null}

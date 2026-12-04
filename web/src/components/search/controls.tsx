@@ -86,7 +86,8 @@ export function SearchControls({
         <div class="empty">
           <p>Nothing found.</p>
           <p class="muted">
-            Try fewer words, remove a filter, or use a broader term.
+            Try fewer words, remove a filter, or use a broader term. Examples:
+            atlas, decision, meeting notes.
           </p>
           {filters.length > 0 ? (
             <p class="muted">Active filters: {filters.join(" ")}</p>

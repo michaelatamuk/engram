@@ -11,10 +11,9 @@ import {
   promptInstall,
   pwaUpdate,
 } from "../../lib/pwa";
-import type { Route } from "../../router";
 import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
 
-export function TopBar({ current }: { current: Route }) {
+export function TopBar() {
   const openToday = async () => {
     try {
       const result = await api.daily();

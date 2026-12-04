@@ -38,8 +38,8 @@ export function CaptureModal() {
       >
         <header class="modal-head">
           <h1>Quick capture</h1>
-          <button class="chip" type="button" onClick={close}>
-            close
+          <button class="button ghost" type="button" onClick={close}>
+            Close
           </button>
         </header>
 

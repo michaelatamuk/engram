@@ -24,9 +24,10 @@ export function HealthSection({ health }: { health: Health }) {
       <h2>Health</h2>
       <p>{health.sentence}</p>
       <p class="muted">
-        Settings file: <code>{health.settings_file}</code>
+        Settings file:{" "}
+        <code>{health.settings_file.split(/[\\/]/).pop()}</code>
         {health.last_event
-          ? ` · last change: ${health.last_event.ref} at ${health.last_event.ts.slice(0, 16).replace("T", " ")}`
+          ? ` · last change: ${health.last_event.ref}`
           : ""}
       </p>
     </section>

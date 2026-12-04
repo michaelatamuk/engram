@@ -48,8 +48,18 @@ These changes are on `main` and are already reflected in tests:
   not in the top bar; this is not shipped yet;
 - favicon, 192/512/maskable icons, apple touch icon and manifest are served by
   the FastAPI static routes;
-- Playwright coverage in `web/e2e/titles.spec.ts`;
-- unit coverage in `web/src/router.test.ts`.
+- Search has a visible `h1`, dense rows, real `<a href>` links, `aria-current`
+  and sanitized snippets;
+- `/capture` no longer renders the digest behind the modal;
+- the light palette uses tonal surfaces and `--control-border`;
+- note prose is 16 px / 1.7 with a 72ch cap;
+- the digest empty state respects meetings, saved views and serendipity;
+- Settings no longer prints an absolute path;
+- Ask failures use user-facing copy instead of endpoint/model details;
+- Playwright coverage in `web/e2e/titles.spec.ts` and
+  `web/e2e/accessibility.spec.ts`;
+- unit coverage in `web/src/router.test.ts` and
+  `web/src/lib/search-groups.test.ts`.
 
 Relevant files:
 
@@ -68,13 +78,12 @@ web/vite.config.ts
 The following are still specification, not current behaviour:
 
 - global command/search in the top bar;
-- dense result rows as real links;
 - contextual inspector;
-- contrast-correct token set;
-- single-render `/capture` route;
-- redesigned note reading surface;
+- full note reading surface (focus mode, outline, citations in text);
 - per-route empty/error copy;
-- manifest `id`, shortcuts, color-scheme and theme-color sync.
+- 5–6-group navigation and settings index/search;
+- manifest `id`, shortcuts, color-scheme and theme-color sync;
+- transparent in-app mark and regenerated icon set.
 
 ## 3. Current assessment
 
@@ -102,9 +111,10 @@ amber accent), but the system is incomplete:
   row-level navigation;
 - the empty content area is very large because controls take two full rows.
 
-### 3.1 Measured audit
+### 3.1 Measured audit (before the first fixes)
 
-These are observed on the running e2e client, not assumptions:
+These were observed on the running e2e client; the shipped list above records
+what has already been corrected.
 
 - Search has no `h1`; axe reports `page-has-heading-one`.
 - `/capture` renders the digest and the capture modal together, producing two

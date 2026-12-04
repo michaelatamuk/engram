@@ -154,15 +154,23 @@ export function Reviews({ items }: { items: Digest["reviews"] }) {
 }
 
 export function DigestEmpty({ digest }: { digest: Digest }) {
-  if (
+  const empty =
+    digest.recent.length === 0 &&
     digest.tasks.length === 0 &&
+    digest.meetings.length === 0 &&
     digest.reminders.length === 0 &&
     digest.projects.length === 0 &&
     digest.on_this_day.length === 0 &&
     digest.zero_results.length === 0 &&
-    (digest.reviews?.length ?? 0) === 0
-  ) {
-    return <div class="empty">Nothing to resurface yet. Capture or write a note.</div>;
+    digest.saved.length === 0 &&
+    (digest.reviews?.length ?? 0) === 0 &&
+    !digest.serendipity;
+  if (empty) {
+    return (
+      <div class="empty">
+        Nothing to resurface yet. Capture or write a note.
+      </div>
+    );
   }
   return null;
 }
