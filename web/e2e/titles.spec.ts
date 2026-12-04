@@ -18,7 +18,9 @@ test("the search page has one search field in the header", async ({
   page,
 }) => {
   await page.goto("/search?q=atlas");
-  await expect(page.getByRole("searchbox")).toHaveCount(1);
+  await expect(
+    page.getByRole("textbox", { name: "Search engram" }),
+  ).toHaveCount(1);
   await expect(page.getByLabel("Search engram")).toHaveValue("atlas");
 });
 

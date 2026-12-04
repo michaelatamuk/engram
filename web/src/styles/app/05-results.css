@@ -3,11 +3,34 @@
   font-size: 13px;
 }
 
+.search-page {
+  max-width: 1240px;
+}
+
 .search-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--space-4);
   align-items: start;
+}
+
+.search-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.search-head .scope-tabs {
+  margin: 0;
+  border-bottom: 0;
+}
+
+.search-ask {
+  margin-bottom: -1px;
+  white-space: nowrap;
 }
 
 .search-main {

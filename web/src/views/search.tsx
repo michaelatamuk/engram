@@ -58,49 +58,54 @@ export function SearchView({ query }: { query: string }) {
 
   return (
     <Page
+      class="search-page"
       title="Search"
       description={
         query.trim()
           ? `Results for “${query.trim()}”`
           : "Type in the search field above, then press Enter or ask a cited question."
       }
-      actions={
-        <button
-          class="button"
-          type="button"
-          disabled={!query.trim()}
-          title="Ask for a cited answer"
-          onClick={() => {
-            controller.askCount.value += 1;
-          }}
-        >
-          Ask
-        </button>
-      }
     >
       <div class="search-layout">
         <div class="search-main">
-      <SearchControls query={query} controller={controller} />
+          <SearchControls query={query} controller={controller} />
 
-      {query.trim() ? (
-        <div class="scope-tabs" role="tablist" aria-label="Result types">
-          {tabs.map((tab) => (
+          <div class="search-head">
+            {query.trim() ? (
+              <div class="scope-tabs" role="tablist" aria-label="Result types">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={scope.value === tab.id}
+                    class={
+                      scope.value === tab.id ? "scope-tab on" : "scope-tab"
+                    }
+                    onClick={() => {
+                      scope.value = tab.id;
+                    }}
+                  >
+                    {tab.label}
+                    <span class="count">{tab.count}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span />
+            )}
             <button
-              key={tab.id}
+              class="button ghost search-ask"
               type="button"
-              role="tab"
-              aria-selected={scope.value === tab.id}
-              class={scope.value === tab.id ? "scope-tab on" : "scope-tab"}
+              disabled={!query.trim()}
+              title="Answer using your notes, with citations"
               onClick={() => {
-                scope.value = tab.id;
+                controller.askCount.value += 1;
               }}
             >
-              {tab.label}
-              <span class="count">{tab.count}</span>
+              Answer from notes
             </button>
-          ))}
-        </div>
-      ) : null}
+          </div>
 
       {showNotes ? (
         <SearchResults query={query} controller={controller} />

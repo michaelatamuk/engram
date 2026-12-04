@@ -44,7 +44,7 @@ export function TopBar() {
       <div class="top-search">
         <input
           ref={input}
-          type="search"
+          type="text"
           value={value.value}
           aria-label="Search engram"
           placeholder="Search notes, highlights, tags…"

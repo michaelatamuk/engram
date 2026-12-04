@@ -6,7 +6,6 @@ export function SearchSidebar({
   controller: SearchController;
 }) {
   const {
-    items,
     selecting,
     chosen,
     uniquePaths,
@@ -24,10 +23,7 @@ export function SearchSidebar({
 
   return (
     <div>
-      <h2>Results</h2>
-      <p class="muted">
-        {items.value?.length ?? 0} passages · {uniquePaths.length} notes
-      </p>
+      <h2>Result tools</h2>
 
       <div class="toolbar">
         <button
@@ -108,7 +104,11 @@ export function SearchSidebar({
       ) : null}
 
       <h2 style="margin-top:16px">Table</h2>
+      <label class="muted" for="search-columns">
+        Columns, comma separated
+      </label>
       <input
+        id="search-columns"
         class="columns"
         value={columns.value}
         aria-label="Columns, comma separated"
