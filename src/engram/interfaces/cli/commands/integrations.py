@@ -75,6 +75,17 @@ def _cmd_mcp(args) -> int:
     return 0
 
 
+def _cmd_ics(args) -> int:
+    cfg = config.load()
+    text = api.calendar_ics(runtime._connect(cfg), cfg)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        print(text, end="")
+    return 0
+
+
 def _cmd_doctor(_args) -> int:
     from ...doctor import FAIL, format_checks, run
 

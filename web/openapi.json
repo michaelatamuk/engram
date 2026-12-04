@@ -697,6 +697,22 @@
         }
       }
     },
+    "/api/calendar.ics": {
+      "get": {
+        "summary": "iCalendar feed for tasks and reminders",
+        "operationId": "calendar_api_calendar_ics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/note": {
       "get": {
         "summary": "Note",

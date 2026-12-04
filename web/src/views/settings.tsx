@@ -9,6 +9,7 @@ import { SettingsSections } from "../components/settings/sections";
 import { AgentActivityPanel } from "../components/settings/agents";
 import { AgentTokensPanel } from "../components/settings/agent-tokens";
 import { BookmarkletPanel } from "../components/settings/bookmarklet";
+import { CalendarPanel } from "../components/settings/calendar";
 import { DailyPanel } from "../components/settings/daily";
 import { HygienePanel } from "../components/settings/hygiene";
 import { ImportPanel } from "../components/settings/imports";
@@ -54,6 +55,7 @@ export function SettingsView() {
       <HygienePanel />
       <MemoryPanel />
       <DailyPanel />
+      <CalendarPanel />
       <ImportPanel />
       <BookmarkletPanel />
       <SavedSearchesPanel />

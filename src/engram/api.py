@@ -77,6 +77,7 @@ from .application.curation.proposals import (  # noqa: F401
     propose_write,
     reject_proposal,
 )
+from .application.knowledge.calendar import calendar_ics  # noqa: F401
 from .application.knowledge.digest import (  # noqa: F401
     DIGEST_DIR,
     _active_projects,

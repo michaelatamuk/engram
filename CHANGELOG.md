@@ -77,7 +77,8 @@ settings keys and canonical routes are unchanged; see
   `propose_forget_memory` queues a human-approved forget. Tokens carry fact
   scopes and cannot read/remember/forget facts outside them.
 - Open markdown tasks accept `@due(YYYY-MM-DD)`; the digest sorts them by due
-  date and keeps overdue tasks visible.
+  date and keeps overdue tasks visible. `engram ics`, `/api/calendar.ics` and
+  Settings → Calendar export tasks and annual reminders as iCalendar.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal

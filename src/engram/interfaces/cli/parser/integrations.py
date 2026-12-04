@@ -13,6 +13,12 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
         func=integrations._cmd_doctor
     )
 
+    ics = sub.add_parser(
+        "ics", help="export due tasks and annual reminders as iCalendar"
+    )
+    ics.add_argument("--out", default=None, help="write to a file")
+    ics.set_defaults(func=integrations._cmd_ics)
+
     watch = sub.add_parser("watch", help="re-index when the vault changes")
     watch.add_argument("--interval", type=float, default=2.0)
     watch.add_argument("--once", action="store_true", help="poll once and exit")

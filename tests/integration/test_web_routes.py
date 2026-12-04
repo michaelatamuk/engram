@@ -141,6 +141,13 @@ class WebRoutesTest(unittest.TestCase):
         self.assertTrue(why_forgotten["forgotten"])
         self.assertEqual(why_forgotten["reason"], "wrong date")
 
+    def test_calendar_feed_is_served(self):
+        response = self.client.get("/api/calendar.ics", headers=_auth())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/calendar", response.headers["content-type"])
+        self.assertIn("BEGIN:VCALENDAR", response.text)
+
     def test_agent_tokens_round_trip(self):
         status, created = self._post(
             "/api/agents/tokens",

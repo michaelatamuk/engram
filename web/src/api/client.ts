@@ -1,4 +1,5 @@
 import { agentsApi } from "./endpoints/agents";
+import { calendarApi } from "./endpoints/calendar";
 import { jobsApi } from "./endpoints/jobs";
 import { curationApi } from "./endpoints/curation";
 import { dailyApi } from "./endpoints/daily";
@@ -24,4 +25,5 @@ export const api = {
   ...dailyApi,
   ...hygieneApi,
   ...agentsApi,
+  ...calendarApi,
 };

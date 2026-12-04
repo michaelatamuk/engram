@@ -30,7 +30,9 @@ import PATH` also accepts an Apple Notes/HTML folder.
 
 Open tasks are markdown checkboxes. Add an optional due date:
 `- [ ] send the report @due(2026-12-05)`. The digest lists open tasks by due
-date; overdue items stay visible until checked.
+date; overdue items stay visible until checked. **Settings → Calendar** downloads
+an iCalendar feed of due tasks and annual memory reminders; the same feed is at
+`/api/calendar.ics`.
 
 ## Search and ask
 
