@@ -177,10 +177,12 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
         </button>
       </form>
 
-      <div class="toolbar">
-        <input
-          value={viewName.value}
-          placeholder="save this view as…"
+      <details class="panel notes-tools">
+        <summary>Views and layout</summary>
+        <div class="toolbar">
+          <input
+            value={viewName.value}
+            placeholder="save this view as…"
           aria-label="Saved view name"
           onInput={(event) => {
             viewName.value = (event.currentTarget as HTMLInputElement).value;
@@ -281,6 +283,7 @@ export function NotesView({ where, sort }: { where: string; sort: string }) {
           </div>
         </details>
       ) : null}
+      </details>
 
       {error.value ? <p class="muted">{error.value}</p> : null}
       {!loading.value && notes.value.length === 0 && !error.value ? (

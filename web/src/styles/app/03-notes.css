@@ -1,3 +1,17 @@
+.notes-tools {
+  margin-bottom: var(--space-4);
+}
+
+.notes-tools > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.notes-tools > summary::marker {
+  color: var(--accent-text);
+}
+
 .note-inspector {
   margin-top: var(--space-5);
 }
