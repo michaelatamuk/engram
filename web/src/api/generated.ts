@@ -2157,6 +2157,11 @@ export interface components {
             recent: components["schemas"]["EventRef"][];
             /** Tasks */
             tasks: components["schemas"]["DigestTask"][];
+            /**
+             * Meetings
+             * @default []
+             */
+            meetings: components["schemas"]["DigestMeeting"][];
             /** Reminders */
             reminders: components["schemas"]["DigestReminder"][];
             /** On This Day */
@@ -2171,6 +2176,22 @@ export interface components {
             saved: components["schemas"]["DigestSaved"][];
             /** Reviews */
             reviews: components["schemas"]["ReviewCard"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** DigestMeeting */
+        DigestMeeting: {
+            /** Path */
+            path: string;
+            /** Summary */
+            summary: string;
+            /** Start */
+            start: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
         } & {
             [key: string]: unknown;
         };

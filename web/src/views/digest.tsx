@@ -3,6 +3,7 @@ import { useSignal } from "@preact/signals";
 import { api } from "../api/client";
 import {
   DigestEmpty,
+  Meetings,
   OnThisDay,
   OpenTasks,
   ProjectsInMotion,
@@ -145,6 +146,10 @@ export function DigestView() {
           busy={busyTask.value}
           onComplete={(path, task) => void completeTask(path, task)}
         />
+      ) : null}
+
+      {digest.meetings?.length > 0 ? (
+        <Meetings items={digest.meetings} />
       ) : null}
 
       {digest.reminders.length > 0 ? (

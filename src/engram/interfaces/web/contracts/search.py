@@ -79,6 +79,13 @@ class DigestTask(Model):
     repeat: str = ""
 
 
+class DigestMeeting(Model):
+    path: str
+    summary: str
+    start: str
+    location: str = ""
+
+
 class DigestReminder(Model):
     path: str
     title: str
@@ -114,6 +121,7 @@ class Digest(Model):
     date: str
     recent: list[EventRef]
     tasks: list[DigestTask]
+    meetings: list[DigestMeeting] = []
     reminders: list[DigestReminder]
     on_this_day: list[DigestOnThisDay]
     projects: list[DigestProject]

@@ -4709,6 +4709,14 @@
             "type": "array",
             "title": "Tasks"
           },
+          "meetings": {
+            "items": {
+              "$ref": "#/components/schemas/DigestMeeting"
+            },
+            "type": "array",
+            "title": "Meetings",
+            "default": []
+          },
           "reminders": {
             "items": {
               "$ref": "#/components/schemas/DigestReminder"
@@ -4777,6 +4785,35 @@
           "reviews"
         ],
         "title": "Digest"
+      },
+      "DigestMeeting": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "summary",
+          "start"
+        ],
+        "title": "DigestMeeting"
       },
       "DigestOnThisDay": {
         "properties": {

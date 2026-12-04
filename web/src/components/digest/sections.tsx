@@ -52,6 +52,24 @@ export function ProjectsInMotion({ projects }: { projects: Digest["projects"] })
   );
 }
 
+export function Meetings({ items }: { items: Digest["meetings"] }) {
+  return (
+    <Section title="Upcoming meetings">
+      <ul>
+        {items.map((item) => (
+          <li key={item.path}>
+            <span class="muted">{item.start}</span> {item.summary}{" "}
+            <span class="muted">
+              ({link(item.path)})
+              {item.location ? ` · ${item.location}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 export function Reminders({ items }: { items: Digest["reminders"] }) {
   return (
     <Section title="Coming up">

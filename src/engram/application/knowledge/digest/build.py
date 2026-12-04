@@ -47,6 +47,41 @@ def _open_tasks(conn, cfg: Settings, limit: int = 20) -> list[dict]:
 _REMIND = re.compile(r"^(\d{2})-(\d{2})$")
 
 
+def _meetings(
+    conn, cfg: Settings, now: datetime, days: int = 7
+) -> list[dict]:
+    start = now.date().isoformat()
+    end = (now.date() + timedelta(days=days)).isoformat()
+    found: list[dict] = []
+    for row in catalog_store.all_files(conn):
+        path = row["path"]
+        if not path.startswith("inbox/meetings/") or not path.endswith(".md"):
+            continue
+        try:
+            document = read_document(cfg.vault / path)
+        except OSError:
+            continue
+        if str(document.meta.get("type") or "") != "meeting":
+            continue
+        if str(document.meta.get("status") or "").lower() == "cancelled":
+            continue
+        when = str(document.meta.get("start") or "")[:10]
+        if not when or when < start or when > end:
+            continue
+        found.append(
+            {
+                "path": path,
+                "summary": str(
+                    document.meta.get("summary") or Path(path).stem
+                ),
+                "start": when,
+                "location": str(document.meta.get("location") or ""),
+            }
+        )
+    found.sort(key=lambda item: (item["start"], item["summary"]))
+    return found[:10]
+
+
 def _reminders(conn, cfg: Settings, now: datetime, days: int = 7) -> list[dict]:
     items: list[dict] = []
     for row in catalog_store.all_files(conn):
@@ -184,6 +219,7 @@ def digest(conn, cfg: Settings, now: datetime | None = None) -> dict:
         "date": now.date().isoformat(),
         "recent": recent,
         "tasks": _open_tasks(conn, cfg),
+        "meetings": _meetings(conn, cfg, now),
         "reminders": _reminders(conn, cfg, now),
         "on_this_day": _on_this_day(conn, now),
         "projects": _active_projects(cfg, recent),

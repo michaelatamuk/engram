@@ -62,6 +62,12 @@ under **Privacy**. The loop sends at most once per day, skips days with nothing
 due, and survives restarts. The same switches are `ENGRAM_NOTIFY`,
 `ENGRAM_NOTIFY_TIME` and `ENGRAM_TELEGRAM_CHAT`.
 
+## Digest
+
+The digest shows changed notes, open tasks, **upcoming meetings** from the next
+seven days, reminders, projects, reviews due and vault-health hints. Confirmed
+meetings link back to their note and show the location.
+
 ## Weekly review
 
 **Weekly review** on the digest writes `reviews/week-YYYY-Www.md` (or run

@@ -32,6 +32,26 @@ class ResurfacingTest(unittest.TestCase):
         (vault / "notes" / "bread.md").write_text(
             "# Sourdough\n\nFeed the starter every day.", encoding="utf-8"
         )
+        (vault / "inbox" / "meetings").mkdir(parents=True)
+        (vault / "inbox" / "meetings" / "review.md").write_text(
+            "---\n"
+            "type: meeting\n"
+            "summary: Design review\n"
+            "start: 2026-12-05T09:00:00Z\n"
+            "location: Room 4\n"
+            "status: confirmed\n"
+            "---\nBody.\n",
+            encoding="utf-8",
+        )
+        (vault / "inbox" / "meetings" / "cancelled.md").write_text(
+            "---\n"
+            "type: meeting\n"
+            "summary: Cancelled review\n"
+            "start: 2026-12-04T09:00:00Z\n"
+            "status: cancelled\n"
+            "---\nBody.\n",
+            encoding="utf-8",
+        )
 
         self.cfg = replace(
             config.load(home=root),
@@ -101,6 +121,10 @@ class ResurfacingTest(unittest.TestCase):
         self.assertEqual(task["due"], "2026-12-05")
         self.assertEqual(task["repeat"], "week")
         self.assertNotIn("ship it", [item["task"] for item in data["tasks"]])
+        self.assertEqual(
+            [(item["summary"], item["location"]) for item in data["meetings"]],
+            [("Design review", "Room 4")],
+        )
         self.assertIn({"project": "atlas", "notes": 2}, data["projects"])
         self.assertTrue(
             any(item["path"] == "notes/atlas.md" for item in data["on_this_day"])

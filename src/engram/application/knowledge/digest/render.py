@@ -22,6 +22,14 @@ def render_digest(data: dict) -> str:
         [f"- [ ] {item['task']} ({item['path']})" for item in data["tasks"]],
     )
     section(
+        "Upcoming meetings",
+        [
+            f"- {item['start']} {item['summary']} ({item['path']})"
+            + (f" at {item['location']}" if item.get("location") else "")
+            for item in data.get("meetings", [])
+        ],
+    )
+    section(
         "On this day",
         [f"- {item['created'][:10]} {item['path']}" for item in data["on_this_day"]],
     )

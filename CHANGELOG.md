@@ -94,6 +94,8 @@ settings keys and canonical routes are unchanged; see
 - Personal facts can be edited from the UI without retyping the key; **Export
   facts** / **Import facts** move the full fact set as JSON
   (`GET /api/memory/export`, `POST /api/memory/import`).
+- The digest lists confirmed meetings for the next seven days with time and
+  location, linking back to the meeting note; cancelled meetings are skipped.
 - Weekly review: **Weekly review** on the digest, `engram weekly` and
   `POST /api/weekly` write `reviews/week-YYYY-Www.md` with the week's notes,
   open tasks, stale facts, due reviews and vault-health counts.
