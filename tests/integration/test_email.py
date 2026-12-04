@@ -155,6 +155,26 @@ class EmailCaptureTest(unittest.TestCase):
         self.assertIn("First line.", text)
         self.assertIn("Second line.", text)
 
+    def test_repeated_subject_creates_a_thread_note(self):
+        box = FakeIMAP(
+            [
+                _message("<one@example.com>", "Index decision", "First line."),
+                _message("<two@example.com>", "Re: Index decision", "Second line."),
+            ]
+        )
+        with patch(IMAP, return_value=box):
+            result = api.pull_email(self.cfg)
+
+        self.assertEqual(result["imported"], 2)
+        threads = list(
+            (self.cfg.vault / "inbox" / "email" / "threads").glob("*.md")
+        )
+        self.assertEqual(len(threads), 1)
+        text = threads[0].read_text(encoding="utf-8")
+        self.assertIn("type: email_thread", text)
+        self.assertIn("First line.", text)
+        self.assertIn("Second line.", text)
+
     def test_html_only_message_is_stripped(self):
         message = EmailMessage()
         message["Message-ID"] = "<html@example.com>"

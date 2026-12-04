@@ -269,7 +269,8 @@ open.
 EPUB, VTT/SRT transcripts, CSV, source files, browser bookmarks, OPML and
 RSS/Atom feeds, chat exports, images, .eml email and .mbox threads now import
 as notes. Image OCR runs when the optional `ocr` extra and tesseract are
-installed; live IMAP threading is next — each lands as a note, not a new silo.
+installed, and IMAP pulls group repeated subjects into thread notes. Each
+source lands as a note, not a new silo.
 
 Versions are milestone cuts, not a promise that every item in the plan ships
 before the next tag.

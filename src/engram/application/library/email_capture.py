@@ -11,7 +11,6 @@ from email import policy
 from email.header import decode_header, make_header
 from email.message import Message
 from email.parser import BytesParser
-from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any
 
@@ -23,10 +22,12 @@ from ...core.text.slug import slugify
 from ...parse import frontmatter
 from ...store import sqlite
 from ...store.sqlite import email as email_store
-from ..clock import now
 from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
 from .captures.uploads import save_attachment
+from .email_imap import connect
+from .email_threads import received as received_date
+from .email_threads import write_thread
 
 
 class _Text(HTMLParser):
@@ -87,13 +88,6 @@ def _body(message: Message) -> str:
     if html:
         return _strip_html("\n".join(html))
     return ""
-
-
-def _received(message: Message) -> str:
-    try:
-        return parsedate_to_datetime(str(message.get("Date"))).date().isoformat()
-    except (TypeError, ValueError):
-        return now()[:10]
 
 
 def _unfold(text: str) -> list[str]:
@@ -293,32 +287,10 @@ def _write_meeting(
     return rel
 
 
-def _connect(cfg: Settings):
-    if not cfg.imap_host or not cfg.imap_user or not cfg.imap_password:
-        raise EngramError(
-            "set ENGRAM_IMAP_HOST, ENGRAM_IMAP_USER and ENGRAM_IMAP_PASSWORD"
-        )
-    box: imaplib.IMAP4
-    try:
-        if cfg.imap_port == 993:
-            box = imaplib.IMAP4_SSL(cfg.imap_host, cfg.imap_port)
-        else:
-            box = imaplib.IMAP4(cfg.imap_host, cfg.imap_port)
-            box.starttls()
-    except (OSError, imaplib.IMAP4.error) as exc:
-        raise EngramError(f"imap unreachable: {exc}") from exc
-    try:
-        box.login(cfg.imap_user, cfg.imap_password)
-    except imaplib.IMAP4.error as exc:
-        box.logout()
-        raise EngramError(f"imap login failed: {exc}") from exc
-    return box
-
-
 def pull_email(cfg: Settings, limit: int | None = None) -> dict:
     """Import the newest messages and skip ids that were seen before."""
     wanted = min(max(limit or cfg.email_limit, 1), 200)
-    box = _connect(cfg)
+    box = connect(cfg)
     checked = 0
     imported = 0
     skipped = 0
@@ -357,7 +329,7 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
                 skipped += 1
                 continue
             subject = _header(message, "Subject") or "Email"
-            received = _received(message)
+            received = received_date(message)
             digest = hashlib.sha256(message_id.encode()).hexdigest()[:6]
             rel = (
                 f"inbox/email/{received}-{slugify(subject, limit=60)}-{digest}.md"
@@ -378,6 +350,7 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
             body, attached = _save_attachments(cfg, message, body)
             attachments += attached
             write_note(cfg, rel, f"---\n{front}\n---\n{body}\n")
+            write_thread(cfg, conn, subject, meta, body)
             for calendar in _calendar_parts(message):
                 for event in ics_events(calendar):
                     if _write_meeting(cfg, event, message_id):
