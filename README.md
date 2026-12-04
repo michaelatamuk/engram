@@ -33,8 +33,8 @@
 <summary>Contents</summary>
 
 - [Why engram](#why-engram)
-- [See it](#see-it)
 - [What you get](#what-you-get)
+- [See it](#see-it)
 - [Is engram for you?](#is-engram-for-you)
 - [Privacy](#privacy)
 - [Quick start](#quick-start)
@@ -53,6 +53,10 @@
 
 You already have the notes. engram makes them answer back.
 
+<p align="center">
+  <img src="docs/images/why-engram.svg" width="920" alt="Your markdown folder becomes searchable memory with engram">
+</p>
+
 - **Search that understands meaning.** Exact words and semantic matches in one
   ranked list. Narrow with `tag:`, `path:`, `after:`.
 - **Answers with receipts.** Generate a cited answer; every claim links to the
@@ -65,25 +69,6 @@ You already have the notes. engram makes them answer back.
 engram is not another notes app. It is a retrieval and reading layer over the
 folder you already keep.
 
-## See it
-
-<p align="center">
-  <img src="docs/images/today.png" width="450" alt="Today: open tasks, due dates, unanswered questions and a note worth revisiting">
-  <img src="docs/images/notes.png" width="450" alt="Notes: title-first table with property filters, sort, views and saved views">
-</p>
-
-<p align="center">
-  <sub><strong>Today</strong> — tasks, reviews and what to revisit. &nbsp; <strong>Notes</strong> — titles, filters and views.</sub>
-</p>
-
-<p align="center">
-  <img src="docs/images/reader.png" width="820" alt="Library reader with highlights, comments and review actions">
-</p>
-
-<p align="center">
-  <sub><strong>Library</strong> — read, highlight and comment without leaving the vault.</sub>
-</p>
-
 ## What you get
 
 | | |
@@ -95,6 +80,13 @@ folder you already keep.
 | **Read and review** | Articles and PDFs, highlights and comments, 1/3/7/21/60-day review. |
 | **Today** | Tasks, due dates, repeats, meetings, a weekly review and health checks. |
 | **Own it** | Plain files, a disposable index, import/export/backup, git and no telemetry. |
+
+## See it
+
+| Today | Notes | Library |
+|:--:|:--:|:--:|
+| <img src="docs/images/today.png" width="272" alt="Today: tasks, reviews and what to revisit"> | <img src="docs/images/notes.png" width="272" alt="Notes: titles, filters and saved views"> | <img src="docs/images/reader.png" width="272" alt="Library: read, highlight and comment in place"> |
+| Tasks, reviews and what to revisit. | Titles, filters and saved views. | Read, highlight and comment in place. |
 
 ## Is engram for you?
 

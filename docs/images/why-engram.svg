@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 420" width="1160" height="420" role="img" aria-label="Your folder becomes searchable memory with engram">
+  <rect x="1" y="1" width="1158" height="418" rx="24" fill="#F7F5EF" stroke="#E4DCCD"/>
+  <text x="64" y="84" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.6" fill="#6B6459">YOUR FOLDER</text>
+
+  <g font-family="ui-monospace, Consolas, monospace">
+    <rect x="64" y="104" width="304" height="48" rx="10" fill="#FFFFFF" stroke="#E4DCCD"/>
+    <rect x="78" y="116" width="24" height="24" rx="6" fill="#F7F5EF" stroke="#E4DCCD"/>
+    <path d="M84 121h9l4 4v9h-13z" fill="none" stroke="#8A8378" stroke-width="1.2"/>
+    <text x="114" y="134" font-size="13" fill="#1A1915">notes/atlas.md</text>
+
+    <rect x="64" y="166" width="304" height="48" rx="10" fill="#FFFFFF" stroke="#E4DCCD"/>
+    <rect x="78" y="178" width="24" height="24" rx="6" fill="#F7F5EF" stroke="#E4DCCD"/>
+    <path d="M84 184h9v11h-9z" fill="none" stroke="#8A8378" stroke-width="1.2"/>
+    <text x="114" y="196" font-size="13" fill="#1A1915">reading/slow.pdf</text>
+
+    <rect x="64" y="228" width="304" height="48" rx="10" fill="#FFFFFF" stroke="#E4DCCD"/>
+    <rect x="78" y="240" width="24" height="24" rx="6" fill="#F7F5EF" stroke="#E4DCCD"/>
+    <path d="M84 246h9l4 4v9h-13z" fill="none" stroke="#8A8378" stroke-width="1.2"/>
+    <text x="114" y="258" font-size="13" fill="#1A1915">daily/2026-12-04.md</text>
+  </g>
+
+  <line x1="392" y1="210" x2="474" y2="210" stroke="#C6BBA9" stroke-width="1.5"/>
+  <path d="M474 210l-8-4v8z" fill="#C6BBA9"/>
+
+  <circle cx="590" cy="204" r="76" fill="#E0A33E" opacity="0.12"/>
+  <g transform="translate(590 204) scale(0.15) translate(-256 -256)">
+    <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
+    <circle cx="256" cy="256" r="94" fill="#171614"/>
+  </g>
+  <text x="590" y="300" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="18" font-weight="650" fill="#1A1915">engram</text>
+
+  <line x1="706" y1="210" x2="788" y2="210" stroke="#C6BBA9" stroke-width="1.5"/>
+  <path d="M788 210l-8-4v8z" fill="#C6BBA9"/>
+
+  <text x="828" y="84" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.6" fill="#6B6459">YOUR MEMORY, SEARCHABLE</text>
+
+  <g font-family="Segoe UI, Inter, system-ui, sans-serif">
+    <circle cx="846" cy="128" r="14" fill="#E0A33E" opacity="0.16"/>
+    <circle cx="846" cy="128" r="4" fill="#8A4F12"/>
+    <text x="876" y="126" font-size="16" font-weight="600" fill="#1A1915">Find what you meant</text>
+    <text x="876" y="146" font-size="13" fill="#6B6459">meaning, not just keywords</text>
+
+    <circle cx="846" cy="196" r="14" fill="#E0A33E" opacity="0.16"/>
+    <circle cx="846" cy="196" r="4" fill="#8A4F12"/>
+    <text x="876" y="194" font-size="16" font-weight="600" fill="#1A1915">Answer with receipts</text>
+    <text x="876" y="214" font-size="13" fill="#6B6459">every claim linked to its source</text>
+
+    <circle cx="846" cy="264" r="14" fill="#E0A33E" opacity="0.16"/>
+    <circle cx="846" cy="264" r="4" fill="#8A4F12"/>
+    <text x="876" y="262" font-size="16" font-weight="600" fill="#1A1915">Read once, remember later</text>
+    <text x="876" y="282" font-size="13" fill="#6B6459">highlights return in review</text>
+  </g>
+
+  <text x="580" y="382" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" fill="#6B6459">Your markdown stays yours. The index is disposable.</text>
+</svg>
