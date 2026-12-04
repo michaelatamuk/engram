@@ -11,6 +11,7 @@ export type ImportKind =
   | "code"
   | "bookmarks"
   | "feeds"
+  | "rss"
   | "chat"
   | "image"
   | "email";

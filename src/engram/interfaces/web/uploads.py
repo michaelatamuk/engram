@@ -218,6 +218,7 @@ async def import_export(request: Request) -> ImportResponse:
         "code",
         "bookmarks",
         "feeds",
+        "rss",
         "chat",
         "image",
         "email",

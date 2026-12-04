@@ -187,6 +187,25 @@ class SourceImportTest(unittest.TestCase):
         self.assertIn("**From:** Ada <ada@example.com>", text)
         self.assertIn("Keep the index disposable.", text)
 
+    def test_rss_feed_becomes_a_digest_note(self):
+        path = Path(self._tmp.name) / "feed.xml"
+        path.write_text(
+            '<rss version="2.0"><channel><title>Example feed</title>'
+            "<item><title>First post</title>"
+            "<link>https://example.com/post</link>"
+            "<description><![CDATA[<p>Hello from the feed.</p>]]></description>"
+            "</item></channel></rss>",
+            encoding="utf-8",
+        )
+
+        result = api.import_source(self.cfg, "rss", path)
+
+        self.assertEqual(result["items"], 1)
+        text = self._files("imported")[0].read_text(encoding="utf-8")
+        self.assertIn("source_type: feed", text)
+        self.assertIn("## First post", text)
+        self.assertIn("Hello from the feed.", text)
+
     def test_chat_export_keeps_speakers(self):
         path = Path(self._tmp.name) / "chat.txt"
         path.write_text(

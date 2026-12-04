@@ -14,6 +14,7 @@ from .text_sources import (
     import_email,
     import_image,
     import_opml,
+    import_rss,
 )
 from .transcripts import import_transcript
 
@@ -27,6 +28,7 @@ def import_source(cfg: Settings, kind: str, path: Path) -> dict:
         "code": import_code,
         "bookmarks": import_bookmarks,
         "feeds": import_opml,
+        "rss": import_rss,
         "chat": import_chat,
         "image": import_image,
         "email": import_email,

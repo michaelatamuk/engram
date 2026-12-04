@@ -99,6 +99,7 @@ export function ImportPanel() {
           <option value="code">Code / text file</option>
           <option value="bookmarks">Browser bookmarks .html</option>
           <option value="feeds">Feeds .opml</option>
+          <option value="rss">RSS / Atom .xml</option>
           <option value="chat">Chat export .txt/.json</option>
           <option value="image">Image or screenshot</option>
           <option value="email">Email .eml</option>
@@ -114,7 +115,7 @@ export function ImportPanel() {
         <input
           ref={importInput}
           type="file"
-          accept=".enex,.csv,.json,.html,.htm,.zip,.epub,.vtt,.srt,.txt,.md,.py,.ts,.tsx,.js,.go,.rs,.java,.c,.cpp,.h,.opml,.eml,.png,.jpg,.jpeg,.webp,.gif"
+          accept=".enex,.csv,.json,.html,.htm,.zip,.epub,.vtt,.srt,.txt,.md,.py,.ts,.tsx,.js,.go,.rs,.java,.c,.cpp,.h,.opml,.xml,.rss,.atom,.eml,.png,.jpg,.jpeg,.webp,.gif"
           class="visually-hidden"
           aria-label="Import file"
           onChange={(event) => {

@@ -8,6 +8,7 @@ import json
 import re
 from email import policy
 from email.parser import BytesParser
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
@@ -117,6 +118,64 @@ def import_bookmarks(cfg: Settings, path: Path) -> dict:
     rel = path_for("imported", title, data)
     write_note(cfg, rel, note(front, body))
     return {"imported": 1, "links": len(parser.items)}
+
+
+def import_rss(cfg: Settings, path: Path) -> dict:
+    """Turn an RSS or Atom XML file into a linked digest note."""
+    data = path.read_bytes()
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError as exc:
+        raise RuntimeError(f"cannot read the feed: {exc}") from exc
+
+    atom = {"atom": "http://www.w3.org/2005/Atom"}
+    title = (
+        root.findtext("channel/title")
+        or root.findtext("atom:title", namespaces=atom)
+        or path.stem
+        or "Feed"
+    ).strip()
+    items: list[tuple[str, str, str]] = []
+    for item in root.findall(".//item"):
+        name = (item.findtext("title") or "Untitled").strip()
+        link = (item.findtext("link") or "").strip()
+        summary = item.findtext("description") or ""
+        items.append((name, link, _plain(summary)))
+    if not items:
+        for entry in root.findall(".//atom:entry", atom):
+            name = (entry.findtext("atom:title", namespaces=atom) or "Untitled").strip()
+            link_node = entry.find("atom:link", atom)
+            link = link_node.get("href", "") if link_node is not None else ""
+            summary = (
+                entry.findtext("atom:summary", namespaces=atom)
+                or entry.findtext("atom:content", namespaces=atom)
+                or ""
+            )
+            items.append((name, link, _plain(summary)))
+    if not items:
+        raise RuntimeError("no feed items found")
+
+    lines = [f"# {title}", ""]
+    for name, link, summary in items[:200]:
+        lines.append(f"## {name}")
+        if link:
+            lines.append(f"[{link}]({link})")
+        if summary:
+            lines.append(summary)
+        lines.append("")
+    front = {
+        "title": title,
+        "source_type": "feed",
+        "tags": ["import", "feed"],
+    }
+    rel = path_for("imported", title, data)
+    write_note(cfg, rel, note(front, "\n".join(lines)))
+    return {"imported": 1, "items": len(items)}
+
+
+def _plain(value: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", value)
+    return " ".join(unescape(text).split())
 
 
 def import_opml(cfg: Settings, path: Path) -> dict:
