@@ -4,6 +4,59 @@
   line-height: 1.7;
 }
 
+.margin-highlight {
+  background: color-mix(in srgb, var(--amber) 28%, transparent);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.margin-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--amber);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1;
+  vertical-align: 2px;
+  cursor: pointer;
+}
+
+.margin-bubble {
+  pointer-events: auto;
+  padding-right: 28px;
+}
+
+.margin-bubble blockquote {
+  margin: 0 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--amber);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.margin-bubble p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.margin-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 18px;
+}
+
 .link-preview {
   position: fixed;
   z-index: 80;

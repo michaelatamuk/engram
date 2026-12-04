@@ -7,9 +7,12 @@ export function NoteViewPane({
   controller,
 }: {
   current: NoteResponse;
-  controller: Pick<NoteController, "picked" | "comment" | "addHighlight">;
+  controller: Pick<
+    NoteController,
+    "picked" | "comment" | "addHighlight" | "highlights"
+  >;
 }) {
-  const { picked, comment, addHighlight } = controller;
+  const { picked, comment, addHighlight, highlights } = controller;
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: selection capture is passive; the block has no click action.
@@ -50,7 +53,7 @@ export function NoteViewPane({
           </div>
         </div>
       ) : null}
-      <Markdown text={current.text} />
+      <Markdown text={current.text} marginNotes={highlights.value} />
     </div>
   );
 }

@@ -99,7 +99,8 @@ settings keys and canonical routes are unchanged; see
   snippets and no visible rank scores; `/capture` renders once; digest empty
   state respects meetings/saved views/serendipity; Settings hides absolute
   paths; Ask errors are user-facing; inline `[n]` citations open and highlight
-  their source; hovering a wikilink shows a note preview; note prose is
+  their source; hovering a wikilink shows a note preview; highlight comments
+  render as inline margin notes; note prose is
   16 px/1.7; the palette uses
   tonal surfaces and `--control-border`.
 - Agent activity now includes totals, today's calls, errors, p50/p95 latency
