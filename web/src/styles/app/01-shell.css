@@ -56,6 +56,17 @@
   margin-right: 6px;
 }
 
+@media (display-mode: standalone), (display-mode: minimal-ui) {
+  .brand {
+    display: none;
+  }
+
+  .brand-page::before {
+    content: none;
+    margin: 0;
+  }
+}
+
 .side {
   grid-area: side;
   padding: var(--space-4);
