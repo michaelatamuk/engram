@@ -5,15 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from ....config import Settings
+from .email_sources import import_email, import_mbox
 from .epub import import_epub
 from .text_sources import (
     import_bookmarks,
     import_chat,
     import_code,
     import_csv,
-    import_email,
+    import_history,
     import_image,
-    import_mbox,
     import_opml,
     import_rss,
 )
@@ -34,6 +34,7 @@ def import_source(cfg: Settings, kind: str, path: Path) -> dict:
         "image": import_image,
         "email": import_email,
         "mbox": import_mbox,
+        "history": import_history,
     }
     handler = handlers.get(kind)
     if handler is None:

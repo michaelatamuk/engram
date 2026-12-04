@@ -30,6 +30,7 @@ function kindOf(name: string): ImportKind | null {
   if (extension === "csv") return "csv";
   if (extension === "eml") return "email";
   if (extension === "mbox") return "mbox";
+  if (extension === "sqlite" || extension === "db") return "history";
   if (extension === "opml") return "feeds";
   if (extension === "xml" || extension === "rss" || extension === "atom") {
     return "rss";
@@ -136,7 +137,7 @@ export function ReadingView() {
             class="visually-hidden"
             type="file"
             aria-label="Import a source file"
-            accept=".epub,.vtt,.srt,.csv,.eml,.mbox,.opml,.xml,.rss,.atom,.html,.htm,.json,.txt,.md,.py,.ts,.tsx,.js,.jsx,.go,.rs,.java,.c,.cpp,.h,.png,.jpg,.jpeg,.webp,.gif"
+            accept=".epub,.vtt,.srt,.csv,.eml,.mbox,.sqlite,.db,.opml,.xml,.rss,.atom,.html,.htm,.json,.txt,.md,.py,.ts,.tsx,.js,.jsx,.go,.rs,.java,.c,.cpp,.h,.png,.jpg,.jpeg,.webp,.gif"
             onChange={(event) => {
               const file = (event.currentTarget as HTMLInputElement).files?.[0];
               if (file) void importFile(file);

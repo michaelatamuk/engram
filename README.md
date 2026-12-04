@@ -75,7 +75,7 @@ already keep.
 | **Search** | One field on every page. Exact and semantic results, scoped to notes, highlights and tags. |
 | **Answer** | A cited answer for the query, with numbered sources. |
 | **Capture** | Hotkey, share target, voice, URL, email and files; an offline queue. |
-| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks, OPML feeds, RSS/Atom files, chat exports, images, .eml email and .mbox threads become notes with provenance. |
+| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks and history, OPML feeds, RSS/Atom files, chat exports, images, .eml email and .mbox threads become notes with provenance. |
 | **Write** | Markdown, wikilinks, typed properties, table/board/calendar views, saved views and share links. |
 | **Library and review** | Articles, PDFs, EPUB books and transcripts, highlights and comments, 1/3/7/21/60-day review. |
 | **Today** | Tasks, due dates, repeats, meetings, a weekly review and health checks. |
@@ -85,8 +85,9 @@ already keep.
 
 Every source becomes a note with provenance: markdown, PDFs and saved pages;
 EPUB books and VTT/SRT transcripts; CSV tables, source files, browser
-bookmarks, OPML and RSS/Atom feeds, chat exports, images, .eml email and .mbox
-threads; calendar and voice. Import a single source from **Library → Import file**, or
+bookmarks and browser history, OPML and RSS/Atom feeds, chat exports, images,
+.eml email and .mbox threads; calendar and voice. Import a single source from
+**Library → Import file**, or
 bulk exports from **Settings → Import and restore**. One vault, one search, one
 review loop.
 

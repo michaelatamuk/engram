@@ -126,6 +126,8 @@ def _import(cfg, kind: str, name: str, data: bytes) -> dict[str, int]:
     if not suffix:
         if kind == "evernote":
             suffix = ".enex"
+        elif kind == "history":
+            suffix = ".sqlite"
         elif kind == "roam":
             suffix = ".json"
         elif kind == "apple":
@@ -223,6 +225,7 @@ async def import_export(request: Request) -> ImportResponse:
         "image",
         "email",
         "mbox",
+        "history",
     }:
         fail(400, "unknown import kind")
     cfg = cfg_of(request)

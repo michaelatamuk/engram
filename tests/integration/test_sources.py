@@ -1,4 +1,5 @@
 import base64
+import sqlite3
 import tempfile
 import unittest
 import zipfile
@@ -231,6 +232,26 @@ class SourceImportTest(unittest.TestCase):
         self.assertIn("source_type: email_thread", text)
         self.assertIn("Keep the index disposable.", text)
         self.assertIn("Agreed.", text)
+
+    def test_browser_history_becomes_a_visited_pages_note(self):
+        path = Path(self._tmp.name) / "History.sqlite"
+        connection = sqlite3.connect(path)
+        connection.execute(
+            "CREATE TABLE urls (url TEXT, title TEXT, visit_count INTEGER)"
+        )
+        connection.execute(
+            "INSERT INTO urls VALUES (?, ?, ?)",
+            ("https://example.com/atlas", "Atlas", 7),
+        )
+        connection.commit()
+        connection.close()
+
+        result = api.import_source(self.cfg, "history", path)
+
+        self.assertEqual(result["urls"], 1)
+        text = self._files("imported")[0].read_text(encoding="utf-8")
+        self.assertIn("source_type: history", text)
+        self.assertIn("[Atlas](https://example.com/atlas) · 7", text)
 
     def test_chat_export_keeps_speakers(self):
         path = Path(self._tmp.name) / "chat.txt"
