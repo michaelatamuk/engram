@@ -19,7 +19,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 720px)" srcset="docs/images/hero-mobile-horizontal.svg">
+    <source media="(max-width: 720px)" srcset="docs/images/hero-mobile-aligned.svg">
     <img src="docs/images/hero-2026.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
   </picture>
 </p>
