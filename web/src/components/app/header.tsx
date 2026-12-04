@@ -11,7 +11,7 @@ import {
   promptInstall,
   pwaUpdate,
 } from "../../lib/pwa";
-import type { Route } from "../../router";
+import { routeLabel, type Route } from "../../router";
 import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
 
 export function TopBar({ current }: { current: Route }) {
@@ -26,7 +26,21 @@ export function TopBar({ current }: { current: Route }) {
 
   return (
     <header class="top">
-      <span class="brand">engram</span>
+      <button
+        class="brand-link"
+        type="button"
+        title="engram — go to digest"
+        onClick={() => navigate({ name: "digest" })}
+      >
+        <img
+          class="brand-icon"
+          src="/icons/icon-192.png"
+          alt=""
+          width={22}
+          height={22}
+        />
+        <span class="brand">engram</span>
+      </button>
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (
         <span class="chip pending">{pendingCount.value} waiting</span>
@@ -56,7 +70,7 @@ export function TopBar({ current }: { current: Route }) {
       >
         Capture <span class="muted">Ctrl+Shift+N</span>
       </button>
-      <span class="muted">{current.name}</span>
+      <span class="muted page-context">{routeLabel(current)}</span>
     </header>
   );
 }

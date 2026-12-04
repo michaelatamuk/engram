@@ -1,3 +1,5 @@
+import { useEffect } from "preact/hooks";
+
 import { BottomNav, MobileMenu, SideNav } from "./components/app/nav";
 import { PwaUpdate, StatusBar, TopBar } from "./components/app/header";
 import { CaptureModal } from "./components/capture/modal";
@@ -6,6 +8,7 @@ import { Help } from "./components/app/help";
 import { Palette } from "./components/app/palette";
 import { Toasts } from "./components/app/toasts";
 import { useAppShell } from "./hooks/use-app-shell";
+import { routeTitle } from "./router";
 import { route } from "./store";
 import { CaptureLanding } from "./views/capture";
 import { DigestView } from "./views/digest";
@@ -24,6 +27,10 @@ import { TimelineView } from "./views/timeline";
 export function App() {
   const { mobileMenu } = useAppShell();
   const current = route.value;
+
+  useEffect(() => {
+    document.title = routeTitle(current);
+  }, [current]);
 
   return (
     <div class="app">
