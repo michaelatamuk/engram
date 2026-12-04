@@ -14,6 +14,14 @@ test("the tab title follows the route", async ({ page }) => {
   await expect(page).toHaveTitle("Settings — engram");
 });
 
+test("the header searches from anywhere", async ({ page }) => {
+  await page.goto("/notes");
+  await page.getByLabel("Search from anywhere").fill("atlas");
+  await page.getByLabel("Search from anywhere").press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=atlas/);
+  await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
+});
+
 test("the header shows only the engram mark", async ({ page }) => {
   await page.goto("/");
 

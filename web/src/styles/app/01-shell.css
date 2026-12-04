@@ -36,6 +36,27 @@
   border-radius: 7px;
 }
 
+.top-search {
+  flex: 1;
+  max-width: 520px;
+  margin: 0 var(--space-4);
+}
+
+.top-search input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .top-search {
+    display: none;
+  }
+}
+
 .side {
   grid-area: side;
   padding: var(--space-4);
@@ -43,6 +64,14 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.nav-group-label {
+  margin: var(--space-4) 10px var(--space-2);
+  color: var(--muted);
+  font: 600 10px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .nav {

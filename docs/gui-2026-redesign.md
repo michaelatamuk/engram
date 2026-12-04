@@ -50,6 +50,9 @@ These changes are on `main` and are already reflected in tests:
   the FastAPI static routes;
 - Search has a visible `h1`, dense rows, real `<a href>` links, `aria-current`
   and sanitized snippets;
+- the top bar has a global search field on desktop;
+- the sidebar has six primary destinations and a labelled **More** group;
+  decorative dots and the theme item were removed;
 - `/capture` no longer renders the digest behind the modal;
 - the light palette uses tonal surfaces and `--control-border`;
 - note prose is 16 px / 1.7 with a 72ch cap;
@@ -77,11 +80,10 @@ web/vite.config.ts
 
 The following are still specification, not current behaviour:
 
-- global command/search in the top bar;
 - contextual inspector;
 - full note reading surface (focus mode, outline, citations in text);
 - per-route empty/error copy;
-- 5–6-group navigation and settings index/search;
+- settings index/search;
 - manifest `id`, shortcuts, color-scheme and theme-color sync;
 - transparent in-app mark and regenerated icon set.
 

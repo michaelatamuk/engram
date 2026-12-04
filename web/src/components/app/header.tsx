@@ -14,6 +14,13 @@ import {
 import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
 
 export function TopBar() {
+  const query = useSignal("");
+
+  const search = () => {
+    const value = query.value.trim();
+    if (value) navigate({ name: "search", q: value });
+  };
+
   const openToday = async () => {
     try {
       const result = await api.daily();
@@ -40,6 +47,23 @@ export function TopBar() {
           height={24}
         />
       </button>
+      <form
+        class="top-search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}
+      >
+        <input
+          value={query.value}
+          type="search"
+          placeholder="Search or jump…"
+          aria-label="Search from anywhere"
+          onInput={(event) => {
+            query.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+      </form>
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (
         <span class="chip pending">{pendingCount.value} waiting</span>

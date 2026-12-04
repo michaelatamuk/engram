@@ -4,38 +4,54 @@ import { installEvent, installed, promptInstall } from "../../lib/pwa";
 import type { Route } from "../../router";
 import { captureOpen, navigate, theme, toggleTheme } from "../../store";
 
-const LINKS: { label: string; target: Route }[] = [
+type NavLink = { label: string; target: Route };
+
+const PRIMARY: NavLink[] = [
   { label: "Search", target: { name: "search", q: "" } },
   { label: "Notes", target: { name: "notes", where: "", sort: "path" } },
   { label: "Reading", target: { name: "reading" } },
-  { label: "Digest", target: { name: "digest" } },
   { label: "Review", target: { name: "review" } },
+  { label: "Digest", target: { name: "digest" } },
+  { label: "Settings", target: { name: "settings" } },
+];
+
+const SECONDARY: NavLink[] = [
   { label: "Highlights", target: { name: "highlights" } },
   { label: "Tags", target: { name: "tags" } },
   { label: "Timeline", target: { name: "timeline", tag: "" } },
   { label: "Graph", target: { name: "graph", path: "" } },
-  { label: "Settings", target: { name: "settings" } },
 ];
+
+const MOBILE: NavLink[] = [
+  { label: "Reading", target: { name: "reading" } },
+  { label: "Review", target: { name: "review" } },
+  { label: "Settings", target: { name: "settings" } },
+  ...SECONDARY,
+];
+
+function NavButton({ link, current }: { link: NavLink; current: Route }) {
+  return (
+    <button
+      class="nav"
+      type="button"
+      aria-current={current.name === link.target.name ? "page" : undefined}
+      onClick={() => navigate(link.target)}
+    >
+      {link.label}
+    </button>
+  );
+}
 
 export function SideNav({ current }: { current: Route }) {
   return (
     <aside class="side" aria-label="Primary">
-      {LINKS.map((link) => (
-        <button
-          key={link.label}
-          class="nav"
-          type="button"
-          aria-current={current.name === link.target.name ? "page" : undefined}
-          onClick={() => navigate(link.target)}
-        >
-          <span class="dot" aria-hidden="true" />
-          {link.label}
-        </button>
+      {PRIMARY.map((link) => (
+        <NavButton key={link.label} link={link} current={current} />
       ))}
-      <button class="nav" type="button" onClick={toggleTheme}>
-        <span class="dot" aria-hidden="true" />
-        {theme.value === "dark" ? "Light" : "Dark"} theme
-      </button>
+      <div class="nav-group-label">More</div>
+      {SECONDARY.map((link) => (
+        <NavButton key={link.label} link={link} current={current} />
+      ))}
     </aside>
   );
 }
@@ -110,9 +126,19 @@ export function MobileMenu({
       }}
     >
       <aside class="sheet" aria-label="More pages">
-        {LINKS.filter(
-          (link) => !["Search", "Notes", "Digest"].includes(link.label),
-        ).map((link) => (
+        <header class="modal-head">
+          <h2>Menu</h2>
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              mobileMenu.value = false;
+            }}
+          >
+            Close
+          </button>
+        </header>
+        {MOBILE.map((link) => (
           <button
             type="button"
             class="nav"
@@ -122,7 +148,6 @@ export function MobileMenu({
               navigate(link.target);
             }}
           >
-            <span class="dot" aria-hidden="true" />
             {link.label}
           </button>
         ))}
@@ -134,7 +159,6 @@ export function MobileMenu({
             toggleTheme();
           }}
         >
-          <span class="dot" aria-hidden="true" />
           {theme.value === "dark" ? "Light" : "Dark"} theme
         </button>
         {installEvent.value && !installed.value ? (
@@ -148,7 +172,6 @@ export function MobileMenu({
               });
             }}
           >
-            <span class="dot" aria-hidden="true" />
             Install app
           </button>
         ) : null}
