@@ -3553,6 +3553,44 @@
         }
       }
     },
+    "/api/tasks/complete": {
+      "post": {
+        "summary": "Complete a task or advance a repeating one",
+        "operationId": "complete_api_tasks_complete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompleteTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/attachment": {
       "get": {
         "summary": "Serve an attachment",
@@ -4016,6 +4054,59 @@
         "type": "object",
         "title": "CaptureUrlResponse"
       },
+      "CompleteTaskRequest": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "task"
+        ],
+        "title": "CompleteTaskRequest"
+      },
+      "CompleteTaskResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "completed": {
+            "type": "boolean",
+            "title": "Completed"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due",
+            "default": ""
+          },
+          "repeat": {
+            "type": "string",
+            "title": "Repeat",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "task",
+          "completed"
+        ],
+        "title": "CompleteTaskResponse"
+      },
       "ConfirmRequest": {
         "properties": {
           "key": {
@@ -4386,6 +4477,11 @@
           "due": {
             "type": "string",
             "title": "Due",
+            "default": ""
+          },
+          "repeat": {
+            "type": "string",
+            "title": "Repeat",
             "default": ""
           }
         },

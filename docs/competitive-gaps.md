@@ -265,8 +265,9 @@ turn the vault into a scoped, auditable long-term memory.
   accept `@due(YYYY-MM-DD)` and sort by due date; an iCalendar feed exports
   them and annual reminders, with a revocable feed token for calendar apps;
   `engram notify [--send]` prints or sends the short due list over Telegram,
-  and Settings → Reminders schedules it inside `engram serve`. Recurrence,
-  time-of-day DST handling and native push are open.
+  and Settings → Reminders schedules it inside `engram serve`. Repeat tasks
+  use `@repeat(day|week|month)` and advance from the digest; time-of-day DST
+  handling and native push are open.
 - [ ] **T4 - Safe automations.** Depends: events, proposals. `M`. Exit:
   deterministic rules such as “tag -> propose/move/digest”; idempotent; dry-run
   diff; activity log; disable switch; no silent writes.

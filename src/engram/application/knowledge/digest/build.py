@@ -36,8 +36,10 @@ def _open_tasks(conn, cfg: Settings, limit: int = 20) -> list[dict]:
             document = read_document(cfg.vault / path)
         except OSError:
             continue
-        for task, due in core_tasks.open_tasks_with_due(document.text):
-            found.append({"path": path, "task": task, "due": due})
+        for task, due, repeat in core_tasks.open_tasks_with_meta(document.text):
+            found.append(
+                {"path": path, "task": task, "due": due, "repeat": repeat}
+            )
     found.sort(key=lambda item: (item["due"] or "9999-12-31", item["path"]))
     return found[:limit]
 

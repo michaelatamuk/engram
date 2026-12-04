@@ -13,6 +13,7 @@ from ...parse import read_document
 from ...store.sqlite import catalog as catalog_store
 
 _REMIND = re.compile(r"^(\d{2})-(\d{2})$")
+_RRULE = {"day": "FREQ=DAILY", "week": "FREQ=WEEKLY", "month": "FREQ=MONTHLY"}
 
 
 def _escape(value: str) -> str:
@@ -53,7 +54,7 @@ def events(conn, cfg: Settings, now: datetime | None = None) -> list[dict]:
             document = read_document(cfg.vault / path)
         except OSError:
             continue
-        for task, due in core_tasks.open_tasks_with_due(document.text):
+        for task, due, repeat in core_tasks.open_tasks_with_meta(document.text):
             if due:
                 found.append(
                     {
@@ -61,6 +62,7 @@ def events(conn, cfg: Settings, now: datetime | None = None) -> list[dict]:
                         "path": path,
                         "summary": task,
                         "date": due,
+                        "repeat": repeat,
                     }
                 )
         if not path.startswith("memory/"):
@@ -103,6 +105,13 @@ def render(events: list[dict], now: datetime | None = None) -> str:
                 f"UID:{_uid(item['kind'], item['path'], item['summary'], item['date'])}",
                 f"DTSTAMP:{stamp}",
                 f"DTSTART;VALUE=DATE:{date}",
+            ]
+        )
+        rule = _RRULE.get(str(item.get("repeat") or ""))
+        if rule:
+            lines.append(f"RRULE:{rule}")
+        lines.extend(
+            [
                 f"SUMMARY:{_escape(str(item['summary']))}",
                 f"DESCRIPTION:{_escape(str(item['path']))}",
                 "END:VEVENT",

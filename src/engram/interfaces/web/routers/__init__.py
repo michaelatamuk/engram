@@ -16,6 +16,7 @@ from . import (
     research,
     settings,
     stats,
+    tasks,
 )
 
 ROUTERS = (
@@ -32,6 +33,7 @@ ROUTERS = (
     hygiene.router,
     backups.router,
     jobs.router,
+    tasks.router,
 )
 
 __all__ = ["ROUTERS"]

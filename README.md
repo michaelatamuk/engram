@@ -149,7 +149,7 @@ An embedding-model change does: run `engram ingest --reset`.
 | **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash and a link graph. |
 | **Read and review** | Articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
 | **Remember** | Personal facts (`engram remember`) with annual reminders and expiry, entities, mentions, salience and "what do I know about X" across the vault. |
-| **Daily and healthy** | Today's note from a template, a digest with open tasks and due dates, an iCalendar feed, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
+| **Daily and healthy** | Today's note from a template, a digest with open tasks, due dates and repeats, an iCalendar feed, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
 | **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; backup, restore, export; no telemetry. |
 
 ## See it

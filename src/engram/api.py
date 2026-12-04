@@ -124,6 +124,7 @@ from .application.knowledge.personal_review import (  # noqa: F401
     merge_facts,
     stale_facts,
 )
+from .application.knowledge.task_actions import complete_task  # noqa: F401
 from .application.knowledge.timeline import timeline  # noqa: F401
 from .application.library.captures import (  # noqa: F401
     ATTACHMENT_LIMIT,

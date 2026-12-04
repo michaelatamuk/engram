@@ -76,6 +76,7 @@ class DigestTask(Model):
     path: str
     task: str
     due: str = ""
+    repeat: str = ""
 
 
 class DigestReminder(Model):

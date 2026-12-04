@@ -1,18 +1,38 @@
 import type { Digest } from "../../api/types";
 import { link, Section } from "./primitives";
 
-export function OpenTasks({ tasks }: { tasks: Digest["tasks"] }) {
+export function OpenTasks({
+  tasks,
+  busy,
+  onComplete,
+}: {
+  tasks: Digest["tasks"];
+  busy: string;
+  onComplete: (path: string, task: string) => void;
+}) {
   return (
     <Section title="Open tasks">
       <ul>
-        {tasks.map((item) => (
-          <li key={`${item.path}-${item.task}`}>
-            {item.task}{" "}
-            <span class="muted">
-              ({link(item.path)}){item.due ? ` · due ${item.due}` : ""}
-            </span>
-          </li>
-        ))}
+        {tasks.map((item) => {
+          const key = `${item.path}:${item.task}`;
+          return (
+            <li key={`${item.path}-${item.task}`}>
+              {item.task}{" "}
+              <span class="muted">
+                ({link(item.path)}){item.due ? ` · due ${item.due}` : ""}
+                {item.repeat ? ` · repeats ${item.repeat}` : ""}
+              </span>{" "}
+              <button
+                class="chip"
+                type="button"
+                disabled={busy === key}
+                onClick={() => onComplete(item.path, item.task)}
+              >
+                {busy === key ? "Saving…" : "Done"}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </Section>
   );

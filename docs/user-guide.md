@@ -29,8 +29,10 @@ import PATH` also accepts an Apple Notes/HTML folder.
 ## Tasks and reminders
 
 Open tasks are markdown checkboxes. Add an optional due date:
-`- [ ] send the report @due(2026-12-05)`. The digest lists open tasks by due
-date; overdue items stay visible until checked. **Settings → Calendar** downloads
+`- [ ] send the report @due(2026-12-05)`. Add `@repeat(day)`, `@repeat(week)`
+or `@repeat(month)` to a task that comes back. The digest lists open tasks by
+due date; overdue items stay visible until checked. **Done** ticks a one-off
+task off; a repeating task stays open and moves to its next due date. **Settings → Calendar** downloads
 an iCalendar feed of due tasks and annual memory reminders; the same feed is at
 `/api/calendar.ics`. Calendar apps usually cannot send Basic auth, so use
 **Create feed link** there and subscribe to the private URL it shows. The token

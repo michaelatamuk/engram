@@ -208,6 +208,37 @@ class WebRoutesTest(unittest.TestCase):
         response = self.client.get(f"/api/calendar.ics?token={token}")
         self.assertEqual(response.status_code, 401)
 
+    def test_complete_task_route(self):
+        note = self.cfg.vault / "notes" / "tasks.md"
+        note.write_text(
+            "- [ ] ship it @due(2026-12-05)\n"
+            "- [ ] water @due(2026-12-05) @repeat(week)\n",
+            encoding="utf-8",
+        )
+
+        status, done = self._post(
+            "/api/tasks/complete",
+            {"path": "notes/tasks.md", "task": "ship it"},
+        )
+        self.assertEqual(status, 200, done)
+        self.assertTrue(done["completed"])
+        self.assertIn("- [x] ship it", note.read_text(encoding="utf-8"))
+
+        status, repeated = self._post(
+            "/api/tasks/complete",
+            {"path": "notes/tasks.md", "task": "water"},
+        )
+        self.assertEqual(status, 200, repeated)
+        self.assertFalse(repeated["completed"])
+        self.assertEqual(repeated["repeat"], "week")
+        self.assertIn("@repeat(week)", note.read_text(encoding="utf-8"))
+
+        status, missing = self._post(
+            "/api/tasks/complete",
+            {"path": "notes/tasks.md", "task": "missing"},
+        )
+        self.assertEqual(status, 404)
+
     def test_agent_tokens_round_trip(self):
         status, created = self._post(
             "/api/agents/tokens",

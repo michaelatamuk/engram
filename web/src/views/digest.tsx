@@ -1,3 +1,5 @@
+import { useSignal } from "@preact/signals";
+
 import { api } from "../api/client";
 import {
   DigestEmpty,
@@ -11,10 +13,11 @@ import {
   ZeroResults,
 } from "../components/digest/sections";
 import { useDigest } from "../hooks/use-digest";
-import { captureOpen } from "../store";
+import { captureOpen, pushToast } from "../store";
 
 export function DigestView() {
   const { data, error, stats } = useDigest();
+  const busyTask = useSignal("");
 
   if (error.value) {
     return (
@@ -45,6 +48,25 @@ export function DigestView() {
     anchor.download = result.filename;
     anchor.click();
     URL.revokeObjectURL(url);
+  };
+
+  const completeTask = async (path: string, task: string) => {
+    const key = `${path}:${task}`;
+    busyTask.value = key;
+    try {
+      const result = await api.completeTask(path, task);
+      data.value = await api.digest();
+      pushToast(
+        result.completed
+          ? "Task completed"
+          : `Next due ${result.due}`,
+      );
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busyTask.value = "";
+    }
   };
 
   if (stats.value?.welcome_only) {
@@ -94,7 +116,13 @@ export function DigestView() {
         </button>
       </div>
 
-      {digest.tasks.length > 0 ? <OpenTasks tasks={digest.tasks} /> : null}
+      {digest.tasks.length > 0 ? (
+        <OpenTasks
+          tasks={digest.tasks}
+          busy={busyTask.value}
+          onComplete={(path, task) => void completeTask(path, task)}
+        />
+      ) : null}
 
       {digest.reminders.length > 0 ? (
         <Reminders items={digest.reminders} />

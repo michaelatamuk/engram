@@ -19,6 +19,7 @@ class CalendarTest(unittest.TestCase):
         (vault / "memory").mkdir()
         (vault / "notes" / "plan.md").write_text(
             "# Plan\n\n- [ ] send the report, then review @due(2026-12-05)\n"
+            "- [ ] water the plants @due(2026-12-06) @repeat(week)\n"
             "- [ ] no date",
             encoding="utf-8",
         )
@@ -55,6 +56,8 @@ class CalendarTest(unittest.TestCase):
         self.assertIn("SUMMARY:My birthday is Dec 7.", text)
         self.assertNotIn("Old.", text)
         self.assertNotIn("no date", text)
+        self.assertIn("DTSTART;VALUE=DATE:20261206", text)
+        self.assertIn("RRULE:FREQ=WEEKLY", text)
         self.assertIn("PRODID:-//engram//calendar//EN", text)
 
 

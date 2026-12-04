@@ -10,6 +10,7 @@ import { notesApi } from "./endpoints/notes";
 import { readingApi } from "./endpoints/reading";
 import { searchApi } from "./endpoints/search";
 import { settingsApi } from "./endpoints/settings";
+import { tasksApi } from "./endpoints/tasks";
 
 export { csrfToken } from "./endpoints/http";
 
@@ -26,4 +27,5 @@ export const api = {
   ...hygieneApi,
   ...agentsApi,
   ...calendarApi,
+  ...tasksApi,
 };
