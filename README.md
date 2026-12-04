@@ -18,14 +18,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
+  <img src="docs/images/hero-2026.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#what-you-get">What you get</a> ·
-  <a href="#is-engram-for-you">Is it for you?</a> ·
-  <a href="#privacy">Privacy</a> ·
+  <a href="#quick-start">Quick start</a> Â·
+  <a href="#what-you-get">What you get</a> Â·
+  <a href="#is-engram-for-you">Is it for you?</a> Â·
+  <a href="#privacy">Privacy</a> Â·
   <a href="#docs">Docs</a>
 </p>
 
@@ -102,9 +102,9 @@ It stays single-user and local on purpose.
 
 ### Where it fits
 
-| If your centre of gravity is… | Reach for |
+| If your centre of gravity isâ€¦ | Reach for |
 |---|---|
-| A folder you fully own, with a strong editor and plugins | Obsidian — engram can share the same vault |
+| A folder you fully own, with a strong editor and plugins | Obsidian â€” engram can share the same vault |
 | Databases, collaboration and a hosted workspace | Notion |
 | Outlining, daily notes and a local graph | Logseq |
 | Read-it-later and highlights | Readwise Reader |
@@ -122,7 +122,7 @@ It stays single-user and local on purpose.
 | Telemetry | **None** |
 
 The `local` embedder may download model weights once. The audit log stores
-model, purpose, token counts, latency and a prompt **hash** — never the prompt
+model, purpose, token counts, latency and a prompt **hash** â€” never the prompt
 or note text. Secrets are write-only in the UI and masked in the API. See
 [`docs/privacy.md`](docs/privacy.md).
 
@@ -196,7 +196,7 @@ export ENGRAM_LLM_API_KEY=ollama
 engram ask "what did I decide about index storage?"
 ```
 
-Or change it in **Settings → Answers**. A chat-model change does not re-index.
+Or change it in **Settings â†’ Answers**. A chat-model change does not re-index.
 An embedding-model change does: run `engram ingest --reset`.
 
 ## How it works
@@ -211,7 +211,7 @@ flowchart LR
   P --> I[("SQLite<br/>FTS5 + vectors")]
   I --> R["hybrid retrieval<br/>+ optional rerank"]
   R --> A["answer<br/>with numbered sources"]
-  I --> U["GUI · CLI · MCP<br/>library · review · today"]
+  I --> U["GUI Â· CLI Â· MCP<br/>library Â· review Â· today"]
   A --> U
 ```
 
@@ -227,19 +227,19 @@ flowchart LR
 | [Retrieval](docs/retrieval.md) | fusion, filters, chunking, reranking |
 | [Memory](docs/memory.md) | entities, salience, mentions and recall |
 | [Agents](docs/agents.md) | MCP transports, tokens, read-only mode, approvals and audit |
-| [Agent memory](docs/agent-memory.md) | scopes, remember/recall/forget, approvals, M0–M9 |
+| [Agent memory](docs/agent-memory.md) | scopes, remember/recall/forget, approvals, M0â€“M9 |
 | [Deployment](docs/deployment.md) | Docker, TLS, tunnel, Render |
 | [Troubleshooting](docs/troubleshooting.md) | failures we actually reproduced |
 | [Privacy](docs/privacy.md) | every egress flow, what is logged |
 | [Evaluation](docs/eval.md) | deterministic CI gate and the real-model run |
-| [Competitive gaps](docs/competitive-gaps.md) | 0.3–1.0 plan, UI exposure and risks |
+| [Competitive gaps](docs/competitive-gaps.md) | 0.3â€“1.0 plan, UI exposure and risks |
 | [Roadmap](docs/roadmap.md) | the closed 0.2 plan |
 | [ADRs](docs/decisions/) | the decisions behind the shape |
 
 ## Status
 
-The 0.2 roadmap is closed; UI parity (U1–U6) is on `main`. Some later work is
-already merged too: capture (C0–C2a), daily notes (K1), table/board/calendar
+The 0.2 roadmap is closed; UI parity (U1â€“U6) is on `main`. Some later work is
+already merged too: capture (C0â€“C2a), daily notes (K1), table/board/calendar
 views (K3a/K3b) and vault health (K4). K2 (wikilinks, embeds, rename rewrite,
 export), K5 (similarity-based proposals), C2b (Roam and Apple Notes/HTML) and
 A0 v1 (read-only HTTP MCP, approval and audit) are on `main`;
