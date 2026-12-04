@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import html as html_lib
 import io
+import re
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,13 @@ from ....parse import frontmatter
 from ....store import sqlite
 from ....store.sqlite import catalog as catalog_store
 from .export import render_body, render_page
+
+_ASSET = re.compile(r'(href|src)="(attachments/[^"]+)"')
+
+
+def _asset_links(html: str) -> str:
+    """Pages live in notes/; attachments sit one level above."""
+    return _ASSET.sub(r'\1="../\2"', html)
 
 
 def _slug(rel: str, used: set[str]) -> str:
@@ -70,9 +78,17 @@ def export_site_bytes(cfg: Settings) -> dict:
             meta, body = frontmatter.split(text)
             title = str(meta.get("title") or Path(rel).stem)
             page = render_page(title, render_body(body, href_for))
+            archive.writestr(f"notes/{mapping[rel]}", _asset_links(page))
             href = f"notes/{mapping[rel]}"
-            archive.writestr(href, page)
             entries.append((title, rel, href))
+
+        assets = cfg.vault / "attachments"
+        if assets.is_dir():
+            for asset in assets.rglob("*"):
+                if asset.is_file():
+                    archive.write(
+                        asset, asset.relative_to(cfg.vault).as_posix()
+                    )
 
         items = "".join(
             f"<li><a href='{html_lib.escape(href, quote=True)}'>"

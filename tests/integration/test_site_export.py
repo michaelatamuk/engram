@@ -22,11 +22,15 @@ class SiteExportTest(unittest.TestCase):
             rewrite="off",
             aliases=root / "missing.toml",
         )
-        for folder in ("first", "second"):
+        for folder in ("first", "second", "attachments"):
             (self.cfg.vault / folder).mkdir(parents=True)
+        (self.cfg.vault / "attachments" / "ab12-shot.png").write_bytes(
+            b"\x89PNG\r\n\x1a\n"
+        )
         (self.cfg.vault / "notes.md").write_text(
             "---\ntitle: Alpha\n---\n# Alpha\n\n"
-            "See [[first/beta]] and [[missing]].\n",
+            "See [[first/beta]] and [[missing]].\n\n"
+            "[shot](attachments/ab12-shot.png)\n",
             encoding="utf-8",
         )
         (self.cfg.vault / "first" / "beta.md").write_text(
@@ -55,8 +59,14 @@ class SiteExportTest(unittest.TestCase):
         alpha = archive.read("notes/notes.html").decode()
         self.assertIn('href="beta', alpha)
         self.assertNotIn("href='missing.md'", alpha)
+        self.assertIn('href="../attachments/ab12-shot.png"', alpha)
+        self.assertIn("attachments/ab12-shot.png", names)
+        self.assertEqual(
+            archive.read("attachments/ab12-shot.png"), b"\x89PNG\r\n\x1a\n"
+        )
         self.assertIn("Alpha", alpha)
         self.assertTrue(result["filename"].endswith(".zip"))
+        archive.close()
 
     def test_duplicate_stems_get_distinct_pages(self):
         result = api.export_site_bytes(self.cfg)
@@ -68,6 +78,7 @@ class SiteExportTest(unittest.TestCase):
         ]
         self.assertEqual(len(pages), 2)
         self.assertNotEqual(pages[0], pages[1])
+        archive.close()
 
     def test_index_lists_every_note(self):
         result = api.export_site_bytes(self.cfg)
@@ -76,6 +87,7 @@ class SiteExportTest(unittest.TestCase):
         self.assertIn("Alpha", index)
         self.assertIn("beta", index)
         self.assertIn("notes/notes.html", index)
+        archive.close()
 
 
 if __name__ == "__main__":

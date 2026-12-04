@@ -159,8 +159,9 @@ engram export --digest
 
 The Settings page exports the vault, a note, the digest or a **read-only HTML
 site** as a download. The site zip has an index and one page per note; wikilinks
-are rewritten to the exported pages, missing targets become plain text, and
-duplicate note names get distinct pages. `--html` renders headings, lists, code,
+are rewritten to the exported pages, missing targets become plain text,
+duplicate note names get distinct pages, and `attachments/` is copied with the
+site so attachment links keep working. `--html` renders headings, lists, code,
 tables and wikilinks; raw HTML in the note is escaped. `restore` verifies every checksum before writing and rebuilds
 the index.
 

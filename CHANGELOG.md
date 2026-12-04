@@ -91,8 +91,8 @@ settings keys and canonical routes are unchanged; see
   token is stored as a hash and grants access only to the calendar feed.
 - Static site export: `engram export --site out.zip` and **Settings → Export
   site** write an index plus one HTML page per note. Wikilinks are rewritten to
-  exported pages, missing targets become plain text, and duplicate note names
-  get distinct pages.
+  exported pages, missing targets become plain text, duplicate note names get
+  distinct pages, and the `attachments/` folder is copied with relative links.
 - Read-only share links: **Share** in a note creates a revocable public URL
   (`/s/<token>`) rendered as standalone HTML with a restrictive CSP. Tokens are
   stored as hashes, rotating replaces the old link, and **Settings → Shared
