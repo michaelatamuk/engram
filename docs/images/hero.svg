@@ -3,7 +3,7 @@
   <circle cx="610" cy="270" r="330" fill="#E0A33E" opacity="0.08"/>
 
   <text x="64" y="86" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="30" font-weight="650" letter-spacing="-0.6" fill="#F3EFE6">Your folder already knows the answer.</text>
-  <text x="64" y="120" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" fill="#AFA79A">engram turns it into search, cited answers and a memory that returns.</text>
+  <text x="64" y="120" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" fill="#AFA79A">Turn the folder you keep into search, cited answers and a memory that returns.</text>
 
   <line x1="64" y1="152" x2="1136" y2="152" stroke="#332E27"/>
 

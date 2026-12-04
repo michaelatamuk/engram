@@ -62,8 +62,8 @@ You already have the notes. engram makes them answer back.
 - **Yours, on disk.** Markdown, ordinary attachments and a disposable index. No
   account, no telemetry.
 
-engram is not another notes app. It is a retrieval and reading layer over the
-folder you already keep.
+Not another notes app: a retrieval and reading layer over the folder you
+already keep.
 
 ## What you get
 
@@ -97,7 +97,7 @@ answers, read a lot, and are comfortable running a small local server.
 **Not for** real-time collaboration, a zero-setup hosted workspace, a
 mobile-first WYSIWYG editor, or enterprise permissions as the core product.
 
-engram stays single-user and local on purpose.
+It stays single-user and local on purpose.
 
 ### Where it fits
 
