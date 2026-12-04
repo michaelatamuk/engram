@@ -53,8 +53,8 @@
 
 You already have the notes. engram makes them answer back.
 
-- **Search that understands meaning.** Exact words and semantic matches in one
-  ranked list. Narrow with `tag:`, `path:`, `after:`.
+- **Search that understands meaning.** Exact and semantic results in one ranked
+  list.
 - **Answers with receipts.** Generate a cited answer; every claim links to the
   passage behind it.
 - **A reading loop, not a graveyard.** Save articles and PDFs, highlight,
@@ -78,6 +78,10 @@ folder you already keep.
 | **Own it** | Plain files, a disposable index, import/export/backup, git and no telemetry. |
 
 ## See it
+
+<p align="center">
+  <img src="docs/images/demo.gif" width="820" alt="Demo: open engram, search for atlas, then open the note">
+</p>
 
 | Search | Today |
 |:--:|:--:|
