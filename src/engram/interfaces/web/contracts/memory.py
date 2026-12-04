@@ -39,6 +39,7 @@ class Fact(Model):
     key: str
     subject: str
     created: str
+    valid_from: str = ""
     remind: str = ""
     expires: str = ""
     text: str
@@ -81,6 +82,8 @@ class WhyResponse(Model):
     key: str
     subject: str
     created: str
+    valid_from: str = ""
+    supersedes: str = ""
     source: str
     remind: str = ""
     expires: str = ""

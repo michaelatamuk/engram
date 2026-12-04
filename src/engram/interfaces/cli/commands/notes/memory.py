@@ -53,6 +53,10 @@ def _cmd_why(args) -> int:
     result = api.why_fact(cfg, args.key)
     print(f"{result['key']}  subject {result['subject']}  {result['path']}")
     print(f"created {result['created']}  source {result['source']}")
+    if result.get("valid_from"):
+        print(f"valid_from {result['valid_from']}")
+    if result.get("supersedes"):
+        print(f"supersedes {result['supersedes'][:12]}")
     if result.get("remind"):
         print(f"remind {result['remind']}")
     if result.get("expires"):

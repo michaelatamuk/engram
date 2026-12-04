@@ -67,8 +67,10 @@ def remember_fact(
     slug = slugify(key or fact, limit=60)
     rel = f"{MEMORY_DIR}/{slug}.md"
     existing = resolve_note(cfg, rel)
-    created = now()
+    stamp = now()
+    created = stamp
     previous: dict = {}
+    supersedes = ""
     if existing.is_file():
         previous, _ = frontmatter.split(
             existing.read_text(encoding="utf-8", errors="replace")
@@ -76,15 +78,20 @@ def remember_fact(
         created = str(previous.get("created") or created)
         reminder = reminder or str(previous.get("remind") or "")
         expiry = expiry or str(previous.get("expires") or "")
+        revisions = history(cfg, rel)
+        supersedes = revisions[0]["sha"] if revisions else ""
 
     meta = {
         "type": "memory",
         "key": slug,
         "subject": subject.strip() or "me",
         "created": created,
+        "valid_from": stamp,
         "source": "user",
         "tags": ["memory"],
     }
+    if supersedes:
+        meta["supersedes"] = supersedes
     if reminder:
         meta["remind"] = reminder
     if expiry:
@@ -125,6 +132,8 @@ def why_fact(cfg: Settings, key: str) -> dict:
         "key": str(meta.get("key") or Path(rel).stem),
         "subject": str(meta.get("subject") or "me"),
         "created": str(meta.get("created") or ""),
+        "valid_from": str(meta.get("valid_from") or ""),
+        "supersedes": str(meta.get("supersedes") or ""),
         "source": str(meta.get("source") or ""),
         "remind": str(meta.get("remind") or ""),
         "expires": str(meta.get("expires") or ""),
@@ -145,6 +154,7 @@ def _memory_note(cfg: Settings, rel: str) -> dict | None:
         "key": str(meta.get("key") or Path(rel).stem),
         "subject": str(meta.get("subject") or "me"),
         "created": str(meta.get("created") or ""),
+        "valid_from": str(meta.get("valid_from") or ""),
         "remind": str(meta.get("remind") or ""),
         "expires": str(meta.get("expires") or ""),
         "text": body.strip()[:800],

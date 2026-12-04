@@ -87,9 +87,9 @@ A first, single-user slice is on `main`:
 
 `forget` moves the note to `.engram-trash`; it is recoverable. An annual
 `remind` appears in the digest within seven days; `expires` hides a fact from
-recall and the digest while `why` keeps its provenance. This slice has a flat
-user scope. Scopes, decay, supersede chains and approval-gated agent writes
-remain M2–M5.
+recall and the digest while `why` keeps its provenance. Updating a fact records
+`valid_from` and a `supersedes` SHA, so `why` shows the chain. This slice has a
+flat user scope. Scopes, decay and approval-gated agent writes remain M2–M5.
 
 ## API and MCP tools
 

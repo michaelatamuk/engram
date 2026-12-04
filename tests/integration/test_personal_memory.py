@@ -69,6 +69,16 @@ class PersonalMemoryTest(unittest.TestCase):
         self.assertIn("July 31", text)
         self.assertNotIn("July 30", text)
 
+    def test_update_records_a_supersede_chain(self):
+        api.remember_fact(self.cfg, "A fact.", key="chain")
+        first = api.why_fact(self.cfg, "chain")
+        api.remember_fact(self.cfg, "A changed fact.", key="chain")
+        second = api.why_fact(self.cfg, "chain")
+
+        self.assertTrue(second["valid_from"])
+        self.assertEqual(second["supersedes"], first["revisions"][0]["sha"])
+        self.assertGreater(len(second["revisions"]), len(first["revisions"]))
+
     def test_forget_moves_to_trash_and_why_shows_revisions(self):
         api.remember_fact(self.cfg, "My birthday is July 30.", key="birthday")
 

@@ -25,6 +25,7 @@ export type Fact = {
   key: string;
   subject: string;
   created: string;
+  valid_from: string;
   remind: string;
   expires: string;
   text: string;
@@ -37,6 +38,7 @@ export type FactRevision = {
 
 export type WhyRecord = Fact & {
   source: string;
+  supersedes: string;
   revisions: FactRevision[];
 };
 

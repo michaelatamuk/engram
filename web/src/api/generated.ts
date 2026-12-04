@@ -1808,6 +1808,11 @@ export interface components {
             /** Created */
             created: string;
             /**
+             * Valid From
+             * @default
+             */
+            valid_from: string;
+            /**
              * Remind
              * @default
              */
@@ -3472,6 +3477,16 @@ export interface components {
             subject: string;
             /** Created */
             created: string;
+            /**
+             * Valid From
+             * @default
+             */
+            valid_from: string;
+            /**
+             * Supersedes
+             * @default
+             */
+            supersedes: string;
             /** Source */
             source: string;
             /**

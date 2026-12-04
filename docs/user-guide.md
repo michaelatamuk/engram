@@ -80,10 +80,11 @@ engram forget my-birthday-is-july-30
 searches only that folder; `why` shows the note path and revisions; `forget`
 moves it to `.engram-trash`. `--on MM-DD` adds an annual reminder; the digest
 shows it within seven days. `--expires YYYY-MM-DD` hides the fact from `recall`
-and the digest after that date, while `why` keeps the provenance. The same
-controls live in **Settings → Memory → Personal facts**. This is a flat,
-single-user memory slice: scopes and approval-gated agent writes are later
-memory slices.
+and the digest after that date, while `why` keeps the provenance. Updating a
+fact keeps `created`, adds `valid_from` and a `supersedes` SHA, so `why` shows
+the chain. The same controls live in **Settings → Memory → Personal facts**.
+This is a flat, single-user memory slice: scopes and approval-gated agent
+writes are later memory slices.
 
 ## Settings
 

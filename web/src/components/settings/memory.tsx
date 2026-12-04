@@ -234,8 +234,14 @@ export function MemoryPanel() {
             {whyRecord.value.path} · created{" "}
             {whyRecord.value.created.slice(0, 10)} · source{" "}
             {whyRecord.value.source}
+            {whyRecord.value.valid_from
+              ? ` · valid from ${whyRecord.value.valid_from.slice(0, 10)}`
+              : ""}
             {whyRecord.value.expires
               ? ` · expires ${whyRecord.value.expires}`
+              : ""}
+            {whyRecord.value.supersedes
+              ? ` · supersedes ${whyRecord.value.supersedes.slice(0, 12)}`
               : ""}
           </p>
           <p>{whyRecord.value.text}</p>

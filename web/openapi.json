@@ -4094,6 +4094,11 @@
             "type": "string",
             "title": "Created"
           },
+          "valid_from": {
+            "type": "string",
+            "title": "Valid From",
+            "default": ""
+          },
           "remind": {
             "type": "string",
             "title": "Remind",
@@ -7938,6 +7943,16 @@
           "created": {
             "type": "string",
             "title": "Created"
+          },
+          "valid_from": {
+            "type": "string",
+            "title": "Valid From",
+            "default": ""
+          },
+          "supersedes": {
+            "type": "string",
+            "title": "Supersedes",
+            "default": ""
           },
           "source": {
             "type": "string",
