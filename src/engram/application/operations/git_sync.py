@@ -48,7 +48,9 @@ def status(cfg: Settings) -> dict:
     remotes = _git(cfg, "remote").splitlines()
     changed = [
         line[3:]
-        for line in _git(cfg, "status", "--porcelain").splitlines()
+        for line in _git(
+            cfg, "status", "--porcelain", "--", "."
+        ).splitlines()
         if line.strip()
     ]
     ahead = behind = 0
@@ -73,10 +75,10 @@ def commit(cfg: Settings, message: str = "") -> dict:
     if not _repo(cfg):
         raise EngramError("the vault is not a git repository")
     note = message.strip() or "engram: sync"
-    _git(cfg, "add", "-A")
-    if not _git(cfg, "status", "--porcelain"):
+    _git(cfg, "add", "-A", "--", ".")
+    if not _git(cfg, "status", "--porcelain", "--", "."):
         return {"committed": False, "message": note, "status": status(cfg)}
-    _git(cfg, "commit", "-m", note)
+    _git(cfg, "commit", "-m", note, "--", ".")
     return {"committed": True, "message": note, "status": status(cfg)}
 
 
