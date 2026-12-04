@@ -34,6 +34,11 @@ date; overdue items stay visible until checked. **Settings → Calendar** downlo
 an iCalendar feed of due tasks and annual memory reminders; the same feed is at
 `/api/calendar.ics`.
 
+For a daily notification, run `engram notify` from cron/Task Scheduler, or
+`engram notify --send` with `ENGRAM_TELEGRAM_TOKEN` and
+`ENGRAM_TELEGRAM_CHAT` set. It prints overdue tasks, today's tasks and
+reminders within seven days.
+
 ## Search and ask
 
 - `engram find "why we dropped Kafka"` needs no model.
