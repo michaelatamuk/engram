@@ -1,3 +1,17 @@
+.note-inspector {
+  margin-top: var(--space-5);
+}
+
+.note-inspector > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.note-inspector > summary::marker {
+  color: var(--accent-text);
+}
+
 .note-text {
   white-space: pre-wrap;
   font: 13px/1.65 var(--mono);

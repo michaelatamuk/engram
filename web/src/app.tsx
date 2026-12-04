@@ -49,11 +49,7 @@ export function App() {
 
       <main
         id="main"
-        class={
-          current.name === "note" || current.name === "reader"
-            ? undefined
-            : "single"
-        }
+        class={current.name === "reader" ? undefined : "single"}
       >
         {current.name === "search" ? <SearchView query={current.q} /> : null}
         {current.name === "note" ? <NoteView path={current.path} /> : null}

@@ -29,7 +29,8 @@
   width: 100%;
 }
 
-.focus-mode main > aside {
+.focus-mode main > aside,
+.focus-mode .note-inspector {
   display: none;
 }
 

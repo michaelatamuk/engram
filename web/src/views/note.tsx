@@ -32,7 +32,10 @@ export function NoteView({ path }: { path: string }) {
         controller={controller}
         status={controller.status()}
       />
-      <NoteSidebar path={path} current={current} controller={controller} />
+      <details class="panel note-inspector">
+        <summary>Details</summary>
+        <NoteSidebar path={path} current={current} controller={controller} />
+      </details>
     </>
   );
 }
