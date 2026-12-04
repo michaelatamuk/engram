@@ -80,16 +80,19 @@ A first, single-user slice is on `main`:
   `memory/`; an empty query lists all facts;
 - `POST /api/memory/remember`, `GET /api/memory/recall`,
   `GET /api/memory/why` and `POST /api/memory/forget` expose the same;
+- `forget` writes a durable tombstone with an optional reason; `why` returns
+  the tombstone, and `remember --revive` lifts it;
 - MCP exposes `recall_memory` read-only; `remember_memory` is local over stdio
   and a pending `memory` proposal over HTTP;
 - **Settings → Memory → Personal facts** has Remember, Recall, Why and Forget
   controls.
 
-`forget` moves the note to `.engram-trash`; it is recoverable. An annual
-`remind` appears in the digest within seven days; `expires` hides a fact from
-recall and the digest while `why` keeps its provenance. Updating a fact records
-`valid_from` and a `supersedes` SHA, so `why` shows the chain. This slice has a
-flat user scope. Scopes, decay and approval-gated agent writes remain M2–M5.
+`forget` moves the note to `.engram-trash` and leaves a tombstone; it is
+recoverable only with `remember --revive`. An annual `remind` appears in the
+digest within seven days; `expires` hides a fact from recall and the digest
+while `why` keeps its provenance. Updating a fact records `valid_from` and a
+`supersedes` SHA, so `why` shows the chain. This slice has a flat user scope.
+Scopes, decay and approval-gated agent writes remain M2–M5.
 
 ## API and MCP tools
 

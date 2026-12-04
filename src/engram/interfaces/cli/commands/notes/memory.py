@@ -20,6 +20,7 @@ def _cmd_remember(args) -> int:
         subject=args.subject,
         remind=args.remind,
         expires=args.expires,
+        revive=args.revive,
     )
     print(f"remembered {result['key']} at {result['path']}")
     return 0
@@ -43,7 +44,7 @@ def _cmd_recall(args) -> int:
 
 def _cmd_forget(args) -> int:
     cfg = config.load()
-    result = api.forget_fact(cfg, args.key)
+    result = api.forget_fact(cfg, args.key, args.reason)
     print(f"forgot {args.key}: {result['trashed']}")
     return 0
 
@@ -61,6 +62,8 @@ def _cmd_why(args) -> int:
         print(f"remind {result['remind']}")
     if result.get("expires"):
         print(f"expires {result['expires']}")
+    if result.get("forgotten"):
+        print(f"forgotten {result['reason']}".rstrip())
     for revision in result["revisions"]:
         print(f"  revision {revision['sha'][:12]}  {revision['created']}")
     return 0

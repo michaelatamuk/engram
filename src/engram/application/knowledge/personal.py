@@ -12,6 +12,8 @@ from ...config import Settings
 from ...core.errors import EngramError
 from ...core.text.slug import slugify
 from ...parse import frontmatter
+from ...store import sqlite
+from ...store.sqlite import tombstones as tombstone_store
 from ..clock import now
 from ..content.notes.lifecycle import delete_note, history
 from ..content.notes.paths import resolve_note
@@ -61,10 +63,24 @@ def remember_fact(
     subject: str = "me",
     remind: str | None = None,
     expires: str | None = None,
+    revive: bool = False,
 ) -> dict:
     """Write one personal fact as a markdown memory note."""
     fact, reminder, expiry = validate_fact(text, remind, expires)
     slug = slugify(key or fact, limit=60)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        tombstone = tombstone_store.get(conn, slug)
+        if tombstone is not None:
+            if not revive:
+                raise EngramError(
+                    f"{slug!r} was forgotten; pass revive to recreate it"
+                )
+            tombstone_store.remove(conn, slug)
+            conn.commit()
+    finally:
+        conn.close()
+
     rel = f"{MEMORY_DIR}/{slug}.md"
     existing = resolve_note(cfg, rel)
     stamp = now()
@@ -109,12 +125,24 @@ def _memory_rel(key: str) -> str:
     return f"{MEMORY_DIR}/{slugify(key, limit=60)}.md"
 
 
-def forget_fact(cfg: Settings, key: str) -> dict:
-    """Move a personal fact to the trash; it stays recoverable."""
+def forget_fact(cfg: Settings, key: str, reason: str = "") -> dict:
+    """Move a personal fact to the trash and leave a durable tombstone."""
     rel = _memory_rel(key)
     if not resolve_note(cfg, rel).is_file():
         raise EngramError(f"nothing remembered under {key!r}")
     result = delete_note(cfg, rel)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        tombstone_store.add(
+            conn,
+            slugify(key, limit=60),
+            rel,
+            reason.strip(),
+            now(),
+        )
+        conn.commit()
+    finally:
+        conn.close()
     return {"path": rel, "trashed": result["trashed"]}
 
 
@@ -123,6 +151,29 @@ def why_fact(cfg: Settings, key: str) -> dict:
     rel = _memory_rel(key)
     target = resolve_note(cfg, rel)
     if not target.is_file():
+        conn = sqlite.connect(cfg.db_path)
+        try:
+            tombstone = tombstone_store.get(
+                conn, slugify(key, limit=60)
+            )
+        finally:
+            conn.close()
+        if tombstone is not None:
+            return {
+                "path": rel,
+                "key": slugify(key, limit=60),
+                "subject": "",
+                "created": tombstone["created"],
+                "valid_from": "",
+                "supersedes": "",
+                "source": "user",
+                "remind": "",
+                "expires": "",
+                "text": "",
+                "revisions": [],
+                "forgotten": True,
+                "reason": tombstone["reason"],
+            }
         raise EngramError(f"nothing remembered under {key!r}")
     meta, body = frontmatter.split(
         target.read_text(encoding="utf-8", errors="replace")
@@ -139,6 +190,8 @@ def why_fact(cfg: Settings, key: str) -> dict:
         "expires": str(meta.get("expires") or ""),
         "text": body.strip()[:800],
         "revisions": history(cfg, rel),
+        "forgotten": False,
+        "reason": "",
     }
 
 

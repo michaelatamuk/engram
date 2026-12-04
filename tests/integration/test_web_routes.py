@@ -122,10 +122,16 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(why["expires"], "2099-01-01")
 
         status, forgotten = self._post(
-            "/api/memory/forget", {"key": "birthday"}
+            "/api/memory/forget",
+            {"key": "birthday", "reason": "wrong date"},
         )
         self.assertEqual(status, 200, forgotten)
         self.assertIn("birthday", forgotten["trashed"])
+
+        status, why_forgotten = self._get("/api/memory/why?key=birthday")
+        self.assertEqual(status, 200, why_forgotten)
+        self.assertTrue(why_forgotten["forgotten"])
+        self.assertEqual(why_forgotten["reason"], "wrong date")
 
     def test_agent_activity_lists_mcp_tool_calls(self):
         conn = sqlite.connect(self.cfg.db_path)

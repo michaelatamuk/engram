@@ -38,6 +38,9 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     remember.add_argument(
         "--expires", default=None, help="expiry as YYYY-MM-DD"
     )
+    remember.add_argument(
+        "--revive", action="store_true", help="recreate a forgotten fact"
+    )
     remember.set_defaults(func=notes._cmd_remember)
 
     recall = sub.add_parser("recall", help="recall personal facts")
@@ -47,6 +50,7 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
 
     forget = sub.add_parser("forget", help="move a personal fact to the trash")
     forget.add_argument("key")
+    forget.add_argument("--reason", default="", help="why it was forgotten")
     forget.set_defaults(func=notes._cmd_forget)
 
     why = sub.add_parser("why", help="provenance for a personal fact")

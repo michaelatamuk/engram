@@ -185,7 +185,13 @@ export function PersonalFactsPanel() {
               ? ` · supersedes ${whyRecord.value.supersedes.slice(0, 12)}`
               : ""}
           </p>
-          <p>{whyRecord.value.text}</p>
+          {whyRecord.value.forgotten ? (
+            <p class="muted">
+              Forgotten{whyRecord.value.reason ? `: ${whyRecord.value.reason}` : ""}
+            </p>
+          ) : (
+            <p>{whyRecord.value.text}</p>
+          )}
           <p class="muted">Revisions</p>
           <ul>
             {whyRecord.value.revisions.map((revision) => (

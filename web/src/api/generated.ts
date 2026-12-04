@@ -1864,6 +1864,11 @@ export interface components {
         ForgetRequest: {
             /** Key */
             key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         } & {
             [key: string]: unknown;
         };
@@ -2758,6 +2763,11 @@ export interface components {
             remind?: string | null;
             /** Expires */
             expires?: string | null;
+            /**
+             * Revive
+             * @default false
+             */
+            revive: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -3503,6 +3513,16 @@ export interface components {
             text: string;
             /** Revisions */
             revisions: components["schemas"]["FactRevision"][];
+            /**
+             * Forgotten
+             * @default false
+             */
+            forgotten: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         } & {
             [key: string]: unknown;
         };

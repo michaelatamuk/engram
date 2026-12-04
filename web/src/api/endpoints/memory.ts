@@ -40,6 +40,8 @@ export type WhyRecord = Fact & {
   source: string;
   supersedes: string;
   revisions: FactRevision[];
+  forgotten: boolean;
+  reason: string;
 };
 
 export const memoryApi = {
@@ -75,9 +77,10 @@ export const memoryApi = {
     getJson<{ items: Fact[] }>(
       `/api/memory/recall?q=${encodeURIComponent(q)}&limit=${limit}`,
     ),
-  forget: (key: string) =>
+  forget: (key: string, reason = "") =>
     postJson<{ path: string; trashed: string }>("/api/memory/forget", {
       key,
+      reason,
     }),
   why: (key: string) =>
     getJson<WhyRecord>(

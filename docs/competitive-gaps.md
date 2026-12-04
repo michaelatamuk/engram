@@ -233,9 +233,9 @@ turn the vault into a scoped, auditable long-term memory.
 - [ ] **M4 - Explicit agent ingestion.** Summarized runs become memories; no
   raw transcripts. `M`.
 - [ ] **M5 - Forget, TTL and supersede.** Tombstones, expiry, history. `M`.
-  `forget` moves a curated fact to `.engram-trash`, `expires` hides a fact from
-  recall/digest, and updates record `valid_from` + `supersedes` on `main`;
-  tombstones and decay are open.
+  `forget` moves a curated fact to `.engram-trash` with a tombstone, `expires`
+  hides a fact from recall/digest, and updates record `valid_from` +
+  `supersedes` on `main`; decay is open.
 - [ ] **M6 - Consolidation and decay.** Dedupe, merge proposals, salience,
   contradictions. Depends: K4. `L`.
 - [ ] **M7 - Memory quality eval.** Precision/recall, stale facts, leakage,

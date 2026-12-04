@@ -55,6 +55,7 @@ class RememberRequest(Body):
     subject: str = "me"
     remind: str | None = None
     expires: str | None = None
+    revive: bool = False
 
 
 class RememberResponse(Model):
@@ -65,6 +66,7 @@ class RememberResponse(Model):
 
 class ForgetRequest(Body):
     key: str
+    reason: str = ""
 
 
 class ForgetResponse(Model):
@@ -89,3 +91,5 @@ class WhyResponse(Model):
     expires: str = ""
     text: str
     revisions: list[FactRevision]
+    forgotten: bool = False
+    reason: str = ""

@@ -73,12 +73,14 @@ engram remember "My birthday is July 30." --on 07-30
 engram remember "Temporary fact" --expires 2027-01-01
 engram recall "birthday"
 engram why my-birthday-is-july-30
-engram forget my-birthday-is-july-30
+engram forget my-birthday-is-july-30 --reason "wrong date"
+engram remember "My birthday is July 31." --key my-birthday-is-july-30 --revive
 ```
 
 `remember` writes a markdown note under `memory/` with a stable key; `recall`
 searches only that folder; `why` shows the note path and revisions; `forget`
-moves it to `.engram-trash`. `--on MM-DD` adds an annual reminder; the digest
+moves it to `.engram-trash` and leaves a tombstone with the reason. A tombstone
+blocks accidental recreation until `--revive`. `--on MM-DD` adds an annual reminder; the digest
 shows it within seven days. `--expires YYYY-MM-DD` hides the fact from `recall`
 and the digest after that date, while `why` keeps the provenance. Updating a
 fact keeps `created`, adds `valid_from` and a `supersedes` SHA, so `why` shows

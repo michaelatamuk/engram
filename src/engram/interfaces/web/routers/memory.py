@@ -70,6 +70,7 @@ def remember(request: Request, payload: RememberRequest) -> RememberResponse:
                 subject=payload.subject,
                 remind=payload.remind,
                 expires=payload.expires,
+                revive=payload.revive,
             )
         )
     except RuntimeError as exc:
@@ -102,7 +103,7 @@ def forget(request: Request, payload: ForgetRequest) -> ForgetResponse:
     cfg = cfg_of(request)
     try:
         return ForgetResponse.model_validate(
-            api.forget_fact(cfg, payload.key)
+            api.forget_fact(cfg, payload.key, payload.reason)
         )
     except RuntimeError as exc:
         fail(404, str(exc))

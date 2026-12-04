@@ -4185,6 +4185,11 @@
           "key": {
             "type": "string",
             "title": "Key"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
           }
         },
         "additionalProperties": true,
@@ -6276,6 +6281,11 @@
               }
             ],
             "title": "Expires"
+          },
+          "revive": {
+            "type": "boolean",
+            "title": "Revive",
+            "default": false
           }
         },
         "additionalProperties": true,
@@ -7978,6 +7988,16 @@
             },
             "type": "array",
             "title": "Revisions"
+          },
+          "forgotten": {
+            "type": "boolean",
+            "title": "Forgotten",
+            "default": false
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
           }
         },
         "additionalProperties": true,

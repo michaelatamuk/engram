@@ -92,8 +92,24 @@ class PersonalMemoryTest(unittest.TestCase):
         self.assertTrue((self.cfg.vault / ".engram-trash" / result["trashed"]).is_file())
         self.assertFalse((self.cfg.vault / "memory" / "birthday.md").exists())
         self.assertTrue(any("birthday" in name for name in api.trashed(self.cfg)))
+        forgotten = api.why_fact(self.cfg, "birthday")
+        self.assertTrue(forgotten["forgotten"])
+
+    def test_tombstone_blocks_recreation_until_revive(self):
+        api.remember_fact(self.cfg, "My birthday is July 30.", key="birthday")
+        api.forget_fact(self.cfg, "birthday", reason="wrong date")
+
         with self.assertRaises(EngramError):
-            api.why_fact(self.cfg, "birthday")
+            api.remember_fact(self.cfg, "My birthday is July 30.", key="birthday")
+
+        why = api.why_fact(self.cfg, "birthday")
+        self.assertTrue(why["forgotten"])
+        self.assertEqual(why["reason"], "wrong date")
+
+        api.remember_fact(
+            self.cfg, "My birthday is July 31.", key="birthday", revive=True
+        )
+        self.assertFalse(api.why_fact(self.cfg, "birthday")["forgotten"])
 
     def test_remember_stores_an_annual_reminder(self):
         api.remember_fact(
