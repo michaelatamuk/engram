@@ -85,10 +85,8 @@ already keep.
 
 | | |
 |:--:|:--:|
-| <img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <img src="docs/images/graph.png" width="440" alt="Link explorer: the neighbourhood around a note and its connections"> |
-| <sub>One field for notes, highlights and tags.</sub> | <sub>Follow the links around a note.</sub> |
-| <img src="docs/images/today.png" width="440" alt="Today: open tasks, due dates and reviews"> | <img src="docs/images/reader.png" width="440" alt="Reader: article, highlights and comments"> |
-| <sub>Tasks, due dates and reviews in one place.</sub> | <sub>Read, highlight and comment in place.</sub> |
+| <strong>Find what you meant</strong><br><img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <strong>See how ideas connect</strong><br><img src="docs/images/graph.png" width="440" alt="Link explorer: the neighbourhood around a note and its connections"> |
+| <strong>Know where to start</strong><br><img src="docs/images/today.png" width="440" alt="Today: open tasks, due dates and reviews"> | <strong>Read once, remember later</strong><br><img src="docs/images/reader.png" width="440" alt="Reader: article, highlights and comments"> |
 
 ## Is engram for you?
 
