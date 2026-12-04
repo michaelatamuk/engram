@@ -66,6 +66,14 @@
   gap: 2px;
 }
 
+.side-brand {
+  padding: 0 10px var(--space-4);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
 .nav-group-label {
   margin: var(--space-4) 10px var(--space-2);
   color: var(--muted);

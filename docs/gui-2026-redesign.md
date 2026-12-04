@@ -57,6 +57,8 @@ These changes are on `main` and are already reflected in tests:
 - the manifest has a stable `id`, shortcuts, categories and the new palette;
 - theme switching updates `<meta name="theme-color">` and `color-scheme` is
   declared in `index.html`;
+- icon PNGs were regenerated from the flat mark in the new palette; the header
+  uses a transparent mark and the sidebar carries the wordmark once;
 - `/capture` no longer renders the digest behind the modal;
 - the light palette uses tonal surfaces and `--control-border`;
 - note prose is 16 px / 1.7 with a 72ch cap;
@@ -87,8 +89,7 @@ The following are still specification, not current behaviour:
 - contextual inspector;
 - full note reading surface (focus mode, outline, citations in text);
 - per-route empty/error copy;
-- settings index/search;
-- transparent in-app mark and regenerated icon set.
+- settings index/search.
 
 ## 3. Current assessment
 
@@ -496,9 +497,9 @@ Rules:
 - do not put small text in the icon;
 - light and dark themes share one icon unless the browser supports themed
   icons; the icon must work on both light and dark OS backgrounds;
-- the shipped PNGs and `docs/brand/mark.svg` are already out of sync (flat
-  amber/black vs outlined/gradient). Pick one source and regenerate; do not
-  document a rule the repo already violates;
+- `docs/brand/mark.svg` is the flat source; the PNG/favicon set is generated
+  from it and uses the same accent/ink as the UI. Regenerate all sizes in one
+  pass when the palette changes;
 - use a **transparent in-app mark** in the header; keep the opaque background
   only for maskable/home-screen icons;
 - design a 16/24 px variant with heavier strokes and a smaller inner circle;

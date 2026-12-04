@@ -47,9 +47,7 @@ export function App() {
       <main
         id="main"
         class={
-          current.name === "search" ||
-          current.name === "note" ||
-          current.name === "reader"
+          current.name === "note" || current.name === "reader"
             ? undefined
             : "single"
         }

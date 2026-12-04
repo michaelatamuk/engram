@@ -8,7 +8,7 @@ export function SearchControls({
   query: string;
   controller: SearchController;
 }) {
-  const { text, askCount, loading, error, items } = controller;
+  const { text, askCount, loading, error, items, uniquePaths } = controller;
   const filters = query
     .split(/\s+/)
     .filter((token) => /^(path|tag|after|before):/.test(token));
@@ -45,6 +45,12 @@ export function SearchControls({
           Ask
         </button>
       </form>
+
+      {items.value && items.value.length > 0 ? (
+        <p class="result-count muted">
+          {items.value.length} passages · {uniquePaths.length} notes
+        </p>
+      ) : null}
 
       <AnswerPanel question={query} request={askCount.value} />
 

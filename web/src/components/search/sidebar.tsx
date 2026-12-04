@@ -23,7 +23,7 @@ export function SearchSidebar({
   } = controller;
 
   return (
-    <aside class="panel">
+    <div>
       <h2>Results</h2>
       <p class="muted">
         {items.value?.length ?? 0} passages · {uniquePaths.length} notes
@@ -152,6 +152,6 @@ export function SearchSidebar({
           </a>
         </div>
       ) : null}
-    </aside>
+    </div>
   );
 }

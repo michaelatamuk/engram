@@ -39,12 +39,17 @@ export function NoteEditor({
       </p>
 
       <NoteBanners controller={controller} status={status} />
-      <NoteToolbar path={path} controller={controller} />
 
       {mode.value === "edit" ? (
-        <NoteEditPane path={path} current={current} controller={controller} />
+        <>
+          <NoteToolbar path={path} controller={controller} />
+          <NoteEditPane path={path} current={current} controller={controller} />
+        </>
       ) : (
-        <NoteViewPane current={current} controller={controller} />
+        <>
+          <NoteViewPane current={current} controller={controller} />
+          <NoteToolbar path={path} controller={controller} />
+        </>
       )}
     </div>
   );

@@ -17,7 +17,10 @@ export function SearchView({ query }: { query: string }) {
 
       <SourcePanel />
 
-      <SearchSidebar controller={controller} />
+      <details class="panel search-tools">
+        <summary>Search tools</summary>
+        <SearchSidebar controller={controller} />
+      </details>
     </>
   );
 }

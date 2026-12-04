@@ -45,6 +45,7 @@ function NavButton({ link, current }: { link: NavLink; current: Route }) {
 export function SideNav({ current }: { current: Route }) {
   return (
     <aside class="side" aria-label="Primary">
+      <div class="side-brand">engram</div>
       {PRIMARY.map((link) => (
         <NavButton key={link.label} link={link} current={current} />
       ))}

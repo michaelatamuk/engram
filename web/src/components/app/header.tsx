@@ -35,7 +35,7 @@ export function TopBar() {
       >
         <img
           class="brand-icon"
-          src="/icons/icon-192.png"
+          src="/icons/mark-96.png"
           alt=""
           width={24}
           height={24}
