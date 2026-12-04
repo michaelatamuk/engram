@@ -2,7 +2,7 @@
   <rect width="600" height="380" rx="24" fill="#171614"/>
   <circle cx="300" cy="185" r="170" fill="#E0A33E" opacity="0.07"/>
 
-  <g transform="translate(110 180)">
+  <g transform="translate(110 160)">
     <g transform="rotate(-8) translate(-78 -52)">
       <rect width="150" height="105" rx="8" fill="#211E19" stroke="#F3EFE6" stroke-opacity="0.55"/>
       <line x1="16" y1="24" x2="120" y2="24" stroke="#E0A33E" stroke-opacity="0.55"/>
@@ -18,14 +18,13 @@
     </g>
   </g>
 
-  <text x="110" y="300" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="#F3EFE6">MARKDOWN · PDFS</text>
-  <text x="110" y="322" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="#F3EFE6">WEB · EMAIL</text>
-  <text x="110" y="344" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="#F3EFE6">CALENDAR · VOICE</text>
+  <text x="110" y="292" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="1" fill="#F3EFE6">MARKDOWN · PDFS · WEB</text>
+  <text x="110" y="316" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="1" fill="#F3EFE6">EMAIL · CALENDAR · VOICE</text>
 
   <path d="M212 185 H248" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="4 6"/>
   <path d="M256 185l-9-4v8z" fill="#E0A33E" fill-opacity="0.85"/>
 
-  <g transform="translate(300 180)">
+  <g transform="translate(300 185)">
     <circle r="55" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
     <circle r="72" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
     <g transform="scale(0.15) translate(-256 -256)">
@@ -33,7 +32,7 @@
       <circle cx="256" cy="256" r="94" fill="#171614"/>
     </g>
   </g>
-  <text x="300" y="252" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1.4" fill="#F3EFE6">ENGRAM</text>
+  <text x="300" y="257" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1.4" fill="#F3EFE6">ENGRAM</text>
 
   <path d="M352 185 H388" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="4 6"/>
   <path d="M396 185l-9-4v8z" fill="#E0A33E" fill-opacity="0.85"/>
