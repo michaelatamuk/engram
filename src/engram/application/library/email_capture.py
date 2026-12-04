@@ -96,8 +96,13 @@ def _connect(cfg: Settings):
         raise EngramError(
             "set ENGRAM_IMAP_HOST, ENGRAM_IMAP_USER and ENGRAM_IMAP_PASSWORD"
         )
+    box: imaplib.IMAP4
     try:
-        box = imaplib.IMAP4_SSL(cfg.imap_host, cfg.imap_port)
+        if cfg.imap_port == 993:
+            box = imaplib.IMAP4_SSL(cfg.imap_host, cfg.imap_port)
+        else:
+            box = imaplib.IMAP4(cfg.imap_host, cfg.imap_port)
+            box.starttls()
     except (OSError, imaplib.IMAP4.error) as exc:
         raise EngramError(f"imap unreachable: {exc}") from exc
     try:

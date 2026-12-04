@@ -15,6 +15,11 @@ class FakeIMAP:
     def __init__(self, messages: list[bytes]) -> None:
         self.messages = messages
         self.logged_out = False
+        self.starttls_called = False
+
+    def starttls(self):
+        self.starttls_called = True
+        return "OK", [b""]
 
     def login(self, user: str, password: str):
         self.user = user
@@ -109,6 +114,18 @@ class EmailCaptureTest(unittest.TestCase):
         text = files[0].read_text(encoding="utf-8")
         self.assertIn("Hello html", text)
         self.assertNotIn("<p>", text)
+
+    def test_non_tls_port_uses_starttls(self):
+        box = FakeIMAP([_message("<starttls@example.com>", "TLS", "Body.")])
+        cfg = replace(self.cfg, imap_port=143)
+        with patch(
+            "engram.application.library.email_capture.imaplib.IMAP4",
+            return_value=box,
+        ):
+            result = api.pull_email(cfg)
+
+        self.assertEqual(result["imported"], 1)
+        self.assertTrue(box.starttls_called)
 
     def test_missing_imap_settings_raise(self):
         cfg = replace(self.cfg, imap_host="")
