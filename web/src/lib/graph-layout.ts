@@ -46,9 +46,10 @@ export function layout(
 
   const count = Math.max(points.size, 2);
   const ideal = Math.sqrt((SIZE * SIZE) / count) * 0.8;
+  const iterations = count > 400 ? 0 : count > 200 ? 60 : count > 100 ? 160 : 320;
   let temperature = SIZE / 7;
 
-  for (let step = 0; step < 320; step += 1) {
+  for (let step = 0; step < iterations; step += 1) {
     const move = new Map<string, Point>();
     for (const path of points.keys()) move.set(path, { x: 0, y: 0 });
 
