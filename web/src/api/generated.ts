@@ -1599,6 +1599,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active public note links */
+        get: operations["shares_api_shares_get"];
+        put?: never;
+        /** Create or rotate a public note link */
+        post: operations["create_api_shares_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shares/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a public note link */
+        post: operations["revoke_api_shares_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/s/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a shared note */
+        get: operations["public_note_s__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attachment": {
         parameters: {
             query?: never;
@@ -3628,6 +3680,24 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ShareLink */
+        ShareLink: {
+            /** Id */
+            id: string;
+            /** Path */
+            path: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ShareRequest */
+        ShareRequest: {
+            /** Path */
+            path: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ShareResponse */
         ShareResponse: {
             /** Path */
@@ -3636,6 +3706,40 @@ export interface components {
             duplicate?: boolean | null;
             /** Error */
             error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ShareRevokeRequest */
+        ShareRevokeRequest: {
+            /** Id */
+            id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ShareRevoked */
+        ShareRevoked: {
+            /** Revoked */
+            revoked: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ShareToken */
+        ShareToken: {
+            /** Id */
+            id: string;
+            /** Token */
+            token: string;
+            /** Path */
+            path: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SharesResponse */
+        SharesResponse: {
+            /** Items */
+            items: components["schemas"]["ShareLink"][];
         } & {
             [key: string]: unknown;
         };
@@ -6879,6 +6983,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailPullResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shares_api_shares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharesResponse"];
+                };
+            };
+        };
+    };
+    create_api_shares_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareToken"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_shares_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareRevoked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_note_s__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */

@@ -11,6 +11,7 @@ import { notesApi } from "./endpoints/notes";
 import { readingApi } from "./endpoints/reading";
 import { searchApi } from "./endpoints/search";
 import { settingsApi } from "./endpoints/settings";
+import { sharesApi } from "./endpoints/shares";
 import { tasksApi } from "./endpoints/tasks";
 
 export { csrfToken } from "./endpoints/http";
@@ -30,4 +31,5 @@ export const api = {
   ...calendarApi,
   ...tasksApi,
   ...emailApi,
+  ...sharesApi,
 };

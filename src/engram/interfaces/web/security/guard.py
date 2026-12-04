@@ -22,6 +22,7 @@ from .limits import (
 from .net import client_ip, host_ok, origin_ok, rate_ok
 
 _OPEN_PATHS = {"/healthz", "/readyz"}
+_PUBLIC_SHARE_PREFIX = "/s/"
 
 
 def ensure_single_worker() -> None:
@@ -79,6 +80,12 @@ def install(
                 allowed = calendar_feed.check_calendar_feed(
                     cfg_now, request.query_params.get("token", "")
                 )
+            if (
+                not allowed
+                and method == "GET"
+                and path.startswith(_PUBLIC_SHARE_PREFIX)
+            ):
+                allowed = True
             if not allowed:
                 return unauthorized()
             if method == "POST" and not origin_ok(cfg_now, request, app.state.csrf):

@@ -1,4 +1,5 @@
 import type { NoteController } from "../../../hooks/use-note";
+import { ShareButton } from "./share-button";
 
 export function NoteToolbar({
   path,
@@ -51,6 +52,7 @@ export function NoteToolbar({
             >
               Export .html
             </button>
+            <ShareButton path={path} />
           </>
         ) : null}
       </div>

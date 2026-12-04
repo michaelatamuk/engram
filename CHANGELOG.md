@@ -89,6 +89,10 @@ settings keys and canonical routes are unchanged; see
   Settings → Calendar export tasks and annual reminders as iCalendar. Calendar
   apps can subscribe through a revocable feed token created in Settings; the
   token is stored as a hash and grants access only to the calendar feed.
+- Read-only share links: **Share** in a note creates a revocable public URL
+  (`/s/<token>`) rendered as standalone HTML with a restrictive CSP. Tokens are
+  stored as hashes, rotating replaces the old link, and **Settings → Shared
+  links** lists and revokes active links.
 - Email capture pulls the newest IMAP messages into `inbox/email/` as markdown
   with from/to/subject/date and a `message_id`. `engram email`,
   `POST /api/email/pull` and Settings → Email expose it; Message-ID

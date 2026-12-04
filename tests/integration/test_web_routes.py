@@ -208,6 +208,33 @@ class WebRoutesTest(unittest.TestCase):
         response = self.client.get(f"/api/calendar.ics?token={token}")
         self.assertEqual(response.status_code, 401)
 
+    def test_public_share_link(self):
+        status, share = self._post(
+            "/api/shares", {"path": "notes/alpha.md"}
+        )
+        self.assertEqual(status, 200, share)
+
+        page = self.client.get(f"/s/{share['token']}")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Alpha", page.text)
+        self.assertIn("noindex", page.headers["x-robots-tag"])
+        self.assertIn("sandbox", page.headers["content-security-policy"])
+
+        self.assertEqual(self.client.get("/s/wrong").status_code, 404)
+
+        status, revoked = self._post(
+            "/api/shares/revoke", {"id": share["id"]}
+        )
+        self.assertEqual(status, 200, revoked)
+        self.assertTrue(revoked["revoked"])
+        self.assertEqual(
+            self.client.get(f"/s/{share['token']}").status_code, 404
+        )
+
+        status, listed = self._get("/api/shares")
+        self.assertEqual(status, 200, listed)
+        self.assertEqual(listed["items"], [])
+
     def test_email_pull_route(self):
         with patch(
             "engram.api.pull_email",

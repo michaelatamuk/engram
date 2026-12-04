@@ -57,7 +57,7 @@ not, and the order in which those gaps are worth closing.
 | Knowledge model | properties, backlinks, page links | block refs, daily notes, databases/views, canvas | personal | copy refs/daily/table; defer canvas |
 | AI | single-shot cited answers | agentic research, connectors, enrichment | personal | copy cited research; no enterprise graph |
 | Sync | self-hosted single user | git sync, managed sync, E2E, CRDT | personal | git UX + encrypted backup; no custom CRDT |
-| Collaboration | single user | sharing, comments, multi-user spaces | team | no multi-user; add read-only publishing |
+| Collaboration | single user; read-only note links | sharing, comments, multi-user spaces | team | no multi-user; extend read-only publishing |
 | Workflow | digest and saved searches | tasks/reminders, calendar, automations | personal | later, safe rules only |
 | Platform | CLI/API/MCP | extension API, plugin SDK, localization | both | extension API later; no marketplace |
 
@@ -277,6 +277,8 @@ turn the vault into a scoped, auditable long-term memory.
   arbitrary code in the server process.
 - [ ] **T6 - Publish/export.** Depends: export. `M`. Exit: static read-only
   site/zip; no auth bypass; explicitly not multi-user collaboration.
+  Revocable read-only single-note links are on `main`; a whole-site export and
+  custom domains are open.
 
 **Minimum viable next six:** `C0`, `C1`, `C2`, `K1`, `K3`, `A0`. Everything
 else can wait.

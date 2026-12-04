@@ -18,6 +18,7 @@ import { MemoryPanel } from "../components/settings/memory";
 import { PropertySchemaPanel } from "../components/settings/property-schema";
 import { ProposalsPanel } from "../components/settings/proposals";
 import { SavedSearchesPanel } from "../components/settings/saved-searches";
+import { SharedLinksPanel } from "../components/settings/shared-links";
 import { TrashPanel } from "../components/settings/trash";
 import { useSettings } from "../hooks/settings/use-settings";
 
@@ -61,6 +62,7 @@ export function SettingsView() {
       <EmailPanel />
       <BookmarkletPanel />
       <SavedSearchesPanel />
+      <SharedLinksPanel />
       <TrashPanel />
       <SettingsSaveBar controller={controller} />
     </div>

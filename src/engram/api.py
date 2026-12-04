@@ -210,6 +210,12 @@ from .application.operations.settings import (  # noqa: F401
     test_connection,
     update_settings,
 )
+from .application.operations.shares import (  # noqa: F401
+    create_share,
+    list_shares,
+    resolve_share,
+    revoke_share,
+)
 from .application.operations.status import (  # noqa: F401
     _reachable,
     readyz,

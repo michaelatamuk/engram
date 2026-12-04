@@ -94,6 +94,14 @@ entity links and links between similar notes. Accepting a link appends a
 wikilink; nothing is applied automatically. Link proposals are capped at 20 per
 day, and a rejected pair is remembered.
 
+## Share a note
+
+**Share** in the note toolbar creates a read-only public link and copies it.
+The link needs no password and renders the note as a standalone HTML page with
+a restrictive CSP, so note content cannot run scripts. Creating a new link for
+the same note replaces the old one; **Settings → Shared links** lists active
+links and revokes them.
+
 ## Personal memory
 
 ```bash
