@@ -24,6 +24,7 @@ export type Fact = {
   path: string;
   key: string;
   subject: string;
+  scope: string;
   created: string;
   valid_from: string;
   remind: string;
@@ -62,6 +63,7 @@ export const memoryApi = {
     subject = "me",
     remind?: string,
     expires?: string,
+    scope?: string,
   ) =>
     postJson<{ path: string; key: string; created: string }>(
       "/api/memory/remember",
@@ -71,11 +73,12 @@ export const memoryApi = {
         subject,
         remind: remind?.trim() || null,
         expires: expires?.trim() || null,
+        scope: scope?.trim() || null,
       },
     ),
-  recall: (q = "", limit = 10) =>
+  recall: (q = "", limit = 10, scope = "") =>
     getJson<{ items: Fact[] }>(
-      `/api/memory/recall?q=${encodeURIComponent(q)}&limit=${limit}`,
+      `/api/memory/recall?q=${encodeURIComponent(q)}&limit=${limit}&scope=${encodeURIComponent(scope)}`,
     ),
   forget: (key: string, reason = "") =>
     postJson<{ path: string; trashed: string }>("/api/memory/forget", {

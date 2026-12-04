@@ -182,6 +182,39 @@ class PersonalMemoryTest(unittest.TestCase):
                 self.cfg, "A fact.", key="bad", expires="2026-02-31"
             )
 
+    def test_recall_filters_by_scope(self):
+        api.remember_fact(
+            self.cfg, "A user fact.", key="user-fact", scope="user"
+        )
+        api.remember_fact(
+            self.cfg,
+            "A project fact.",
+            key="project-fact",
+            scope="project:engram",
+        )
+        api.remember_fact(
+            self.cfg,
+            "A session fact.",
+            key="session-fact",
+            scope="session:run-1",
+        )
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            all_facts = api.recall_facts(conn, self.cfg, "")
+            project = api.recall_facts(
+                conn, self.cfg, "", scope="project:engram"
+            )
+        finally:
+            conn.close()
+
+        self.assertEqual(len(all_facts), 3)
+        self.assertEqual([item["key"] for item in project], ["project-fact"])
+        self.assertEqual(
+            api.why_fact(self.cfg, "project-fact")["scope"], "project:engram"
+        )
+        with self.assertRaises(EngramError):
+            api.recall_facts(conn, self.cfg, "", scope="team")
+
     def test_remember_rejects_empty_and_oversized_facts(self):
         with self.assertRaises(EngramError):
             api.remember_fact(self.cfg, "   ")

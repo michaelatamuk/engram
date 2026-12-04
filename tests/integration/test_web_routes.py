@@ -104,6 +104,7 @@ class WebRoutesTest(unittest.TestCase):
                 "key": "birthday",
                 "remind": "07-30",
                 "expires": "2099-01-01",
+                "scope": "project:engram",
             },
         )
         self.assertEqual(status, 200, remembered)
@@ -114,6 +115,13 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200, recalled)
         self.assertEqual(recalled["items"][0]["key"], "birthday")
         self.assertIn("July 30", recalled["items"][0]["text"])
+        self.assertEqual(recalled["items"][0]["scope"], "project:engram")
+
+        status, scoped = self._get(
+            "/api/memory/recall?scope=project%3Aengram"
+        )
+        self.assertEqual(status, 200, scoped)
+        self.assertEqual(len(scoped["items"]), 1)
 
         status, why = self._get("/api/memory/why?key=birthday")
         self.assertEqual(status, 200, why)

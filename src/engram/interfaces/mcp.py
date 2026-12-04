@@ -176,6 +176,7 @@ def build_server(
             subject: str = "me",
             remind: str = "",
             expires: str = "",
+            scope: str = "",
         ) -> dict:
             """Remember a fact locally or queue it for approval over HTTP."""
             if allow_write:
@@ -186,6 +187,7 @@ def build_server(
                     subject=subject,
                     remind=remind or None,
                     expires=expires or None,
+                    scope=scope or None,
                 )
             _require("propose")
             return api.propose_memory(
@@ -195,6 +197,7 @@ def build_server(
                 subject=subject,
                 remind=remind,
                 expires=expires,
+                scope=scope,
             )
 
     if allow_write and "write" in scopes:

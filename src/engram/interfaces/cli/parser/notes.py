@@ -41,11 +41,15 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     remember.add_argument(
         "--revive", action="store_true", help="recreate a forgotten fact"
     )
+    remember.add_argument(
+        "--scope", default=None, help="user, project:<id> or session:<id>"
+    )
     remember.set_defaults(func=notes._cmd_remember)
 
     recall = sub.add_parser("recall", help="recall personal facts")
     recall.add_argument("query", nargs="?", default="")
     recall.add_argument("--limit", type=int, default=10)
+    recall.add_argument("--scope", default="", help="filter by scope")
     recall.set_defaults(func=notes._cmd_recall)
 
     forget = sub.add_parser("forget", help="move a personal fact to the trash")

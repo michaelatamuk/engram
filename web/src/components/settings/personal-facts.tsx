@@ -8,7 +8,9 @@ export function PersonalFactsPanel() {
   const fact = useSignal("");
   const remind = useSignal("");
   const expires = useSignal("");
+  const scope = useSignal("user");
   const recallQuery = useSignal("");
+  const recallScope = useSignal("");
   const recalled = useSignal<Fact[] | null>(null);
   const whyRecord = useSignal<WhyRecord | null>(null);
   const busy = useSignal("");
@@ -25,12 +27,15 @@ export function PersonalFactsPanel() {
         "me",
         remind.value,
         expires.value,
+        scope.value,
       );
       pushToast(`Remembered ${result.key}`);
       fact.value = "";
       remind.value = "";
       expires.value = "";
-      recalled.value = (await api.recall(recallQuery.value)).items;
+      recalled.value = (
+        await api.recall(recallQuery.value, 10, recallScope.value)
+      ).items;
       error.value = "";
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -42,7 +47,9 @@ export function PersonalFactsPanel() {
   const recall = async () => {
     busy.value = "recall";
     try {
-      recalled.value = (await api.recall(recallQuery.value)).items;
+      recalled.value = (
+        await api.recall(recallQuery.value, 10, recallScope.value)
+      ).items;
       error.value = "";
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -60,7 +67,9 @@ export function PersonalFactsPanel() {
       await api.forget(key);
       pushToast(`Forgot ${key}`);
       whyRecord.value = null;
-      recalled.value = (await api.recall(recallQuery.value)).items;
+      recalled.value = (
+        await api.recall(recallQuery.value, 10, recallScope.value)
+      ).items;
       error.value = "";
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -109,6 +118,14 @@ export function PersonalFactsPanel() {
             expires.value = (event.currentTarget as HTMLInputElement).value;
           }}
         />
+        <input
+          value={scope.value}
+          placeholder="user"
+          aria-label="Memory scope"
+          onInput={(event) => {
+            scope.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
         <button
           class="button"
           type="button"
@@ -125,6 +142,14 @@ export function PersonalFactsPanel() {
           aria-label="Recall facts"
           onInput={(event) => {
             recallQuery.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+        <input
+          value={recallScope.value}
+          placeholder="scope (optional)"
+          aria-label="Recall scope"
+          onInput={(event) => {
+            recallScope.value = (event.currentTarget as HTMLInputElement).value;
           }}
         />
         <button
@@ -144,7 +169,7 @@ export function PersonalFactsPanel() {
             <li key={item.path}>
               <strong>{item.key}</strong>{" "}
               <span class="muted">
-                {item.text} · {item.path}
+                {item.text} · {item.path} · {item.scope}
                 {item.remind ? ` · ${item.remind}` : ""}
                 {item.expires ? ` · until ${item.expires}` : ""}
               </span>{" "}
@@ -172,7 +197,7 @@ export function PersonalFactsPanel() {
         <div class="panel">
           <h3>{whyRecord.value.key}</h3>
           <p class="muted">
-            {whyRecord.value.path} · created{" "}
+            {whyRecord.value.path} · {whyRecord.value.scope} · created{" "}
             {whyRecord.value.created.slice(0, 10)} · source{" "}
             {whyRecord.value.source}
             {whyRecord.value.valid_from

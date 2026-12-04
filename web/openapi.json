@@ -2696,6 +2696,16 @@
               "default": 10,
               "title": "Limit"
             }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Scope"
+            }
           }
         ],
         "responses": {
@@ -4319,6 +4329,11 @@
           "subject": {
             "type": "string",
             "title": "Subject"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": "user"
           },
           "created": {
             "type": "string",
@@ -6516,6 +6531,17 @@
             "type": "boolean",
             "title": "Revive",
             "default": false
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
           }
         },
         "additionalProperties": true,
@@ -8179,6 +8205,11 @@
           "subject": {
             "type": "string",
             "title": "Subject"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": "user"
           },
           "created": {
             "type": "string",

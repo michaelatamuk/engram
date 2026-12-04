@@ -71,6 +71,7 @@ def remember(request: Request, payload: RememberRequest) -> RememberResponse:
                 remind=payload.remind,
                 expires=payload.expires,
                 revive=payload.revive,
+                scope=payload.scope,
             )
         )
     except RuntimeError as exc:
@@ -86,12 +87,20 @@ def recall(
     request: Request,
     q: str = Query(default=""),
     limit: int = Query(default=10, ge=1, le=50),
+    scope: str = Query(default=""),
 ) -> RecallResponse:
     cfg = cfg_of(request)
-    with connection(cfg) as conn:
-        return RecallResponse.model_validate(
-            {"items": api.recall_facts(conn, cfg, q, limit=limit)}
-        )
+    try:
+        with connection(cfg) as conn:
+            return RecallResponse.model_validate(
+                {
+                    "items": api.recall_facts(
+                        conn, cfg, q, limit=limit, scope=scope
+                    )
+                }
+            )
+    except RuntimeError as exc:
+        fail(400, str(exc))
 
 
 @router.post(

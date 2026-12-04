@@ -21,7 +21,7 @@ from ..clock import now
 from ..content.notes.lifecycle import delete_note
 from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
-from ..knowledge.personal import remember_fact, validate_fact
+from ..knowledge.personal import remember_fact, validate_fact, validate_scope
 from ..retrieval.related import related
 
 LINK_SCORE = 0.40
@@ -187,9 +187,11 @@ def propose_memory(
     subject: str = "me",
     remind: str = "",
     expires: str = "",
+    scope: str = "",
 ) -> dict[str, object]:
     """Queue a personal fact for human approval; never writes it."""
     fact, reminder, expiry = validate_fact(text, remind, expires)
+    scoped = validate_scope(scope)
     conn = sqlite.connect(cfg.db_path)
     try:
         created = _add(
@@ -201,8 +203,9 @@ def propose_memory(
                 "subject": subject.strip() or "me",
                 "remind": reminder,
                 "expires": expiry,
+                "scope": scoped,
             },
-            [subject.strip() or "me", reminder, expiry, fact[:120]],
+            [subject.strip() or "me", scoped, reminder, expiry, fact[:120]],
         )
         conn.commit()
     finally:
@@ -254,6 +257,7 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
             subject=str(payload.get("subject") or "me"),
             remind=str(payload.get("remind") or "") or None,
             expires=str(payload.get("expires") or "") or None,
+            scope=str(payload.get("scope") or "user"),
         )
         return {"memory": result["path"], "key": result["key"]}
 

@@ -71,7 +71,9 @@ day, and a rejected pair is remembered.
 ```bash
 engram remember "My birthday is July 30." --on 07-30
 engram remember "Temporary fact" --expires 2027-01-01
+engram remember "Deploy behind the tunnel" --scope project:engram
 engram recall "birthday"
+engram recall --scope project:engram
 engram why my-birthday-is-july-30
 engram forget my-birthday-is-july-30 --reason "wrong date"
 engram remember "My birthday is July 31." --key my-birthday-is-july-30 --revive
@@ -84,9 +86,10 @@ blocks accidental recreation until `--revive`. `--on MM-DD` adds an annual remin
 shows it within seven days. `--expires YYYY-MM-DD` hides the fact from `recall`
 and the digest after that date, while `why` keeps the provenance. Updating a
 fact keeps `created`, adds `valid_from` and a `supersedes` SHA, so `why` shows
-the chain. The same controls live in **Settings → Memory → Personal facts**.
-This is a flat, single-user memory slice: scopes and approval-gated agent
-writes are later memory slices.
+the chain. `--scope` is `user`, `project:<id>` or `session:<id>`; recall can
+filter by it. The same controls live in **Settings → Memory → Personal facts**.
+Token-level scope enforcement and approval-gated agent writes are later memory
+slices.
 
 ## Settings
 

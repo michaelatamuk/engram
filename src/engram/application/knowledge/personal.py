@@ -24,6 +24,18 @@ MEMORY_DIR = "memory"
 MAX_FACT = 4000
 _REMIND = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_SCOPE = re.compile(
+    r"^(user|project:[a-z0-9_-]+|session:[a-z0-9_-]+)$"
+)
+
+
+def validate_scope(value: str | None) -> str:
+    scope = (value or "").strip() or "user"
+    if not _SCOPE.match(scope):
+        raise EngramError(
+            "scope must be user, project:<id> or session:<id>"
+        )
+    return scope
 
 
 def validate_fact(
@@ -64,6 +76,7 @@ def remember_fact(
     remind: str | None = None,
     expires: str | None = None,
     revive: bool = False,
+    scope: str | None = None,
 ) -> dict:
     """Write one personal fact as a markdown memory note."""
     fact, reminder, expiry = validate_fact(text, remind, expires)
@@ -94,6 +107,7 @@ def remember_fact(
         created = str(previous.get("created") or created)
         reminder = reminder or str(previous.get("remind") or "")
         expiry = expiry or str(previous.get("expires") or "")
+        scope = scope or str(previous.get("scope") or "user")
         revisions = history(cfg, rel)
         supersedes = revisions[0]["sha"] if revisions else ""
 
@@ -101,6 +115,7 @@ def remember_fact(
         "type": "memory",
         "key": slug,
         "subject": subject.strip() or "me",
+        "scope": validate_scope(scope),
         "created": created,
         "valid_from": stamp,
         "source": "user",
@@ -163,6 +178,7 @@ def why_fact(cfg: Settings, key: str) -> dict:
                 "path": rel,
                 "key": slugify(key, limit=60),
                 "subject": "",
+                "scope": "user",
                 "created": tombstone["created"],
                 "valid_from": "",
                 "supersedes": "",
@@ -182,6 +198,7 @@ def why_fact(cfg: Settings, key: str) -> dict:
         "path": rel,
         "key": str(meta.get("key") or Path(rel).stem),
         "subject": str(meta.get("subject") or "me"),
+        "scope": str(meta.get("scope") or "user"),
         "created": str(meta.get("created") or ""),
         "valid_from": str(meta.get("valid_from") or ""),
         "supersedes": str(meta.get("supersedes") or ""),
@@ -206,6 +223,7 @@ def _memory_note(cfg: Settings, rel: str) -> dict | None:
         "path": rel,
         "key": str(meta.get("key") or Path(rel).stem),
         "subject": str(meta.get("subject") or "me"),
+        "scope": str(meta.get("scope") or "user"),
         "created": str(meta.get("created") or ""),
         "valid_from": str(meta.get("valid_from") or ""),
         "remind": str(meta.get("remind") or ""),
@@ -220,9 +238,14 @@ def _active(note: dict) -> bool:
 
 
 def recall_facts(
-    conn, cfg: Settings, query: str = "", limit: int = 10
+    conn,
+    cfg: Settings,
+    query: str = "",
+    limit: int = 10,
+    scope: str = "",
 ) -> list[dict]:
-    """Recall personal facts by text; an empty query lists them all."""
+    """Recall personal facts by text and optional scope."""
+    wanted = validate_scope(scope) if scope.strip() else ""
     if query.strip():
         seen: set[str] = set()
         items: list[dict] = []
@@ -232,7 +255,9 @@ def recall_facts(
                 continue
             seen.add(rel)
             note = _memory_note(cfg, rel)
-            if note and _active(note):
+            if note and _active(note) and (
+                not wanted or note["scope"] == wanted
+            ):
                 items.append(note)
             if len(items) >= limit:
                 break
@@ -244,6 +269,8 @@ def recall_facts(
     items = []
     for path in sorted(root.glob("*.md"))[: max(1, limit)]:
         note = _memory_note(cfg, path.relative_to(cfg.vault).as_posix())
-        if note and _active(note):
+        if note and _active(note) and (
+            not wanted or note["scope"] == wanted
+        ):
             items.append(note)
     return items

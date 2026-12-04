@@ -38,6 +38,7 @@ class Fact(Model):
     path: str
     key: str
     subject: str
+    scope: str = "user"
     created: str
     valid_from: str = ""
     remind: str = ""
@@ -56,6 +57,7 @@ class RememberRequest(Body):
     remind: str | None = None
     expires: str | None = None
     revive: bool = False
+    scope: str | None = None
 
 
 class RememberResponse(Model):
@@ -83,6 +85,7 @@ class WhyResponse(Model):
     path: str
     key: str
     subject: str
+    scope: str = "user"
     created: str
     valid_from: str = ""
     supersedes: str = ""

@@ -21,6 +21,7 @@ def _cmd_remember(args) -> int:
         remind=args.remind,
         expires=args.expires,
         revive=args.revive,
+        scope=args.scope,
     )
     print(f"remembered {result['key']} at {result['path']}")
     return 0
@@ -29,13 +30,17 @@ def _cmd_remember(args) -> int:
 def _cmd_recall(args) -> int:
     cfg = config.load()
     conn = runtime._connect(cfg)
-    items = api.recall_facts(conn, cfg, args.query or "", limit=args.limit)
+    items = api.recall_facts(
+        conn, cfg, args.query or "", limit=args.limit, scope=args.scope
+    )
     if not items:
         print("nothing remembered")
         return 0
     for item in items:
         print(f"{item['key']}  {item['text'][:140]}")
-        extra = f"  remind {item['remind']}" if item.get("remind") else ""
+        extra = f"  scope {item['scope']}"
+        if item.get("remind"):
+            extra += f"  remind {item['remind']}"
         if item.get("expires"):
             extra += f"  expires {item['expires']}"
         print(f"  {item['path']}  {item['created'][:10]}{extra}")

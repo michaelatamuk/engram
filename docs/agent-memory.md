@@ -73,9 +73,10 @@ only through an explicit, auditable call.
 A first, single-user slice is on `main`:
 
 - `engram remember "My birthday is July 30." --on 07-30` writes
-  `memory/<key>.md` with `type: memory`, `key`, `subject`, `created`,
+  `memory/<key>.md` with `type: memory`, `key`, `subject`, `scope`, `created`,
   `source: user`, `tags: [memory]`, an optional `remind: MM-DD` and an
-  optional `expires: YYYY-MM-DD`;
+  optional `expires: YYYY-MM-DD`; `scope` is `user`, `project:<id>` or
+  `session:<id>`;
 - `engram recall "birthday"` searches the vault and limits results to
   `memory/`; an empty query lists all facts;
 - `POST /api/memory/remember`, `GET /api/memory/recall`,

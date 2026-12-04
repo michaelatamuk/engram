@@ -1909,6 +1909,11 @@ export interface components {
             key: string;
             /** Subject */
             subject: string;
+            /**
+             * Scope
+             * @default user
+             */
+            scope: string;
             /** Created */
             created: string;
             /**
@@ -2872,6 +2877,8 @@ export interface components {
              * @default false
              */
             revive: boolean;
+            /** Scope */
+            scope?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3589,6 +3596,11 @@ export interface components {
             key: string;
             /** Subject */
             subject: string;
+            /**
+             * Scope
+             * @default user
+             */
+            scope: string;
             /** Created */
             created: string;
             /**
@@ -5785,6 +5797,7 @@ export interface operations {
             query?: {
                 q?: string;
                 limit?: number;
+                scope?: string;
             };
             header?: never;
             path?: never;
