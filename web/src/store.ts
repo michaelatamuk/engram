@@ -23,7 +23,7 @@ export function applyTheme(): void {
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute(
       "content",
-      theme.value === "dark" ? "#131210" : "#F3EFE6",
+      theme.value === "dark" ? "#131210" : "#F7F5EF",
     );
   localStorage.setItem("engram-theme", theme.value);
 }

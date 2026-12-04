@@ -3,24 +3,25 @@ import type { Signal } from "@preact/signals";
 import { installEvent, installed, promptInstall } from "../../lib/pwa";
 import type { Route } from "../../router";
 import { captureOpen, navigate, theme, toggleTheme } from "../../store";
+import { NavIcon, type NavIconName } from "./nav-icon";
 
-type NavLink = { label: string; target: Route };
+type NavLink = { label: string; icon: NavIconName; target: Route };
 
 const PRIMARY: NavLink[] = [
-  { label: "Today", target: { name: "digest" } },
-  { label: "Notes", target: { name: "notes", where: "", sort: "path" } },
-  { label: "Library", target: { name: "reading" } },
-  { label: "Review", target: { name: "review" } },
+  { label: "Today", icon: "today", target: { name: "digest" } },
+  { label: "Notes", icon: "notes", target: { name: "notes", where: "", sort: "path" } },
+  { label: "Library", icon: "library", target: { name: "reading" } },
+  { label: "Review", icon: "review", target: { name: "review" } },
 ];
 
 const UTILITY: NavLink[] = [
-  { label: "Settings", target: { name: "settings" } },
+  { label: "Settings", icon: "settings", target: { name: "settings" } },
 ];
 
 const MOBILE: NavLink[] = [
-  { label: "Today", target: { name: "digest" } },
-  { label: "Library", target: { name: "reading" } },
-  { label: "Review", target: { name: "review" } },
+  { label: "Today", icon: "today", target: { name: "digest" } },
+  { label: "Library", icon: "library", target: { name: "reading" } },
+  { label: "Review", icon: "review", target: { name: "review" } },
 ];
 
 function NavButton({ link, current }: { link: NavLink; current: Route }) {
@@ -31,7 +32,7 @@ function NavButton({ link, current }: { link: NavLink; current: Route }) {
       aria-current={current.name === link.target.name ? "page" : undefined}
       onClick={() => navigate(link.target)}
     >
-      <span class="dot" aria-hidden="true" />
+      <NavIcon name={link.icon} />
       {link.label}
     </button>
   );
@@ -59,16 +60,6 @@ export function SideNav({ current }: { current: Route }) {
         <NavButton key={link.label} link={link} current={current} />
       ))}
       <div class="side-footer">
-        <button
-          class="nav"
-          type="button"
-          onClick={() => {
-            toggleTheme();
-          }}
-        >
-          <span class="dot" aria-hidden="true" />
-          {theme.value === "dark" ? "Light theme" : "Dark theme"}
-        </button>
         {UTILITY.map((link) => (
           <NavButton key={link.label} link={link} current={current} />
         ))}

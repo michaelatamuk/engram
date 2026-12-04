@@ -313,7 +313,8 @@ Target:
   Timeline / Graph`). Search is not a nav item: the top-bar field is always
   visible.
 - Recents and pinned notes live in a labelled section with an empty state.
-- Active nav uses a left indicator and `--accent-soft`, not a floating card.
+- Active nav uses a soft amber tint and an accent icon, not a floating card
+  with a shadow.
 - Theme toggle moves to Settings or the command palette.
 - Show the mark and wordmark once, as a lockup in the rail header.
 - Top bar: global search field, daily note, capture. Page identity lives in the
@@ -592,7 +593,7 @@ manifest: {
   scope: "/",
   display: "standalone",
   background_color: "#F3EFE6",
-  theme_color: "#F3EFE6",
+  theme_color: "#F7F5EF",
   lang: "en",
   categories: ["productivity", "notes"],
   icons: [192, 512, maskable 512, apple touch],

@@ -62,22 +62,24 @@ export function SearchView({ query }: { query: string }) {
       description={
         query.trim()
           ? `Results for “${query.trim()}”`
-          : "Type in the search field above."
+          : "Type in the search field above, then press Enter or ask a cited question."
       }
       actions={
-        query.trim() ? (
-          <button
-            class="button"
-            type="button"
-            onClick={() => {
-              controller.askCount.value += 1;
-            }}
-          >
-            Ask
-          </button>
-        ) : undefined
+        <button
+          class="button"
+          type="button"
+          disabled={!query.trim()}
+          title="Ask for a cited answer"
+          onClick={() => {
+            controller.askCount.value += 1;
+          }}
+        >
+          Ask
+        </button>
       }
     >
+      <div class="search-layout">
+        <div class="search-main">
       <SearchControls query={query} controller={controller} />
 
       {query.trim() ? (
@@ -162,12 +164,12 @@ export function SearchView({ query }: { query: string }) {
         </div>
       ) : null}
 
-      <SourcePanel />
-
-      <details class="panel search-tools">
-        <summary>Search tools</summary>
-        <SearchSidebar controller={controller} />
-      </details>
+          <SourcePanel />
+        </div>
+        <aside class="panel search-side">
+          <SearchSidebar controller={controller} />
+        </aside>
+      </div>
     </Page>
   );
 }
