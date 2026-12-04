@@ -292,22 +292,39 @@ def import_chat(cfg: Settings, path: Path) -> dict:
     return {"imported": 1, "messages": matched}
 
 
-def import_image(cfg: Settings, path: Path) -> dict:
-    """Keep an image as a note with an embedded attachment.
+def _ocr(path: Path) -> str:
+    """Optional OCR: works when pytesseract and the tesseract binary exist."""
+    try:
+        from importlib import import_module
 
-    OCR is deliberately not pretended here: the note is searchable by its title
-    and file name until the vision adapter runs.
-    """
+        pytesseract = import_module("pytesseract")
+        image_module = import_module("PIL.Image")
+    except ImportError:
+        return ""
+    try:
+        return str(
+            pytesseract.image_to_string(image_module.open(path))
+        ).strip()
+    except Exception:  # noqa: BLE001 - a missing OCR engine is not fatal
+        return ""
+
+
+def import_image(cfg: Settings, path: Path) -> dict:
+    """Keep an image as a note, with OCR when the optional engine is present."""
     data = path.read_bytes()
     stored = save_attachment(cfg, path.name, data)
     title = path.stem or "Image"
+    text = _ocr(path)
     body = f"# {title}\n\n![{title}]({stored['path']})\n"
+    if text:
+        body += f"\n## Extracted text\n\n{text}\n"
     front = {
         "title": title,
         "source_type": "image",
         "attachment": stored["path"],
+        "ocr": bool(text),
         "tags": ["import", "image"],
     }
     rel = path_for("imported", title, data)
     write_note(cfg, rel, note(front, body))
-    return {"imported": 1, "attachments": 1}
+    return {"imported": 1, "attachments": 1, "ocr": 1 if text else 0}

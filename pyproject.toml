@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 parsers = ["pymupdf>=1.24", "trafilatura>=1.12"]
+ocr = ["pytesseract>=0.3.10", "Pillow>=10"]
 local = ["sentence-transformers>=3.0"]
 mcp = ["mcp>=1.2"]
 crypto = ["cryptography>=42"]

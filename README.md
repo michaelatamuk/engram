@@ -75,7 +75,7 @@ already keep.
 | **Search** | One field on every page. Exact and semantic results, scoped to notes, highlights and tags. |
 | **Answer** | A cited answer for the query, with numbered sources. |
 | **Capture** | Hotkey, share target, voice, URL, email and files; an offline queue. |
-| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks and history, OPML feeds, RSS/Atom files, chat exports, images, .eml email and .mbox threads become notes with provenance. |
+| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks and history, OPML feeds, RSS/Atom files, chat exports, images (OCR when installed), .eml email and .mbox threads become notes with provenance. |
 | **Write** | Markdown, wikilinks, typed properties, table/board/calendar views, saved views and share links. |
 | **Library and review** | Articles, PDFs, EPUB books and transcripts, highlights and comments, 1/3/7/21/60-day review. |
 | **Today** | Tasks, due dates, repeats, meetings, a weekly review and health checks. |
@@ -185,6 +185,7 @@ it) and run `engram ingest`. Otherwise use a term from your own notes.
 | Docker | `docker build -f deploy/Dockerfile -t engram .`<br>`docker run --rm -p 8080:8080 -e ENGRAM_TOKEN=secret engram` |
 | Local embeddings | `pip install -e ".[local]"` |
 | PDF/HTML parsers | `pip install -e ".[parsers]"` |
+| OCR for images | `pip install -e ".[ocr]"` and install the `tesseract` binary |
 | MCP | `pip install -e ".[mcp]"` |
 
 The Docker image ships the demo vault, runs as a non-root user and rebuilds
@@ -267,8 +268,8 @@ attachment edge cases), C3 (OCR), C4 (iOS capture) and C5 (email/meeting) are
 open.
 EPUB, VTT/SRT transcripts, CSV, source files, browser bookmarks, OPML and
 RSS/Atom feeds, chat exports, images, .eml email and .mbox threads now import
-as notes. OCR for images and live IMAP threading are next — each lands as a
-note, not a new silo.
+as notes. Image OCR runs when the optional `ocr` extra and tesseract are
+installed; live IMAP threading is next — each lands as a note, not a new silo.
 
 Versions are milestone cuts, not a promise that every item in the plan ships
 before the next tag.
