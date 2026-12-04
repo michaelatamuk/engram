@@ -2139,6 +2139,11 @@ export interface components {
              * @default 0
              */
             meetings: number;
+            /**
+             * Attachments
+             * @default 0
+             */
+            attachments: number;
         } & {
             [key: string]: unknown;
         };

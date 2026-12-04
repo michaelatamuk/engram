@@ -24,6 +24,7 @@ from ...store import sqlite
 from ...store.sqlite import email as email_store
 from ..clock import now
 from ..content.notes.write import write_note
+from .captures.uploads import save_attachment
 
 
 class _Text(HTMLParser):
@@ -179,6 +180,33 @@ def _calendar_parts(message: Message) -> list[str]:
     return found
 
 
+def _attachments(message: Message):
+    parts = message.walk() if message.is_multipart() else [message]
+    for item in parts:
+        part: Any = item
+        filename = str(part.get_filename() or "").strip()
+        if not filename or filename.lower().endswith(".ics"):
+            continue
+        payload = part.get_payload(decode=True) or b""
+        if payload:
+            yield filename, payload
+
+
+def _save_attachments(
+    cfg: Settings, message: Message, body: str
+) -> tuple[str, int]:
+    links: list[str] = []
+    for filename, payload in _attachments(message):
+        try:
+            saved = save_attachment(cfg, filename, payload)
+        except EngramError:
+            continue
+        links.append(f"- [{filename}]({saved['path']})")
+    if links:
+        body += "\n\n## Attachments\n\n" + "\n".join(links)
+    return body, len(links)
+
+
 _ACTION = re.compile(
     r"^\s*(?:[-*]\s*\[ \]\s*|(?:action(?: item)?s?|todo|next steps?)"
     r"\s*[:\-]\s*)(?P<text>.+?)\s*$",
@@ -268,6 +296,7 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
     imported = 0
     skipped = 0
     meetings = 0
+    attachments = 0
     conn = sqlite.connect(cfg.db_path)
     try:
         typ, _ = box.select(f'"{cfg.imap_folder}"', readonly=True)
@@ -275,7 +304,13 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
             raise EngramError(f"cannot open imap folder {cfg.imap_folder!r}")
         typ, data = box.search(None, "ALL")
         if typ != "OK" or not data or not data[0]:
-            return {"checked": 0, "imported": 0, "skipped": 0, "meetings": 0}
+            return {
+                "checked": 0,
+                "imported": 0,
+                "skipped": 0,
+                "meetings": 0,
+                "attachments": 0,
+            }
         ids = data[0].split()[-wanted:]
         for number in reversed(ids):
             typ, payload = box.fetch(number, "(RFC822)")
@@ -313,6 +348,8 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
                 meta, allow_unicode=True, sort_keys=False
             ).rstrip()
             body = _body(message).strip() or "(no text body)"
+            body, attached = _save_attachments(cfg, message, body)
+            attachments += attached
             write_note(cfg, rel, f"---\n{front}\n---\n{body}\n")
             for calendar in _calendar_parts(message):
                 for event in ics_events(calendar):
@@ -332,4 +369,5 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
         "imported": imported,
         "skipped": skipped,
         "meetings": meetings,
+        "attachments": attachments,
     }

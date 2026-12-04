@@ -25,7 +25,8 @@ endpoint before you rely on them. A first run creates `vault/` (or uses
   The newest messages land in `inbox/email/`; `Message-ID` deduplication makes
   repeated pulls safe. Calendar invites (`.ics`) also create a note under
   `inbox/meetings/` with start/end, organizer, attendees, location and action
-  items from the invite description.
+  items from the invite description. Attachments (PDF, images, audio, zip) are
+  saved under `attachments/` and linked from the email note.
 
 Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 **Settings → Import and restore** takes Evernote `.enex`, Readwise CSV/JSON,

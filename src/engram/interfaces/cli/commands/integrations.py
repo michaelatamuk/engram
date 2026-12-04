@@ -92,7 +92,8 @@ def _cmd_email(args) -> int:
     result = api.pull_email(cfg, args.limit)
     print(
         f"checked {result['checked']}  imported {result['imported']}  "
-        f"skipped {result['skipped']}  meetings {result['meetings']}"
+        f"skipped {result['skipped']}  meetings {result['meetings']}  "
+        f"attachments {result['attachments']}"
     )
     return 0
 

@@ -4777,6 +4777,11 @@
             "type": "integer",
             "title": "Meetings",
             "default": 0
+          },
+          "attachments": {
+            "type": "integer",
+            "title": "Attachments",
+            "default": 0
           }
         },
         "additionalProperties": true,

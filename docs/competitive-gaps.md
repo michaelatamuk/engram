@@ -153,8 +153,9 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   email fixtures with Message-ID dedupe; meeting note has participants/date/
   actions; no hosted MX; no egress by default. IMAP pull, Message-ID dedupe,
   CLI, API and Settings are on `main`; ICS invites become meeting notes with
-  participants, time, location and action items. Free-text meeting extraction
-  and recurring-invite updates are open.
+  participants, time, location and action items; allowed attachments are saved
+  and linked. Free-text meeting extraction and recurring-invite updates are
+  open.
 
 ### 0.4 - Thinking surface
 

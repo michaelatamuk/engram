@@ -14,3 +14,4 @@ class EmailPullResponse(Model):
     imported: int
     skipped: int
     meetings: int = 0
+    attachments: int = 0

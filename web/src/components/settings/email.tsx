@@ -44,7 +44,8 @@ export function EmailPanel() {
       {result.value ? (
         <p class="muted">
           Checked {result.value.checked} · imported {result.value.imported} ·
-          skipped {result.value.skipped} · meetings {result.value.meetings}
+          skipped {result.value.skipped} · meetings {result.value.meetings} ·
+          attachments {result.value.attachments}
         </p>
       ) : null}
       {error.value ? <p class="panel warning">{error.value}</p> : null}

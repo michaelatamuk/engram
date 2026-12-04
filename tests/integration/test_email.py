@@ -119,10 +119,24 @@ class EmailCaptureTest(unittest.TestCase):
             second = api.pull_email(self.cfg)
 
         self.assertEqual(
-            first, {"checked": 2, "imported": 2, "skipped": 0, "meetings": 0}
+            first,
+            {
+                "checked": 2,
+                "imported": 2,
+                "skipped": 0,
+                "meetings": 0,
+                "attachments": 0,
+            },
         )
         self.assertEqual(
-            second, {"checked": 2, "imported": 0, "skipped": 2, "meetings": 0}
+            second,
+            {
+                "checked": 2,
+                "imported": 0,
+                "skipped": 2,
+                "meetings": 0,
+                "attachments": 0,
+            },
         )
         files = sorted((self.cfg.vault / "inbox" / "email").glob("*.md"))
         self.assertEqual(len(files), 2)
@@ -178,6 +192,27 @@ class EmailCaptureTest(unittest.TestCase):
 
         self.assertEqual(result["imported"], 1)
         self.assertTrue(box.starttls_called)
+
+    def test_attachment_is_saved_and_linked(self):
+        message = EmailMessage()
+        message["Message-ID"] = "<file@example.com>"
+        message["Subject"] = "Report"
+        message.set_content("See attached.")
+        message.add_attachment(
+            b"%PDF-1.4 test",
+            maintype="application",
+            subtype="pdf",
+            filename="report.pdf",
+        )
+        box = FakeIMAP([message.as_bytes()])
+        with patch(IMAP, return_value=box):
+            result = api.pull_email(self.cfg)
+
+        self.assertEqual(result["attachments"], 1)
+        saved = list((self.cfg.vault / "attachments").glob("*-report.pdf"))
+        self.assertEqual(len(saved), 1)
+        mail = next((self.cfg.vault / "inbox" / "email").glob("*.md"))
+        self.assertIn("report.pdf", mail.read_text(encoding="utf-8"))
 
     def test_missing_imap_settings_raise(self):
         cfg = replace(self.cfg, imap_host="")
