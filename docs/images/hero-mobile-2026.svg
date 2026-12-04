@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" role="img" aria-label="Your folder becomes search, cited answers and review with engram">
+  <rect width="600" height="320" rx="24" fill="#171614"/>
+  <circle cx="130" cy="165" r="120" fill="#E0A33E" opacity="0.07"/>
+
+  <text x="40" y="46" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="1.5" fill="#AFA79A">YOUR FOLDER, SEARCHABLE</text>
+
+  <g transform="translate(130 165)">
+    <circle r="58" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
+    <circle r="78" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
+    <g transform="scale(0.145) translate(-256 -256)">
+      <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
+      <circle cx="256" cy="256" r="94" fill="#171614"/>
+    </g>
+  </g>
+  <text x="130" y="248" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" font-weight="600" letter-spacing="1.8" fill="#F3EFE6">ENGRAM</text>
+
+  <g font-family="Segoe UI, Inter, system-ui, sans-serif">
+    <circle cx="270" cy="104" r="5" fill="#E0A33E"/>
+    <text x="292" y="111" font-size="20" font-weight="600" fill="#F3EFE6">Search by meaning</text>
+
+    <circle cx="270" cy="166" r="5" fill="#E0A33E"/>
+    <text x="292" y="173" font-size="20" font-weight="600" fill="#F3EFE6">Answer with sources</text>
+
+    <circle cx="270" cy="228" r="5" fill="#E0A33E"/>
+    <text x="292" y="235" font-size="20" font-weight="600" fill="#F3EFE6">Review what matters</text>
+  </g>
+
+  <text x="560" y="292" text-anchor="end" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" fill="#8C8477">Markdown stays yours. The index is disposable.</text>
+</svg>
