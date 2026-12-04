@@ -1538,6 +1538,8 @@ export interface components {
             name: string;
             /** Scopes */
             scopes: string[];
+            /** Fact Scopes */
+            fact_scopes: string[];
             /** Created */
             created: string;
             /**
@@ -1559,6 +1561,11 @@ export interface components {
              * @default read,propose
              */
             scopes: string;
+            /**
+             * Fact Scopes
+             * @default user
+             */
+            fact_scopes: string;
         } & {
             [key: string]: unknown;
         };
@@ -1568,6 +1575,8 @@ export interface components {
             name: string;
             /** Scopes */
             scopes: string[];
+            /** Fact Scopes */
+            fact_scopes: string[];
             /** Token */
             token: string;
             /** Created */

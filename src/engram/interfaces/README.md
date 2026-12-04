@@ -47,7 +47,8 @@ interfaces/
     __init__.py        # re-exports Check, OK/WARN/FAIL, run, worst, format_checks
     checks.py          # Check, reachable/writable helpers, run
     report.py          # worst and the printable lines
-  mcp.py               # the MCP server; intentionally one module
+  mcp.py               # MCP tools, audit and stdio
+  mcp_http.py          # bearer auth, scopes, rate limit and HTTP transport
   web/
     asgi.py            # create_app() and the serve() compatibility entry point
     security/
@@ -98,5 +99,6 @@ interfaces/
   module that owns it, put a request next to its response, and re-export new
   public names from `contracts/__init__.py`; a layout change must not alter the
   generated schema.
-- `mcp.py` stays one module: splintering the server would not buy a domain
-  boundary.
+- `mcp.py` owns the tool surface and `mcp_http.py` owns the HTTP guard and
+  transport; they change for different reasons and stay below the module
+  budget.

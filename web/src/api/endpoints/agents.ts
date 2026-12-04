@@ -13,6 +13,7 @@ export type AgentCall = {
 export type AgentToken = {
   name: string;
   scopes: string[];
+  fact_scopes: string[];
   created: string;
   last_used: string;
   revoked: boolean;
@@ -23,13 +24,22 @@ export const agentsApi = {
     getJson<{ items: AgentCall[] }>("/api/agents/activity?limit=20"),
   tokens: () =>
     getJson<{ items: AgentToken[] }>("/api/agents/tokens"),
-  createToken: (name: string, scopes: string) =>
+  createToken: (
+    name: string,
+    scopes: string,
+    factScopes = "user",
+  ) =>
     postJson<{
       name: string;
       scopes: string[];
+      fact_scopes: string[];
       token: string;
       created: string;
-    }>("/api/agents/tokens", { name, scopes }),
+    }>("/api/agents/tokens", {
+      name,
+      scopes,
+      fact_scopes: factScopes,
+    }),
   revokeToken: (name: string) =>
     postJson<{ revoked: string }>("/api/agents/tokens/revoke", {
       name,

@@ -144,14 +144,24 @@ class WebRoutesTest(unittest.TestCase):
     def test_agent_tokens_round_trip(self):
         status, created = self._post(
             "/api/agents/tokens",
-            {"name": "e2e-agent", "scopes": "read"},
+            {
+                "name": "e2e-agent",
+                "scopes": "read",
+                "fact_scopes": "user,project:engram",
+            },
         )
         self.assertEqual(status, 200, created)
         self.assertTrue(created["token"].startswith("engram_"))
+        self.assertEqual(
+            created["fact_scopes"], ["project:engram", "user"]
+        )
 
         status, listed = self._get("/api/agents/tokens")
         self.assertEqual(status, 200, listed)
         self.assertEqual(listed["items"][0]["name"], "e2e-agent")
+        self.assertEqual(
+            listed["items"][0]["fact_scopes"], ["project:engram", "user"]
+        )
         self.assertNotIn("token", listed["items"][0])
 
         status, revoked = self._post(

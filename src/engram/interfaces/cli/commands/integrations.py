@@ -36,8 +36,13 @@ def _cmd_mcp_token(args) -> int:
     cfg = config.load()
     command = getattr(args, "token_command", None)
     if command == "create":
-        result = api.create_token(cfg, args.name, args.scopes)
-        print(f"created {result['name']} scopes {','.join(result['scopes'])}")
+        result = api.create_token(
+            cfg, args.name, args.scopes, args.fact_scopes
+        )
+        print(
+            f"created {result['name']} scopes {','.join(result['scopes'])} "
+            f"facts {','.join(result['fact_scopes'])}"
+        )
         print(result["token"])
         return 0
     if command == "revoke":
@@ -48,8 +53,8 @@ def _cmd_mcp_token(args) -> int:
         state = "revoked" if item["revoked"] else "active"
         used = item["last_used"][:19] or "never"
         print(
-            f"{item['name']}  {','.join(item['scopes'])}  {state}  "
-            f"uses {used}"
+            f"{item['name']}  {','.join(item['scopes'])}  "
+            f"facts {','.join(item['fact_scopes'])}  {state}  uses {used}"
         )
     return 0
 
@@ -59,7 +64,7 @@ def _cmd_mcp(args) -> int:
         return _cmd_mcp_token(args)
 
     if getattr(args, "http", False):
-        from ...mcp import serve_http
+        from ...mcp_http import serve_http
 
         serve_http(host=args.host, port=args.port)
         return 0

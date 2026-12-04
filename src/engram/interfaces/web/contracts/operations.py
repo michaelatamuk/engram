@@ -81,6 +81,7 @@ class AgentActivityResponse(Model):
 class AgentToken(Model):
     name: str
     scopes: list[str]
+    fact_scopes: list[str]
     created: str
     last_used: str = ""
     revoked: bool
@@ -93,11 +94,13 @@ class AgentTokensResponse(Model):
 class AgentTokenCreate(Body):
     name: str
     scopes: str = "read,propose"
+    fact_scopes: str = "user"
 
 
 class AgentTokenCreated(Model):
     name: str
     scopes: list[str]
+    fact_scopes: list[str]
     token: str
     created: str
 

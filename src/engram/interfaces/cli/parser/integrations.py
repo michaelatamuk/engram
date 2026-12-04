@@ -58,6 +58,11 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     token_create.add_argument(
         "--scopes", default="read,propose", help="read or read,propose"
     )
+    token_create.add_argument(
+        "--fact-scopes",
+        default="user",
+        help="user, project:<id>, session:<id> or *",
+    )
     token_create.set_defaults(func=integrations._cmd_mcp_token)
     token_list = token_sub.add_parser("list", help="list tokens")
     token_list.set_defaults(func=integrations._cmd_mcp_token)

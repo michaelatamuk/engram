@@ -228,9 +228,8 @@ turn the vault into a scoped, auditable long-term memory.
   beyond the note path and revisions are open.
 - [ ] **M2 - Scopes and permissions.** User/project/session/agent scopes,
   read/write/admin, deny by default. Depends: A0. `M`. Per-agent MCP tokens
-  with `read`/`propose` and revocation are on `main`; project/session scopes
-  and read/write/admin modes are open. Facts carry `user`/`project`/`session`
-  scopes on `main`; token-to-scope enforcement is open.
+  with `read`/`propose`, fact scopes (`user`/`project`/`session`) and
+  revocation are on `main`; read/write/admin modes are open.
 - [ ] **M3 - Provenance and audit.** Runs, tool calls, events and approvals.
   `M`.
 - [ ] **M4 - Explicit agent ingestion.** Summarized runs become memories; no

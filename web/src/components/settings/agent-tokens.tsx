@@ -9,6 +9,7 @@ export function AgentTokensPanel() {
   const items = useSignal<AgentToken[] | null>(null);
   const name = useSignal("");
   const scopes = useSignal("read,propose");
+  const factScopes = useSignal("user");
   const created = useSignal<{ name: string; token: string } | null>(null);
   const busy = useSignal("");
   const error = useSignal("");
@@ -31,7 +32,11 @@ export function AgentTokensPanel() {
     if (!label) return;
     busy.value = "create";
     try {
-      const result = await api.createToken(label, scopes.value);
+      const result = await api.createToken(
+        label,
+        scopes.value,
+        factScopes.value,
+      );
       created.value = { name: result.name, token: result.token };
       name.value = "";
       pushToast(`Created token ${result.name}`);
@@ -86,6 +91,14 @@ export function AgentTokensPanel() {
           <option value="read">read</option>
           <option value="read,propose">read,propose</option>
         </select>
+        <input
+          value={factScopes.value}
+          placeholder="user"
+          aria-label="Agent fact scopes"
+          onInput={(event) => {
+            factScopes.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
         <button
           class="button"
           type="button"
@@ -125,7 +138,8 @@ export function AgentTokensPanel() {
             <li key={item.name}>
               <strong>{item.name}</strong>{" "}
               <span class="muted">
-                {item.scopes.join(",")} ·{" "}
+                {item.scopes.join(",")} · facts{" "}
+                {item.fact_scopes.join(",")} ·{" "}
                 {item.revoked ? "revoked" : "active"}
                 {item.last_used
                   ? ` · used ${item.last_used.slice(0, 19).replace("T", " ")}`

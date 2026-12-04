@@ -3470,6 +3470,13 @@
             "type": "array",
             "title": "Scopes"
           },
+          "fact_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fact Scopes"
+          },
           "created": {
             "type": "string",
             "title": "Created"
@@ -3489,6 +3496,7 @@
         "required": [
           "name",
           "scopes",
+          "fact_scopes",
           "created",
           "revoked"
         ],
@@ -3504,6 +3512,11 @@
             "type": "string",
             "title": "Scopes",
             "default": "read,propose"
+          },
+          "fact_scopes": {
+            "type": "string",
+            "title": "Fact Scopes",
+            "default": "user"
           }
         },
         "additionalProperties": true,
@@ -3526,6 +3539,13 @@
             "type": "array",
             "title": "Scopes"
           },
+          "fact_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fact Scopes"
+          },
           "token": {
             "type": "string",
             "title": "Token"
@@ -3540,6 +3560,7 @@
         "required": [
           "name",
           "scopes",
+          "fact_scopes",
           "token",
           "created"
         ],

@@ -58,10 +58,15 @@ Local stdio config:
 Create one token per agent; only its SHA-256 hash is stored:
 
 ```bash
-engram mcp token create --name laptop --scopes read,propose
+engram mcp token create --name laptop \
+  --scopes read,propose --fact-scopes user,project:engram
 engram mcp token list
 engram mcp token revoke --name laptop
 ```
+
+`--fact-scopes` limits which personal facts the token can read or propose:
+`user`, `project:<id>`, `session:<id>`, or `*` for all. A token without a
+matching fact scope cannot recall, remember or forget those facts.
 
 The same controls live in **Settings → Agent tokens**: create, copy the raw
 token once, see scopes and last use, and revoke.

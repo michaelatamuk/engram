@@ -5,7 +5,7 @@ from pathlib import Path
 
 from engram import api, config
 from engram.core.errors import EngramError
-from engram.interfaces.mcp import _Guard
+from engram.interfaces.mcp_http import _Guard
 from engram.store import sqlite
 
 
@@ -33,12 +33,14 @@ class McpTokenTest(unittest.TestCase):
 
         self.assertTrue(created["token"].startswith("engram_"))
         self.assertEqual(created["scopes"], ["read", "propose"])
+        self.assertEqual(created["fact_scopes"], ["user"])
         listed = api.list_tokens(self.cfg)
         self.assertEqual(listed[0]["name"], "laptop-agent")
         self.assertFalse(listed[0]["revoked"])
 
         resolved = api.resolve_token(self.cfg, created["token"])
         self.assertEqual(resolved["scopes"], ["read", "propose"])
+        self.assertEqual(resolved["fact_scopes"], ["user"])
         self.assertFalse(api.list_tokens(self.cfg)[0]["last_used"] == "")
 
         api.revoke_token(self.cfg, "laptop-agent")
@@ -58,6 +60,18 @@ class McpTokenTest(unittest.TestCase):
 
         self.assertNotEqual(row["token_hash"], created["token"])
         self.assertEqual(len(row["token_hash"]), 64)
+
+    def test_fact_scopes_are_stored_and_resolved(self):
+        created = api.create_token(
+            self.cfg,
+            "project-agent",
+            "read",
+            fact_scopes="user,project:engram",
+        )
+
+        self.assertEqual(created["fact_scopes"], ["project:engram", "user"])
+        resolved = api.resolve_token(self.cfg, created["token"])
+        self.assertEqual(resolved["fact_scopes"], ["project:engram", "user"])
 
     def test_scopeless_and_duplicate_tokens_are_refused(self):
         with self.assertRaises(EngramError):
@@ -84,7 +98,7 @@ class McpTokenTest(unittest.TestCase):
         )
         self.assertEqual(
             guard._identity(f"Bearer {read_only['token']}"),
-            ("reader", {"read"}),
+            ("reader", {"read"}, {"user"}),
         )
 
 

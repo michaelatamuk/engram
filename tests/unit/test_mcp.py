@@ -2,7 +2,7 @@ import asyncio
 import importlib.util
 import unittest
 
-from engram.interfaces.mcp import _token_ok
+from engram.interfaces.mcp_http import _token_ok
 
 
 class TokenTest(unittest.TestCase):

@@ -57,7 +57,12 @@ def create_agent_token(
     cfg = cfg_of(request)
     try:
         return AgentTokenCreated.model_validate(
-            api.create_token(cfg, payload.name, payload.scopes)
+            api.create_token(
+                cfg,
+                payload.name,
+                payload.scopes,
+                fact_scopes=payload.fact_scopes,
+            )
         )
     except RuntimeError as exc:
         fail(400, str(exc))

@@ -10,18 +10,20 @@ def add(
     name: str,
     token_hash: str,
     scopes: str,
+    fact_scopes: str,
     created: str,
 ) -> None:
     conn.execute(
-        "INSERT INTO mcp_tokens(name, token_hash, scopes, created) "
-        "VALUES (?, ?, ?, ?)",
-        (name, token_hash, scopes, created),
+        "INSERT INTO mcp_tokens"
+        "(name, token_hash, scopes, fact_scopes, created) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (name, token_hash, scopes, fact_scopes, created),
     )
 
 
 def list_all(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT id, name, scopes, created, last_used, revoked "
+        "SELECT id, name, scopes, fact_scopes, created, last_used, revoked "
         "FROM mcp_tokens ORDER BY id"
     ).fetchall()
 
