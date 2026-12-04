@@ -20,10 +20,15 @@ export function renderMarkdown(text: string): string {
     USE_PROFILES: { html: true },
   });
   // Attachments live in the vault, not in the static bundle.
-  return safe.replace(
+  const images = safe.replace(
     /src="(attachments\/[^"]+)"/g,
     (_match, path: string) =>
       `src="/api/attachment?path=${encodeURIComponent(path)}"`,
+  );
+  return images.replace(
+    /href="(attachments\/[^"]+)"/g,
+    (_match, path: string) =>
+      `href="/api/attachment?path=${encodeURIComponent(path)}"`,
   );
 }
 

@@ -36,6 +36,13 @@ describe("renderMarkdown", () => {
     );
   });
 
+  it("points attachment links at the vault endpoint", () => {
+    const html = renderMarkdown("[report](attachments/ab12-report.pdf)");
+    expect(html).toContain(
+      'href="/api/attachment?path=attachments%2Fab12-report.pdf"',
+    );
+  });
+
   it("renders wikilinks with a note path and alias", () => {
     const html = renderMarkdown("See [[notes/beta|Beta]].");
     expect(html).toContain('class="wikilink"');
