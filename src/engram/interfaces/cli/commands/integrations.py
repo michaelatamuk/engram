@@ -87,6 +87,16 @@ def _cmd_ics(args) -> int:
     return 0
 
 
+def _cmd_weekly(_args) -> int:
+    cfg = config.load()
+    result = api.weekly_review(cfg)
+    print(
+        f"wrote {result['path']}  {result['notes']} notes  "
+        f"{result['tasks']} tasks"
+    )
+    return 0
+
+
 def _cmd_git(args) -> int:
     cfg = config.load()
     action = args.git_command or "status"

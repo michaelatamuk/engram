@@ -61,6 +61,12 @@ under **Privacy**. The loop sends at most once per day, skips days with nothing
 due, and survives restarts. The same switches are `ENGRAM_NOTIFY`,
 `ENGRAM_NOTIFY_TIME` and `ENGRAM_TELEGRAM_CHAT`.
 
+## Weekly review
+
+**Weekly review** on the digest writes `reviews/week-YYYY-Www.md` (or run
+`engram weekly`). The note collects this week's notes, open tasks, stale
+personal facts, due reviews and vault-health counts in one markdown file.
+
 ## Search and ask
 
 - `engram find "why we dropped Kafka"` needs no model.

@@ -3922,6 +3922,24 @@
         }
       }
     },
+    "/api/weekly": {
+      "post": {
+        "summary": "Write this week's review note",
+        "operationId": "write_weekly_api_weekly_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/attachment": {
       "get": {
         "summary": "Serve an attachment",
@@ -9406,6 +9424,45 @@
           "unsupported"
         ],
         "title": "VerifyResponse"
+      },
+      "WeeklyReview": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          },
+          "notes": {
+            "type": "integer",
+            "title": "Notes"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "path",
+          "week",
+          "start",
+          "end",
+          "notes",
+          "tasks"
+        ],
+        "title": "WeeklyReview"
       },
       "WhyResponse": {
         "properties": {

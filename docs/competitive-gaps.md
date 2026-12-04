@@ -178,7 +178,8 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [x] **K4 - Vault hygiene and weekly review.** Duplicates, orphans, dead links,
   stale notes, unlinked mentions. Depends: proposals/links/entities. `S`. Exit:
   a 100-note vault report finds all seeded issues; accept/reject proposals; no
-  silent writes.
+  silent writes. `engram weekly` writes a review note from the week's notes,
+  tasks, stale facts, due reviews and health counts.
 - [ ] **K5 - Assisted linking and enrichment.** One slice, merging the old
   linking/enrichment duplicate. Depends: proposals, embeddings. `M`. Exit:
   20 proposals, precision >=0.7, daily cap, rejections remembered, cost budget,

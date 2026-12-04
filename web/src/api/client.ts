@@ -14,6 +14,7 @@ import { searchApi } from "./endpoints/search";
 import { settingsApi } from "./endpoints/settings";
 import { sharesApi } from "./endpoints/shares";
 import { tasksApi } from "./endpoints/tasks";
+import { weeklyApi } from "./endpoints/weekly";
 
 export { csrfToken } from "./endpoints/http";
 
@@ -34,4 +35,5 @@ export const api = {
   ...emailApi,
   ...sharesApi,
   ...gitApi,
+  ...weeklyApi,
 };

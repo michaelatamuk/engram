@@ -20,6 +20,7 @@ from . import (
     shares,
     stats,
     tasks,
+    weekly,
 )
 
 ROUTERS = (
@@ -40,6 +41,7 @@ ROUTERS = (
     email.router,
     shares.router,
     git.router,
+    weekly.router,
 )
 
 __all__ = ["ROUTERS"]

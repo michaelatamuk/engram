@@ -187,6 +187,12 @@ class WebRoutesTest(unittest.TestCase):
         self.assertIn("text/calendar", response.headers["content-type"])
         self.assertIn("BEGIN:VCALENDAR", response.text)
 
+    def test_weekly_review_route(self):
+        status, review = self._post("/api/weekly", {})
+        self.assertEqual(status, 200, review)
+        self.assertTrue(review["path"].startswith("reviews/"))
+        self.assertTrue((self.cfg.vault / review["path"]).is_file())
+
     def test_git_status_route(self):
         status, payload = self._get("/api/git")
         self.assertEqual(status, 200, payload)

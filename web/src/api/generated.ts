@@ -1753,6 +1753,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write this week's review note */
+        post: operations["write_weekly_api_weekly_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attachment": {
         parameters: {
             query?: never;
@@ -4231,6 +4248,23 @@ export interface components {
             unsupported: string[];
             /** Error */
             error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** WeeklyReview */
+        WeeklyReview: {
+            /** Path */
+            path: string;
+            /** Week */
+            week: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Notes */
+            notes: number;
+            /** Tasks */
+            tasks: number;
         } & {
             [key: string]: unknown;
         };
@@ -7473,6 +7507,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_weekly_api_weekly_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReview"];
                 };
             };
         };

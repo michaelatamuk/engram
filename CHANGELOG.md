@@ -89,6 +89,9 @@ settings keys and canonical routes are unchanged; see
   Settings → Calendar export tasks and annual reminders as iCalendar. Calendar
   apps can subscribe through a revocable feed token created in Settings; the
   token is stored as a hash and grants access only to the calendar feed.
+- Weekly review: **Weekly review** on the digest, `engram weekly` and
+  `POST /api/weekly` write `reviews/week-YYYY-Www.md` with the week's notes,
+  open tasks, stale facts, due reviews and vault-health counts.
 - Git sync UX: **Settings → Git sync** shows branch, remote, changed files and
   ahead/behind counts, then offers Commit, Pull, Push and Sync now. Pull uses
   `--ff-only`; a diverged branch stops instead of merging. `engram git`

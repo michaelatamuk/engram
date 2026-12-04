@@ -13,11 +13,12 @@ import {
   ZeroResults,
 } from "../components/digest/sections";
 import { useDigest } from "../hooks/use-digest";
-import { captureOpen, pushToast } from "../store";
+import { captureOpen, navigate, pushToast } from "../store";
 
 export function DigestView() {
   const { data, error, stats } = useDigest();
   const busyTask = useSignal("");
+  const weeklyBusy = useSignal(false);
 
   if (error.value) {
     return (
@@ -69,6 +70,20 @@ export function DigestView() {
     }
   };
 
+  const writeWeekly = async () => {
+    weeklyBusy.value = true;
+    try {
+      const result = await api.writeWeekly();
+      pushToast(`Weekly review ${result.week}`);
+      navigate({ name: "note", path: result.path });
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      weeklyBusy.value = false;
+    }
+  };
+
   if (stats.value?.welcome_only) {
     return (
       <div class="onboarding">
@@ -113,6 +128,14 @@ export function DigestView() {
         <h1>Digest {digest.date}</h1>
         <button class="button ghost" type="button" onClick={downloadDigest}>
           Export .md
+        </button>
+        <button
+          class="button ghost"
+          type="button"
+          disabled={weeklyBusy.value}
+          onClick={() => void writeWeekly()}
+        >
+          {weeklyBusy.value ? "Writing…" : "Weekly review"}
         </button>
       </div>
 

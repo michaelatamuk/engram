@@ -44,6 +44,10 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     sync.add_argument("--message", default="")
     git.set_defaults(func=integrations._cmd_git)
 
+    sub.add_parser(
+        "weekly", help="write this week's review note"
+    ).set_defaults(func=integrations._cmd_weekly)
+
     watch = sub.add_parser("watch", help="re-index when the vault changes")
     watch.add_argument("--interval", type=float, default=2.0)
     watch.add_argument("--once", action="store_true", help="poll once and exit")
