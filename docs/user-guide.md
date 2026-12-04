@@ -73,6 +73,8 @@ meetings link back to their note and show the location.
 **Weekly review** on the digest writes `reviews/week-YYYY-Www.md` (or run
 `engram weekly`). The note collects this week's notes, open tasks, stale
 personal facts, due reviews and vault-health counts in one markdown file.
+Turn on **Notes and indexing → Weekly review note** to write it automatically
+every Monday after the digest time while `engram serve` is running.
 
 ## Search and ask
 

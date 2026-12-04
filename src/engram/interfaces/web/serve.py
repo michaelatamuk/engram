@@ -42,6 +42,30 @@ def _daily_digest(cfg: Settings, stop: threading.Event | None = None) -> None:
             return
 
 
+def _weekly_loop(cfg: Settings, stop: threading.Event | None = None) -> None:
+    """Write one weekly review note on Monday after the digest time."""
+    stop = stop or threading.Event()
+    while not stop.is_set():
+        try:
+            current = load_config(home=cfg.home)
+            now = datetime.now(UTC).astimezone()
+            with closing(sqlite.connect(current.db_path)) as conn:
+                last = meta_store.meta_get(conn, "weekly.last") or ""
+            if current.weekly_review and api.weekly_review_due(
+                now, last, current.digest_time
+            ):
+                api.weekly_review(current)
+                iso = now.isocalendar()
+                week = f"{iso.year}-W{iso.week:02d}"
+                with closing(sqlite.connect(current.db_path)) as conn:
+                    meta_store.meta_set(conn, "weekly.last", week)
+                    conn.commit()
+        except Exception:  # noqa: BLE001 - a review must not stop the app
+            pass
+        if stop.wait(60):
+            return
+
+
 def _notify_due(now: datetime, sent: str, at: str) -> bool:
     return sent != now.date().isoformat() and now.strftime("%H:%M") >= at
 
@@ -156,6 +180,10 @@ def serve(
             target=_daily_digest, args=(cfg, stop), daemon=True
         ).start()
         print("digest     one note a day")
+
+    threading.Thread(target=_weekly_loop, args=(cfg, stop), daemon=True).start()
+    if cfg.weekly_review:
+        print(f"weekly     Mondays after {cfg.digest_time}")
 
     threading.Thread(target=_research_loop, args=(cfg, stop), daemon=True).start()
     threading.Thread(target=_email_loop, args=(cfg, stop), daemon=True).start()

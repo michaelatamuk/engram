@@ -101,6 +101,7 @@ settings keys and canonical routes are unchanged; see
 - Weekly review: **Weekly review** on the digest, `engram weekly` and
   `POST /api/weekly` write `reviews/week-YYYY-Www.md` with the week's notes,
   open tasks, stale facts, due reviews and vault-health counts.
+  `notes.weekly_review` writes it automatically on Monday after the digest time.
 - Git sync UX: **Settings → Git sync** shows branch, remote, changed files and
   ahead/behind counts, then offers Commit, Pull, Push and Sync now. Pull uses
   `--ff-only`; a diverged branch stops instead of merging. `engram git`

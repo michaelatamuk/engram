@@ -130,7 +130,10 @@ from .application.knowledge.personal_review import (  # noqa: F401
 )
 from .application.knowledge.task_actions import complete_task  # noqa: F401
 from .application.knowledge.timeline import timeline  # noqa: F401
-from .application.knowledge.weekly import weekly_review  # noqa: F401
+from .application.knowledge.weekly import (  # noqa: F401
+    weekly_review,
+    weekly_review_due,
+)
 from .application.library.captures import (  # noqa: F401
     ATTACHMENT_LIMIT,
     ATTACHMENT_SUFFIXES,

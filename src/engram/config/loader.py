@@ -58,6 +58,7 @@ class Settings:
     answer_language: str
     daily_digest: bool
     digest_time: str
+    weekly_review: bool
     allowed_hosts: str
     trust_proxy: bool
     rate_limit: int
@@ -173,6 +174,7 @@ def load(home: Path | None = None) -> Settings:
         answer_language=values["answer_language"],
         daily_digest=values["daily_digest"],
         digest_time=values["digest_time"],
+        weekly_review=values["weekly_review"],
         allowed_hosts=values["allowed_hosts"],
         trust_proxy=values["trust_proxy"],
         rate_limit=values["rate_limit"],

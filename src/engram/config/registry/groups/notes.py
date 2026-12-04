@@ -53,6 +53,17 @@ NOTES_SETTINGS: tuple[Setting, ...] = (
         env="ENGRAM_DIGEST_TIME",
     ),
     Setting(
+        key="notes.weekly_review",
+        field="weekly_review",
+        label="Weekly review note",
+        help="Write a review note every Monday after the digest time.",
+        group="Notes and indexing",
+        kind="bool",
+        default=False,
+        env="ENGRAM_WEEKLY_REVIEW",
+        impact="Takes effect while engram serve is running.",
+    ),
+    Setting(
         key="notes.passage_size",
         field="chunk_size",
         label="Passage size",

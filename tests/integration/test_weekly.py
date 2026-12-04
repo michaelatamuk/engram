@@ -38,6 +38,23 @@ class WeeklyReviewTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
+    def test_due_only_on_monday_after_the_time(self):
+        monday = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+        self.assertTrue(api.weekly_review_due(monday, "", "08:00"))
+        self.assertFalse(
+            api.weekly_review_due(
+                datetime(2026, 12, 7, 7, 59, tzinfo=UTC), "", "08:00"
+            )
+        )
+        self.assertFalse(
+            api.weekly_review_due(
+                datetime(2026, 12, 8, 9, 0, tzinfo=UTC), "", "08:00"
+            )
+        )
+        self.assertFalse(
+            api.weekly_review_due(monday, "2026-W50", "08:00")
+        )
+
     def test_weekly_review_note_has_the_sections(self):
         result = api.weekly_review(self.cfg)
 

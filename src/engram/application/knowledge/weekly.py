@@ -16,6 +16,15 @@ from .hygiene import report as hygiene_report
 from .personal_review import stale_facts
 
 
+def weekly_review_due(
+    now: datetime, last: str, at: str = "08:00"
+) -> bool:
+    if now.weekday() != 0 or now.strftime("%H:%M") < at:
+        return False
+    iso = now.isocalendar()
+    return last != f"{iso.year}-W{iso.week:02d}"
+
+
 def _range(today: date) -> tuple[date, date, str]:
     start = today - timedelta(days=today.weekday())
     end = start + timedelta(days=6)
