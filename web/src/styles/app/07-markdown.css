@@ -4,6 +4,30 @@
   line-height: 1.7;
 }
 
+.link-preview {
+  position: fixed;
+  z-index: 80;
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+.link-preview strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.link-preview p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .markdown h1 {
   font-size: 24px;
   margin: 20px 0 10px;

@@ -1,3 +1,4 @@
+import { useSignal } from "@preact/signals";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useEffect, useRef } from "preact/hooks";
@@ -34,6 +35,15 @@ export function renderMarkdown(text: string): string {
 
 export function Markdown({ text }: { text: string }) {
   const host = useRef<HTMLDivElement>(null);
+  const preview = useSignal<{
+    path: string;
+    title: string;
+    body: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const showTimer = useRef<number | undefined>(undefined);
+  const hideTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const raw = window.location.hash.replace(/^#/, "");
@@ -105,6 +115,74 @@ export function Markdown({ text }: { text: string }) {
   useEffect(() => {
     const node = host.current;
     if (!node) return;
+    let cancelled = false;
+
+    const show = (link: HTMLAnchorElement) => {
+      const path = link.dataset.path;
+      if (!path) return;
+      window.clearTimeout(hideTimer.current);
+      window.clearTimeout(showTimer.current);
+      showTimer.current = window.setTimeout(() => {
+        void api
+          .note(path)
+          .then((note) => {
+            if (cancelled) return;
+            const rect = link.getBoundingClientRect();
+            const title =
+              note.text
+                .split("\n")
+                .find((line) => line.startsWith("# "))
+                ?.replace(/^#\s+/, "") ||
+              path.split("/").pop()?.replace(/\.md$/i, "") ||
+              path;
+            preview.value = {
+              path,
+              title,
+              body: note.text.replace(/^#.*$/gm, "").trim().slice(0, 240),
+              x: Math.min(rect.left, window.innerWidth - 340),
+              y: Math.min(rect.bottom + 8, window.innerHeight - 180),
+            };
+          })
+          .catch(() => undefined);
+      }, 160);
+    };
+    const hide = () => {
+      window.clearTimeout(showTimer.current);
+      hideTimer.current = window.setTimeout(() => {
+        preview.value = null;
+      }, 120);
+    };
+    const onOver = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest(
+        "a.wikilink",
+      ) as HTMLAnchorElement | null;
+      if (link) show(link);
+    };
+    const onOut = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest(
+        "a.wikilink",
+      ) as HTMLAnchorElement | null;
+      if (link) hide();
+    };
+    const onScroll = () => {
+      preview.value = null;
+    };
+    node.addEventListener("mouseover", onOver);
+    node.addEventListener("mouseout", onOut);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(showTimer.current);
+      window.clearTimeout(hideTimer.current);
+      node.removeEventListener("mouseover", onOver);
+      node.removeEventListener("mouseout", onOut);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
     const onClick = (event: MouseEvent) => {
       const link = (event.target as HTMLElement).closest(
         "a.wikilink",
@@ -126,11 +204,23 @@ export function Markdown({ text }: { text: string }) {
   }, []);
 
   return (
-    <div
-      ref={host}
-      class="markdown"
-      // Sanitised immediately above; never pass raw input to this prop.
-      dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }}
-    />
+    <>
+      <div
+        ref={host}
+        class="markdown"
+        // Sanitised immediately above; never pass raw input to this prop.
+        dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }}
+      />
+      {preview.value ? (
+        <div
+          class="link-preview"
+          role="tooltip"
+          style={{ left: `${preview.value.x}px`, top: `${preview.value.y}px` }}
+        >
+          <strong>{preview.value.title}</strong>
+          <p class="muted">{preview.value.body}</p>
+        </div>
+      ) : null}
+    </>
   );
 }

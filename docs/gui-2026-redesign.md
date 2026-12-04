@@ -54,6 +54,7 @@ These changes are on `main` and are already reflected in tests:
 - note actions sit after the reading content in view mode;
 - Focus on a note or reader hides the shell and `Esc` restores it;
 - answer citations `[1]` are inline buttons that open and highlight the source;
+- hovering a wikilink shows a compact title/excerpt preview;
 - Notes empty state offers **Clear filters**; view/save/layout controls are
   collapsed behind **Views and layout**;
 - the top bar has a global search field on desktop;
@@ -93,8 +94,8 @@ web/vite.config.ts
 The following are still specification, not current behaviour:
 
 - contextual inspector;
-- margin notes and hover previews (inline citations, focus mode and prose
-  scale are shipped);
+- margin notes (inline citations, hover previews, focus mode and prose scale
+  are shipped);
 - per-route empty/error copy;
 - settings index/search.
 
