@@ -187,6 +187,15 @@ class WebRoutesTest(unittest.TestCase):
         self.assertIn("text/calendar", response.headers["content-type"])
         self.assertIn("BEGIN:VCALENDAR", response.text)
 
+    def test_git_status_route(self):
+        status, payload = self._get("/api/git")
+        self.assertEqual(status, 200, payload)
+        self.assertFalse(payload["enabled"])
+
+        status, error = self._post("/api/git/commit", {})
+        self.assertEqual(status, 400, error)
+        self.assertIn("git repository", error["error"])
+
     def test_export_site_zip(self):
         response = self.client.get("/api/export/site", headers=_auth())
 

@@ -3760,6 +3760,150 @@
         }
       }
     },
+    "/api/git": {
+      "get": {
+        "summary": "Git status for the vault",
+        "operationId": "git_status_api_git_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/git/commit": {
+      "post": {
+        "summary": "Commit vault changes",
+        "operationId": "git_commit_api_git_commit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GitCommitRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitCommitResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/git/pull": {
+      "post": {
+        "summary": "Fast-forward the vault from its remote",
+        "operationId": "git_pull_api_git_pull_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitActionResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/git/push": {
+      "post": {
+        "summary": "Push vault commits",
+        "operationId": "git_push_api_git_push_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitActionResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/git/sync": {
+      "post": {
+        "summary": "Commit, fast-forward and push",
+        "operationId": "git_sync_api_git_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GitCommitRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitSyncResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/attachment": {
       "get": {
         "summary": "Serve an attachment",
@@ -5213,6 +5357,129 @@
           "trashed"
         ],
         "title": "ForgetResponse"
+      },
+      "GitActionResult": {
+        "properties": {
+          "output": {
+            "type": "string",
+            "title": "Output"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GitStatus"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "output",
+          "status"
+        ],
+        "title": "GitActionResult"
+      },
+      "GitCommitRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "GitCommitRequest"
+      },
+      "GitCommitResult": {
+        "properties": {
+          "committed": {
+            "type": "boolean",
+            "title": "Committed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GitStatus"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "committed",
+          "message",
+          "status"
+        ],
+        "title": "GitCommitResult"
+      },
+      "GitStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "branch": {
+            "type": "string",
+            "title": "Branch",
+            "default": ""
+          },
+          "remote": {
+            "type": "string",
+            "title": "Remote",
+            "default": ""
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed",
+            "default": []
+          },
+          "ahead": {
+            "type": "integer",
+            "title": "Ahead",
+            "default": 0
+          },
+          "behind": {
+            "type": "integer",
+            "title": "Behind",
+            "default": 0
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "GitStatus"
+      },
+      "GitSyncResult": {
+        "properties": {
+          "committed": {
+            "type": "boolean",
+            "title": "Committed"
+          },
+          "pull": {
+            "type": "string",
+            "title": "Pull"
+          },
+          "push": {
+            "type": "string",
+            "title": "Push"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GitStatus"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "committed",
+          "pull",
+          "push",
+          "status"
+        ],
+        "title": "GitSyncResult"
       },
       "GraphEdge": {
         "properties": {

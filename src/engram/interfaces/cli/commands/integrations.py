@@ -87,6 +87,36 @@ def _cmd_ics(args) -> int:
     return 0
 
 
+def _cmd_git(args) -> int:
+    cfg = config.load()
+    action = args.git_command or "status"
+    if action == "commit":
+        result = api.git_commit(cfg, args.message)
+        state = "committed" if result["committed"] else "nothing to commit"
+        print(f"{state}: {result['message']}")
+    elif action == "pull":
+        print(api.git_pull(cfg)["output"] or "already up to date")
+    elif action == "push":
+        print(api.git_push(cfg)["output"] or "pushed")
+    elif action == "sync":
+        result = api.git_sync(cfg, args.message)
+        print(f"committed: {result['committed']}")
+        print(result["pull"] or "pull: up to date")
+        print(result["push"] or "push: done")
+    status = api.git_status(cfg)
+    if not status["enabled"]:
+        print("the vault is not a git repository")
+        return 0
+    print(
+        f"branch {status['branch']}  remote {status['remote'] or '-'}  "
+        f"ahead {status['ahead']}  behind {status['behind']}  "
+        f"changed {len(status['changed'])}"
+    )
+    for path in status["changed"][:20]:
+        print(f"  {path}")
+    return 0
+
+
 def _cmd_email(args) -> int:
     cfg = config.load()
     result = api.pull_email(cfg, args.limit)

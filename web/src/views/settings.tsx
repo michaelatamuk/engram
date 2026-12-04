@@ -12,6 +12,7 @@ import { BookmarkletPanel } from "../components/settings/bookmarklet";
 import { CalendarPanel } from "../components/settings/calendar";
 import { DailyPanel } from "../components/settings/daily";
 import { EmailPanel } from "../components/settings/email";
+import { GitPanel } from "../components/settings/git-sync";
 import { HygienePanel } from "../components/settings/hygiene";
 import { ImportPanel } from "../components/settings/imports";
 import { MemoryPanel } from "../components/settings/memory";
@@ -60,6 +61,7 @@ export function SettingsView() {
       <CalendarPanel />
       <ImportPanel />
       <EmailPanel />
+      <GitPanel />
       <BookmarkletPanel />
       <SavedSearchesPanel />
       <SharedLinksPanel />

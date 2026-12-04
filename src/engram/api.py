@@ -185,6 +185,21 @@ from .application.operations.feedback import (  # noqa: F401
     record_feedback,
     verify_answer,
 )
+from .application.operations.git_sync import (
+    commit as git_commit,  # noqa: F401
+)
+from .application.operations.git_sync import (
+    pull as git_pull,  # noqa: F401
+)
+from .application.operations.git_sync import (
+    push as git_push,  # noqa: F401
+)
+from .application.operations.git_sync import (
+    status as git_status,  # noqa: F401
+)
+from .application.operations.git_sync import (
+    sync as git_sync,  # noqa: F401
+)
 from .application.operations.jobs import (  # noqa: F401
     _job_update,
     _run_reindex,

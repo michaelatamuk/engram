@@ -4,6 +4,7 @@ import { jobsApi } from "./endpoints/jobs";
 import { curationApi } from "./endpoints/curation";
 import { dailyApi } from "./endpoints/daily";
 import { emailApi } from "./endpoints/email";
+import { gitApi } from "./endpoints/git";
 import { hygieneApi } from "./endpoints/hygiene";
 import { importsApi } from "./endpoints/imports";
 import { memoryApi } from "./endpoints/memory";
@@ -32,4 +33,5 @@ export const api = {
   ...tasksApi,
   ...emailApi,
   ...sharesApi,
+  ...gitApi,
 };

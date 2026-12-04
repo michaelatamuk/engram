@@ -33,6 +33,17 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     email.add_argument("--limit", type=int, default=None)
     email.set_defaults(func=integrations._cmd_email)
 
+    git = sub.add_parser("git", help="vault git status and sync")
+    actions = git.add_subparsers(dest="git_command")
+    actions.add_parser("status", help="show branch, remote and changes")
+    commit = actions.add_parser("commit", help="commit vault changes")
+    commit.add_argument("--message", default="")
+    actions.add_parser("pull", help="fast-forward from the remote")
+    actions.add_parser("push", help="push commits")
+    sync = actions.add_parser("sync", help="commit, pull and push")
+    sync.add_argument("--message", default="")
+    git.set_defaults(func=integrations._cmd_git)
+
     watch = sub.add_parser("watch", help="re-index when the vault changes")
     watch.add_argument("--interval", type=float, default=2.0)
     watch.add_argument("--once", action="store_true", help="poll once and exit")

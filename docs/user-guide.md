@@ -145,6 +145,22 @@ search, model, indexing and server settings with an impact sentence before a
 change that re-analyses passages. Secrets are write-only. `engram config` does
 the same from a terminal. `settings.toml` lives in `ENGRAM_HOME`.
 
+## Git sync
+
+If the vault is a git repository, **Settings → Git sync** shows the branch,
+remote, changed files and ahead/behind counts. It can **Commit**, **Pull**,
+**Push** and **Sync now** (commit, fast-forward pull, push). Pull uses
+`--ff-only`, so a diverged branch stops with an error instead of creating a
+merge commit.
+
+```bash
+engram git status
+engram git commit --message "daily notes"
+engram git pull
+engram git push
+engram git sync
+```
+
 ## Backup and export
 
 ```bash

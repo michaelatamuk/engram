@@ -258,7 +258,9 @@ turn the vault into a scoped, auditable long-term memory.
 
 - [ ] **T1 - Git sync UX, not a new protocol.** Depends: ADR-0006. `L`. Exit:
   two devices edit offline, reconnect, see a conflict panel, lose no data;
-  1,000 files/1 GB sync <5 min; index rebuilds. No CRDT.
+  1,000 files/1 GB sync <5 min; index rebuilds. No CRDT. Branch/remote status,
+  commit, ff-only pull, push and Sync now are on `main`; a visual conflict
+  panel and offline queue are open.
 - [ ] **T2 - Encrypted backup/remote.** Depends: T1, backup. `M`. Exit: clean
   machine restore; no plaintext in the remote; key recovery and rotation; threat
   model documented.

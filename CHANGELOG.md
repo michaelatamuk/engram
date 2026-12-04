@@ -89,6 +89,10 @@ settings keys and canonical routes are unchanged; see
   Settings → Calendar export tasks and annual reminders as iCalendar. Calendar
   apps can subscribe through a revocable feed token created in Settings; the
   token is stored as a hash and grants access only to the calendar feed.
+- Git sync UX: **Settings → Git sync** shows branch, remote, changed files and
+  ahead/behind counts, then offers Commit, Pull, Push and Sync now. Pull uses
+  `--ff-only`; a diverged branch stops instead of merging. `engram git`
+  exposes the same actions.
 - Static site export: `engram export --site out.zip` and **Settings → Export
   site** write an index plus one HTML page per note. Wikilinks are rewritten to
   exported pages, missing targets become plain text, duplicate note names get

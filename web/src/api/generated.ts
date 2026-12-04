@@ -1651,6 +1651,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/git": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Git status for the vault */
+        get: operations["git_status_api_git_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/git/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit vault changes */
+        post: operations["git_commit_api_git_commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/git/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fast-forward the vault from its remote */
+        post: operations["git_pull_api_git_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/git/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Push vault commits */
+        post: operations["git_push_api_git_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/git/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit, fast-forward and push */
+        post: operations["git_sync_api_git_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attachment": {
         parameters: {
             query?: never;
@@ -2370,6 +2455,78 @@ export interface components {
             path: string;
             /** Trashed */
             trashed: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GitActionResult */
+        GitActionResult: {
+            /** Output */
+            output: string;
+            status: components["schemas"]["GitStatus"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** GitCommitRequest */
+        GitCommitRequest: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GitCommitResult */
+        GitCommitResult: {
+            /** Committed */
+            committed: boolean;
+            /** Message */
+            message: string;
+            status: components["schemas"]["GitStatus"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** GitStatus */
+        GitStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Branch
+             * @default
+             */
+            branch: string;
+            /**
+             * Remote
+             * @default
+             */
+            remote: string;
+            /**
+             * Changed
+             * @default []
+             */
+            changed: string[];
+            /**
+             * Ahead
+             * @default 0
+             */
+            ahead: number;
+            /**
+             * Behind
+             * @default 0
+             */
+            behind: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GitSyncResult */
+        GitSyncResult: {
+            /** Committed */
+            committed: boolean;
+            /** Pull */
+            pull: string;
+            /** Push */
+            push: string;
+            status: components["schemas"]["GitStatus"];
         } & {
             [key: string]: unknown;
         };
@@ -7127,6 +7284,132 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    git_status_api_git_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitStatus"];
+                };
+            };
+        };
+    };
+    git_commit_api_git_commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GitCommitRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitCommitResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    git_pull_api_git_pull_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitActionResult"];
+                };
+            };
+        };
+    };
+    git_push_api_git_push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitActionResult"];
+                };
+            };
+        };
+    };
+    git_sync_api_git_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GitCommitRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitSyncResult"];
                 };
             };
             /** @description Validation Error */
