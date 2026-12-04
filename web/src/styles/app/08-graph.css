@@ -13,6 +13,16 @@
   pointer-events: none;
 }
 
+.graph .node-label.hub {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.graph .node-label.selected {
+  fill: var(--accent-text);
+  font-weight: 600;
+}
+
 .graph-empty {
   max-width: 680px;
   margin-top: var(--space-5);
@@ -29,12 +39,22 @@
 
 .graph line {
   stroke: var(--line);
-  stroke-width: 1.5;
+  stroke-width: 1;
+  opacity: 0.9;
+}
+
+.graph line.active {
+  stroke: var(--accent-text);
+  stroke-width: 1.4;
+  opacity: 0.65;
 }
 
 .graph .node {
   fill: var(--accent-text);
   cursor: pointer;
+  transition:
+    r 120ms var(--ease),
+    fill 120ms var(--ease);
 }
 
 .graph .node:hover {

@@ -8,7 +8,7 @@ import { Page } from "../components/app/page";
 import { GraphCanvas } from "../components/graph/canvas";
 import { NeighbourhoodPanel } from "../components/graph/panel";
 import type { Placement } from "../lib/graph-layout";
-import { ring } from "../lib/graph-layout";
+import { layout } from "../lib/graph-layout";
 import { navigate } from "../store";
 
 export function GraphView({ path }: { path: string }) {
@@ -109,7 +109,7 @@ export function GraphView({ path }: { path: string }) {
     );
   }
 
-  const { points } = ring(placements.value);
+  const { points, degree } = layout(placements.value, edges.value);
   const neighbours = path ? data.value.nodes : [];
 
   return (
@@ -130,6 +130,7 @@ export function GraphView({ path }: { path: string }) {
           placements={placements.value}
           edges={edges.value}
           path={path}
+          degree={degree}
         />
 
         {path ? <NeighbourhoodPanel neighbours={neighbours} /> : null}

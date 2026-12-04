@@ -86,7 +86,7 @@ already keep.
 | | |
 |:--:|:--:|
 | <strong>Find what you meant</strong><br><img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <strong>See how notes connect</strong><br><img src="docs/images/graph.png" width="440" alt="Link explorer: the neighbourhood around a note and its connections"> |
-| <strong>Today, in one place</strong><br><img src="docs/images/today.png" width="440" alt="Today: open tasks, due dates and reviews"> | <strong>Read once, remember later</strong><br><img src="docs/images/reader.png" width="440" alt="Reader: article, highlights and comments"> |
+| <strong>Everything you need today, in one place</strong><br><img src="docs/images/today.png" width="440" alt="Today: open tasks, due dates and reviews"> | <strong>Read once, remember later</strong><br><img src="docs/images/reader.png" width="440" alt="Reader: article, highlights and comments"> |
 
 ## Is engram for you?
 
