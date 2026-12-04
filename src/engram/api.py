@@ -78,7 +78,6 @@ from .application.curation.proposals import (  # noqa: F401
     reject_proposal,
 )
 from .application.knowledge.calendar import calendar_ics  # noqa: F401
-from .application.knowledge.notify import notify_text  # noqa: F401
 from .application.knowledge.digest import (  # noqa: F401
     DIGEST_DIR,
     _active_projects,
@@ -106,6 +105,7 @@ from .application.knowledge.links import (  # noqa: F401
     neighbourhood,
     outgoing,
 )
+from .application.knowledge.notify import notify_text  # noqa: F401
 from .application.knowledge.personal import (  # noqa: F401
     forget_fact,
     recall_facts,
