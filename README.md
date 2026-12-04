@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/search.png" width="920" alt="engram search: one global field, grouped results, cited-answer action">
+  <img src="docs/images/hero.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
 </p>
 
 <p align="center">
@@ -53,10 +53,6 @@
 
 You already have the notes. engram makes them answer back.
 
-<p align="center">
-  <img src="docs/images/why-engram.svg" width="920" alt="Your markdown folder becomes searchable memory with engram">
-</p>
-
 - **Search that understands meaning.** Exact words and semantic matches in one
   ranked list. Narrow with `tag:`, `path:`, `after:`.
 - **Answers with receipts.** Generate a cited answer; every claim links to the
@@ -83,9 +79,11 @@ folder you already keep.
 
 ## See it
 
-| Today | Notes | Library |
-|:--:|:--:|:--:|
-| <img src="docs/images/today.png" width="272" alt="Today: tasks, reviews and what to revisit"> | <img src="docs/images/notes.png" width="272" alt="Notes: titles, filters and saved views"> | <img src="docs/images/reader.png" width="272" alt="Library: read, highlight and comment in place"> |
+| Search | Today |
+|:--:|:--:|
+| <img src="docs/images/search.png" width="440" alt="Search: one global field, grouped results and cited-answer action"> | <img src="docs/images/today.png" width="440" alt="Today: tasks, reviews and what to revisit"> |
+| **Notes** | **Library** |
+| <img src="docs/images/notes.png" width="440" alt="Notes: titles, filters and saved views"> | <img src="docs/images/reader.png" width="440" alt="Library: read, highlight and comment in place"> |
 
 ## Is engram for you?
 
