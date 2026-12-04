@@ -79,6 +79,18 @@ class ReadingSaveResponse(Model):
     error: str | None = None
 
 
+class FeedRefreshRequest(Model):
+    url: str = ""
+    limit: int = 10
+
+
+class FeedRefreshResponse(Model):
+    feed: str = ""
+    imported: int = 0
+    skipped: int = 0
+    error: str | None = None
+
+
 class ReadingStatusResponse(Model):
     path: str | None = None
     name: str | None = None
@@ -162,6 +174,8 @@ class ReviewAnswerRequest(Body):
 
 __all__ = [
     "ExportHighlightResponse",
+    "FeedRefreshRequest",
+    "FeedRefreshResponse",
     "Highlight",
     "HighlightCreateRequest",
     "HighlightCreateResponse",

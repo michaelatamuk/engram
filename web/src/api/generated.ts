@@ -913,6 +913,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feeds/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch unseen entries from a feed */
+        post: operations["feed_refresh_api_feeds_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reading/status": {
         parameters: {
             query?: never;
@@ -2559,6 +2576,43 @@ export interface components {
             sha: string;
             /** Created */
             created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FeedRefreshRequest */
+        FeedRefreshRequest: {
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FeedRefreshResponse */
+        FeedRefreshResponse: {
+            /**
+             * Feed
+             * @default
+             */
+            feed: string;
+            /**
+             * Imported
+             * @default 0
+             */
+            imported: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /** Error */
+            error?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -6109,6 +6163,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadingSaveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_refresh_api_feeds_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FeedRefreshRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedRefreshResponse"];
                 };
             };
             /** @description Validation Error */

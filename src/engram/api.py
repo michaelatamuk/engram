@@ -163,6 +163,7 @@ from .application.library.imports.evernote import import_evernote  # noqa: F401
 from .application.library.imports.folder import import_folder  # noqa: F401
 from .application.library.imports.html_notes import import_html_notes  # noqa: F401
 from .application.library.imports.roam import import_roam  # noqa: F401
+from .application.library.imports.feeds import refresh_feed  # noqa: F401
 from .application.library.imports.sources import import_source  # noqa: F401
 from .application.library.reading import (  # noqa: F401
     add_highlight,

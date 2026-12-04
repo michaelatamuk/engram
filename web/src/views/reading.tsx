@@ -54,6 +54,9 @@ export function ReadingView() {
   const adding = useSignal(false);
   const importInput = useRef<HTMLInputElement>(null);
   const importing = useSignal(false);
+  const feedOpen = useSignal(false);
+  const feedUrl = useSignal("");
+  const feedBusy = useSignal(false);
 
   const load = () =>
     api
@@ -87,6 +90,27 @@ export function ReadingView() {
       error.value = cause instanceof Error ? cause.message : String(cause);
     } finally {
       importing.value = false;
+    }
+  }
+
+  async function fetchFeed() {
+    if (!feedUrl.value.trim()) return;
+    feedBusy.value = true;
+    error.value = "";
+    try {
+      const result = await api.refreshFeed(feedUrl.value.trim());
+      pushToast(
+        `${result.imported} new ${
+          result.imported === 1 ? "article" : "articles"
+        } from ${result.feed}`,
+      );
+      feedUrl.value = "";
+      feedOpen.value = false;
+      await load();
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      feedBusy.value = false;
     }
   }
 
@@ -124,6 +148,15 @@ export function ReadingView() {
             {importing.value ? "Importing…" : "Import file"}
           </button>
           <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              feedOpen.value = !feedOpen.value;
+            }}
+          >
+            {feedOpen.value ? "Close" : "Add feed"}
+          </button>
+          <button
             class="button"
             type="button"
             onClick={() => {
@@ -159,6 +192,36 @@ export function ReadingView() {
         </div>
       }
     >
+      {feedOpen.value ? (
+        <div class="panel">
+          <h2>Add a feed</h2>
+          <div class="toolbar">
+            <input
+              value={feedUrl.value}
+              placeholder="https://example.com/feed.xml"
+              aria-label="Feed URL"
+              onInput={(event) => {
+                feedUrl.value = (event.currentTarget as HTMLInputElement).value;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void fetchFeed();
+                }
+              }}
+            />
+            <button
+              class="button"
+              type="button"
+              disabled={feedBusy.value}
+              onClick={() => void fetchFeed()}
+            >
+              {feedBusy.value ? "Fetching…" : "Fetch latest"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {adding.value ? (
         <div class="panel">
           <h2>Add a page</h2>

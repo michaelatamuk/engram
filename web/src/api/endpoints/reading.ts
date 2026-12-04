@@ -38,6 +38,13 @@ export const readingApi = {
   deleteHighlight: (id: number) =>
     postJson<{ deleted: number }>("/api/highlights/delete", { id }),
   reading: () => getJson<{ items: ReadingItem[] }>("/api/reading"),
+  refreshFeed: (url: string, limit = 10) =>
+    postJson<{
+      feed: string;
+      imported: number;
+      skipped: number;
+      error?: string;
+    }>("/api/feeds/refresh", { url, limit }),
   saveReading: (url: string, author = "") =>
     postJson<{ path: string; duplicate?: boolean; error?: string }>(
       "/api/reading",

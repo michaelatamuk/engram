@@ -1882,6 +1882,51 @@
         }
       }
     },
+    "/api/feeds/refresh": {
+      "post": {
+        "summary": "Fetch unseen entries from a feed",
+        "operationId": "feed_refresh_api_feeds_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FeedRefreshRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedRefreshResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reading/status": {
       "post": {
         "summary": "Set reading status",
@@ -5526,6 +5571,56 @@
           "created"
         ],
         "title": "FactRevision"
+      },
+      "FeedRefreshRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 10
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "FeedRefreshRequest"
+      },
+      "FeedRefreshResponse": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "title": "Feed",
+            "default": ""
+          },
+          "imported": {
+            "type": "integer",
+            "title": "Imported",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "FeedRefreshResponse"
       },
       "FeedRevoked": {
         "properties": {

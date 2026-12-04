@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from . import folder
 from .evernote import import_evernote
+from .feeds import refresh_feed
 from .folder import import_tree
 from .html_notes import import_html_notes
 from .roam import import_roam
@@ -16,4 +17,5 @@ __all__ = [
     "import_roam",
     "import_source",
     "import_tree",
+    "refresh_feed",
 ]

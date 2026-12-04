@@ -6,6 +6,8 @@ from fastapi import APIRouter, Request
 
 from ..... import api
 from ...contracts.reading import (
+    FeedRefreshRequest,
+    FeedRefreshResponse,
     ReadingResponse,
     ReadingSaveRequest,
     ReadingSaveResponse,
@@ -45,6 +47,25 @@ def reading_post(
         return api.save_reading(cfg, url, body.author)
     except RuntimeError as exc:
         return {"error": str(exc)}
+
+
+@router.post(
+    "/api/feeds/refresh",
+    response_model=FeedRefreshResponse,
+    response_model_exclude_none=True,
+    openapi_extra={"summary": "Fetch unseen entries from a feed"},
+)
+def feed_refresh(
+    request: Request, payload: FeedRefreshRequest | None = None
+) -> dict:
+    body = payload or FeedRefreshRequest()
+    url = body.url.strip()
+    if not url:
+        fail(400, "missing feed URL")
+    try:
+        return api.refresh_feed(cfg_of(request), url, body.limit)
+    except RuntimeError as exc:
+        fail(400, str(exc))
 
 
 @router.post(

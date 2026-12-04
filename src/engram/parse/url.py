@@ -77,6 +77,24 @@ def plain_text(raw: str) -> str:
     return " ".join(html.unescape(text).split())
 
 
+def fetch_raw(
+    url: str, max_bytes: int = MAX_BYTES, timeout: float = TIMEOUT
+) -> str:
+    """Return the decoded response body for a public URL."""
+    check_url(url)
+    opener = urllib.request.build_opener(_GuardedRedirect())
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            raw_bytes = response.read(max_bytes + 1)
+            charset = response.headers.get_content_charset() or "utf-8"
+    except urllib.error.URLError as exc:
+        raise EngramError(f"could not fetch {url}: {exc.reason}") from exc
+    if len(raw_bytes) > max_bytes:
+        raise EngramError(f"page is larger than {max_bytes} bytes: {url}")
+    return raw_bytes.decode(charset, errors="replace")
+
+
 def fetch(url: str, max_bytes: int = MAX_BYTES, timeout: float = TIMEOUT) -> tuple[str, str]:
     """Return ``(title, text)`` for a public page."""
     check_url(url)

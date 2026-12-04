@@ -75,7 +75,7 @@ already keep.
 | **Search** | One field on every page. Exact and semantic results, scoped to notes, highlights and tags. |
 | **Answer** | A cited answer for the query, with numbered sources. |
 | **Capture** | Hotkey, share target, voice, URL, email and files; an offline queue. |
-| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks and history, OPML feeds, RSS/Atom files, chat exports, images (OCR when installed), .eml email and .mbox threads become notes with provenance. |
+| **Import** | EPUB books, VTT/SRT transcripts, CSV tables, source files, browser bookmarks and history, OPML and RSS/Atom feeds (files or URLs), chat exports, images (OCR when installed), .eml email and .mbox threads become notes with provenance. |
 | **Write** | Markdown, wikilinks, typed properties, table/board/calendar views, saved views and share links. |
 | **Library and review** | Articles, PDFs, EPUB books and transcripts, highlights and comments, 1/3/7/21/60-day review. |
 | **Today** | Tasks, due dates, repeats, meetings, a weekly review and health checks. |
@@ -269,8 +269,9 @@ open.
 EPUB, VTT/SRT transcripts, CSV, source files, browser bookmarks, OPML and
 RSS/Atom feeds, chat exports, images, .eml email and .mbox threads now import
 as notes. Image OCR runs when the optional `ocr` extra and tesseract are
-installed, and IMAP pulls group repeated subjects into thread notes. Each
-source lands as a note, not a new silo.
+installed, and IMAP pulls group repeated subjects into thread notes. **Add
+feed** fetches unseen RSS/Atom entries into Library. Each source lands as a
+note, not a new silo.
 
 Versions are milestone cuts, not a promise that every item in the plan ships
 before the next tag.
