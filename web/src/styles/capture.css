@@ -1,7 +1,10 @@
 /* ---------------------------------------------------------- capture */
 .capture-button {
-  margin-left: auto;
   font-size: 13px;
+}
+
+.top .button {
+  padding: 7px 10px;
 }
 
 .modal-backdrop {

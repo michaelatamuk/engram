@@ -3,6 +3,7 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { ReviewCard } from "../api/types";
+import { Page } from "../components/app/page";
 import { navigate, pushToast } from "../store";
 
 export function ReviewView() {
@@ -78,8 +79,14 @@ export function ReviewView() {
   });
 
   return (
-    <div class="review-page">
-      <h1>Review</h1>
+    <Page
+      title="Review"
+      description={
+        cards.value.length > 0
+          ? `${cards.value.length} highlight${cards.value.length === 1 ? "" : "s"} due today`
+          : "Spaced repeats of the passages you saved."
+      }
+    >
       {error.value ? <p class="muted">{error.value}</p> : null}
       {finished.value || (!card && total.value === 0) ? (
         <div class="empty">
@@ -89,7 +96,7 @@ export function ReviewView() {
       {card ? (
         <>
           <p class="muted">
-            {Math.min(position.value + 1, cards.value.length)} of{" "}
+            Card {Math.min(position.value + 1, cards.value.length)} of{" "}
             {cards.value.length} today
           </p>
           <div class="panel review-card">
@@ -127,6 +134,6 @@ export function ReviewView() {
           </p>
         </>
       ) : null}
-    </div>
+    </Page>
   );
 }

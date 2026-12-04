@@ -3,6 +3,8 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { GraphEdge, GraphResponse } from "../api/types";
+import { BrowseTabs } from "../components/app/browse-tabs";
+import { Page } from "../components/app/page";
 import { GraphCanvas } from "../components/graph/canvas";
 import { NeighbourhoodPanel } from "../components/graph/panel";
 import type { Placement } from "../lib/graph-layout";
@@ -80,11 +82,11 @@ export function GraphView({ path }: { path: string }) {
 
   if (edges.value.length === 0) {
     return (
-      <div>
-        <h1>{path ? "Link explorer" : "Graph"}</h1>
-        <p class="muted">
-          {data.value.nodes.length} notes · 0 links
-        </p>
+      <Page
+        title={path ? "Link explorer" : "Graph"}
+        tabs={<BrowseTabs />}
+        description={`${data.value.nodes.length} notes · 0 links`}
+      >
         <div class="empty graph-empty">
           <h2>No links yet</h2>
           <p class="muted">
@@ -95,13 +97,6 @@ export function GraphView({ path }: { path: string }) {
             <button
               class="button"
               type="button"
-              onClick={() => navigate({ name: "search", q: "" })}
-            >
-              Search notes
-            </button>
-            <button
-              class="button ghost"
-              type="button"
               onClick={() =>
                 navigate({ name: "notes", where: "", sort: "path" })
               }
@@ -110,7 +105,7 @@ export function GraphView({ path }: { path: string }) {
             </button>
           </div>
         </div>
-      </div>
+      </Page>
     );
   }
 
@@ -118,14 +113,17 @@ export function GraphView({ path }: { path: string }) {
   const neighbours = path ? data.value.nodes : [];
 
   return (
-    <div>
-      <h1>{path ? "Link explorer" : "Graph"}</h1>
-      <p class="muted">
-        {path ? `Around ${path} · ` : ""}
-        {data.value.nodes.length} notes · {edges.value.length} links · click a dot
-        to open
-      </p>
-
+    <Page
+      title={path ? "Link explorer" : "Graph"}
+      tabs={<BrowseTabs />}
+      description={
+        <>
+          {path ? `Around ${path} · ` : ""}
+          {data.value.nodes.length} notes · {edges.value.length} links · click a
+          dot to open
+        </>
+      }
+    >
       <div class={path ? "explorer" : "explorer solo"}>
         <GraphCanvas
           points={points}
@@ -136,6 +134,6 @@ export function GraphView({ path }: { path: string }) {
 
         {path ? <NeighbourhoodPanel neighbours={neighbours} /> : null}
       </div>
-    </div>
+    </Page>
   );
 }

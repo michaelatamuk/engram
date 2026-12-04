@@ -49,7 +49,7 @@ describe("routeTitle", () => {
   });
 
   it("names the main pages", () => {
-    expect(routeTitle({ name: "digest" })).toBe("Digest — engram");
+    expect(routeTitle({ name: "digest" })).toBe("Today — engram");
     expect(routeTitle({ name: "settings" })).toBe("Settings — engram");
     expect(routeTitle({ name: "review" })).toBe("Review — engram");
   });

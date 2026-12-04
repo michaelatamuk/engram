@@ -1,21 +1,18 @@
 import { api } from "../../../api/client";
-import type { NoteResponse } from "../../../api/types";
 import { Markdown } from "../../common/markdown";
 import type { NoteController } from "../../../hooks/use-note";
 
 export function NoteEditPane({
   path,
-  current,
   controller,
 }: {
   path: string;
-  current: NoteResponse;
   controller: Pick<
     NoteController,
-    "note" | "draft" | "mode" | "conflict" | "error" | "save"
+    "note" | "draft" | "conflict" | "error" | "save"
   >;
 }) {
-  const { note, draft, mode, conflict, error, save } = controller;
+  const { note, draft, conflict, error, save } = controller;
 
   return (
     <>
@@ -63,22 +60,6 @@ export function NoteEditPane({
         <div class="preview">
           <Markdown text={draft.value} />
         </div>
-      </div>
-
-      <div class="toolbar">
-        <button class="button" type="button" onClick={save}>
-          Save
-        </button>
-        <button
-          class="button ghost"
-          type="button"
-          onClick={() => {
-            draft.value = current.raw;
-            mode.value = "view";
-          }}
-        >
-          Cancel
-        </button>
       </div>
     </>
   );

@@ -142,6 +142,23 @@ summary {
   .bottom-nav {
     display: flex;
   }
+
+  .top {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .top-search {
+    min-width: 0;
+  }
+
+  .top-search input {
+    padding: 8px 10px;
+  }
+
+  .capture-button {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {

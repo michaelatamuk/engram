@@ -1,5 +1,6 @@
 import type { NoteRow } from "../../api/types";
-import { display, NoteLink } from "./shared";
+import { relativeDate } from "../../lib/dates";
+import { display, NoteLink, noteTitle } from "./shared";
 
 export function NoteTable({
   notes,
@@ -13,7 +14,7 @@ export function NoteTable({
       <table>
         <thead>
           <tr>
-            <th>Note</th>
+            <th>Title</th>
             {columns.map((name) => (
               <th key={name}>{name}</th>
             ))}
@@ -21,17 +22,27 @@ export function NoteTable({
           </tr>
         </thead>
         <tbody>
-          {notes.map((note) => (
-            <tr key={note.path}>
-              <td>
-                <NoteLink path={note.path} />
-              </td>
-              {columns.map((name) => (
-                <td key={name}>{display(note.values[name])}</td>
-              ))}
-              <td class="muted">{note.modified.slice(0, 10)}</td>
-            </tr>
-          ))}
+          {notes.map((note) => {
+            const folder = note.path.split("/").slice(0, -1).join("/");
+            return (
+              <tr key={note.path}>
+                <td class="note-cell">
+                  <NoteLink
+                    path={note.path}
+                    class="note-title"
+                    label={noteTitle(note.path)}
+                  />
+                  {folder ? <span class="note-folder">{folder}</span> : null}
+                </td>
+                {columns.map((name) => (
+                  <td key={name}>{display(note.values[name])}</td>
+                ))}
+                <td class="note-date" title={note.modified}>
+                  {relativeDate(note.modified)}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

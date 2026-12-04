@@ -7,26 +7,20 @@ import { captureOpen, navigate, theme, toggleTheme } from "../../store";
 type NavLink = { label: string; target: Route };
 
 const PRIMARY: NavLink[] = [
-  { label: "Search", target: { name: "search", q: "" } },
+  { label: "Today", target: { name: "digest" } },
   { label: "Notes", target: { name: "notes", where: "", sort: "path" } },
-  { label: "Reading", target: { name: "reading" } },
+  { label: "Library", target: { name: "reading" } },
   { label: "Review", target: { name: "review" } },
-  { label: "Digest", target: { name: "digest" } },
-  { label: "Settings", target: { name: "settings" } },
 ];
 
-const SECONDARY: NavLink[] = [
-  { label: "Highlights", target: { name: "highlights" } },
-  { label: "Tags", target: { name: "tags" } },
-  { label: "Timeline", target: { name: "timeline", tag: "" } },
-  { label: "Graph", target: { name: "graph", path: "" } },
+const UTILITY: NavLink[] = [
+  { label: "Settings", target: { name: "settings" } },
 ];
 
 const MOBILE: NavLink[] = [
-  { label: "Reading", target: { name: "reading" } },
+  { label: "Today", target: { name: "digest" } },
+  { label: "Library", target: { name: "reading" } },
   { label: "Review", target: { name: "review" } },
-  { label: "Settings", target: { name: "settings" } },
-  ...SECONDARY,
 ];
 
 function NavButton({ link, current }: { link: NavLink; current: Route }) {
@@ -37,6 +31,7 @@ function NavButton({ link, current }: { link: NavLink; current: Route }) {
       aria-current={current.name === link.target.name ? "page" : undefined}
       onClick={() => navigate(link.target)}
     >
+      <span class="dot" aria-hidden="true" />
       {link.label}
     </button>
   );
@@ -45,14 +40,39 @@ function NavButton({ link, current }: { link: NavLink; current: Route }) {
 export function SideNav({ current }: { current: Route }) {
   return (
     <aside class="side" aria-label="Primary">
-      <div class="side-brand">engram</div>
+      <button
+        class="side-brand"
+        type="button"
+        title="engram — go to digest"
+        onClick={() => navigate({ name: "digest" })}
+      >
+        <img
+          class="brand-icon"
+          src="/icons/mark-96.png"
+          alt=""
+          width={22}
+          height={22}
+        />
+        <span>engram</span>
+      </button>
       {PRIMARY.map((link) => (
         <NavButton key={link.label} link={link} current={current} />
       ))}
-      <div class="nav-group-label">More</div>
-      {SECONDARY.map((link) => (
-        <NavButton key={link.label} link={link} current={current} />
-      ))}
+      <div class="side-footer">
+        <button
+          class="nav"
+          type="button"
+          onClick={() => {
+            toggleTheme();
+          }}
+        >
+          <span class="dot" aria-hidden="true" />
+          {theme.value === "dark" ? "Light theme" : "Dark theme"}
+        </button>
+        {UTILITY.map((link) => (
+          <NavButton key={link.label} link={link} current={current} />
+        ))}
+      </div>
     </aside>
   );
 }
@@ -66,13 +86,6 @@ export function BottomNav({
 }) {
   return (
     <nav class="bottom-nav" aria-label="Mobile">
-      <button
-        type="button"
-        class={current.name === "search" ? "active" : ""}
-        onClick={() => navigate({ name: "search", q: "" })}
-      >
-        Search
-      </button>
       <button
         type="button"
         class={current.name === "notes" ? "active" : ""}
@@ -95,7 +108,7 @@ export function BottomNav({
         class={current.name === "digest" ? "active" : ""}
         onClick={() => navigate({ name: "digest" })}
       >
-        Digest
+        Today
       </button>
       <button
         type="button"
@@ -140,6 +153,20 @@ export function MobileMenu({
           </button>
         </header>
         {MOBILE.map((link) => (
+          <button
+            type="button"
+            class="nav"
+            key={link.label}
+            onClick={() => {
+              mobileMenu.value = false;
+              navigate(link.target);
+            }}
+          >
+            {link.label}
+          </button>
+        ))}
+        <div class="nav-group-label">App</div>
+        {UTILITY.map((link) => (
           <button
             type="button"
             class="nav"

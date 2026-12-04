@@ -12,6 +12,7 @@ import {
   navigate,
   paletteOpen,
   route,
+  searchFocus,
   searchResults,
   selected,
   startRouter,
@@ -83,12 +84,7 @@ export function useAppShell() {
 
       if (event.key === "/") {
         event.preventDefault();
-        navigate({ name: "search", q: "" });
-        window.setTimeout(
-          () =>
-            document.querySelector<HTMLInputElement>(".searchbar input")?.focus(),
-          0,
-        );
+        searchFocus.value += 1;
         return;
       }
 

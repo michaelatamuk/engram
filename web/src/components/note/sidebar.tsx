@@ -16,12 +16,12 @@ export function NoteSidebar({
   controller: NoteController;
 }) {
   return (
-    <aside>
+    <div class="note-sidebar">
       <NoteTags path={path} current={current} controller={controller} />
       <NoteProperties controller={controller} />
       <NoteHighlights controller={controller} />
       <NoteLinks path={path} current={current} controller={controller} />
       <NoteHistory path={path} controller={controller} />
-    </aside>
+    </div>
   );
 }

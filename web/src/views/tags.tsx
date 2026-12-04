@@ -3,6 +3,8 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { TagCount } from "../api/types";
+import { BrowseTabs } from "../components/app/browse-tabs";
+import { Page } from "../components/app/page";
 import { navigate } from "../store";
 
 export function TagsView() {
@@ -21,8 +23,11 @@ export function TagsView() {
   }, []);
 
   return (
-    <div>
-      <h1>Tags</h1>
+    <Page
+      title="Tags"
+      tabs={<BrowseTabs />}
+      description="Every tag in the vault. Click one to search for it."
+    >
       {error.value ? <p class="muted">{error.value}</p> : null}
       {items.value.length === 0 && !error.value ? (
         <div class="empty">No tags yet. Add one in a note.</div>
@@ -53,6 +58,6 @@ export function TagsView() {
           </p>
         </>
       )}
-    </div>
+    </Page>
   );
 }

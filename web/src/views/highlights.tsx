@@ -3,18 +3,23 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { Highlight } from "../api/types";
+import { BrowseTabs } from "../components/app/browse-tabs";
+import { Page } from "../components/app/page";
 import { navigate } from "../store";
 
 export function HighlightsView() {
   const items = useSignal<Highlight[]>([]);
-  const query = useSignal("");
   const error = useSignal("");
   const group = useSignal<"source" | "date" | "tag">("source");
+  const source = useSignal("");
+  const tag = useSignal("");
+  const period = useSignal("any");
+  const orphaned = useSignal(false);
 
   useEffect(() => {
     let cancelled = false;
     api
-      .highlights(query.value)
+      .highlights()
       .then((data) => {
         if (!cancelled) items.value = data.items;
       })
@@ -26,10 +31,32 @@ export function HighlightsView() {
     return () => {
       cancelled = true;
     };
-  }, [query.value]);
+  }, []);
+
+  const sources = [...new Set(items.value.map((item) => item.path))].sort();
+  const tags = [
+    ...new Set(items.value.flatMap((item) => item.tags ?? [])),
+  ].sort();
+
+  const cutoff =
+    period.value === "any"
+      ? 0
+      : Date.now() - Number(period.value) * 24 * 60 * 60 * 1000;
+  const filtered = items.value.filter((item) => {
+    if (source.value && item.path !== source.value) return false;
+    if (tag.value && !(item.tags ?? []).includes(tag.value)) return false;
+    if (cutoff && new Date(item.created).getTime() < cutoff) return false;
+    if (orphaned.value && !item.orphaned) return false;
+    return true;
+  });
+  const filtering =
+    Boolean(source.value) ||
+    Boolean(tag.value) ||
+    period.value !== "any" ||
+    orphaned.value;
 
   const groups = new Map<string, Highlight[]>();
-  for (const item of items.value) {
+  for (const item of filtered) {
     const key =
       group.value === "source"
         ? item.path
@@ -39,38 +66,104 @@ export function HighlightsView() {
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
 
-  return (
-    <div>
-      <h1>Highlights</h1>
-      <div class="toolbar">
-        <input
-          value={query.value}
-          placeholder="Filter highlights…"
-          aria-label="Filter highlights"
-          onInput={(event) => {
-            query.value = (event.currentTarget as HTMLInputElement).value;
-          }}
-        />
-        <button
-          class="chip filter"
-          type="button"
-          onClick={() => {
-            group.value =
-              group.value === "source"
-                ? "date"
-                : group.value === "date"
-                  ? "tag"
-                  : "source";
-          }}
-        >
-          Group by {group.value === "source" ? "date" : group.value === "date" ? "tag" : "source"}
-        </button>
-      </div>
+  const clear = () => {
+    source.value = "";
+    tag.value = "";
+    period.value = "any";
+    orphaned.value = false;
+  };
 
+  return (
+    <Page
+      title="Highlights"
+      tabs={<BrowseTabs />}
+      description="Passages you marked while reading. Search finds them too."
+      tools={
+        <>
+          <select
+            aria-label="Filter by source"
+            value={source.value}
+            onChange={(event) => {
+              source.value = (event.currentTarget as HTMLSelectElement).value;
+            }}
+          >
+            <option value="">All sources</option>
+            {sources.map((path) => (
+              <option value={path} key={path}>
+                {path}
+              </option>
+            ))}
+          </select>
+          {tags.length > 0 ? (
+            <select
+              aria-label="Filter by tag"
+              value={tag.value}
+              onChange={(event) => {
+                tag.value = (event.currentTarget as HTMLSelectElement).value;
+              }}
+            >
+              <option value="">All tags</option>
+              {tags.map((item) => (
+                <option value={item} key={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <select
+            aria-label="Filter by date"
+            value={period.value}
+            onChange={(event) => {
+              period.value = (event.currentTarget as HTMLSelectElement).value;
+            }}
+          >
+            <option value="any">Any time</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+          <button
+            class="chip filter"
+            type="button"
+            aria-pressed={orphaned.value}
+            onClick={() => {
+              orphaned.value = !orphaned.value;
+            }}
+          >
+            Orphaned
+          </button>
+          <select
+            aria-label="Group highlights by"
+            value={group.value}
+            onChange={(event) => {
+              group.value = (event.currentTarget as HTMLSelectElement)
+                .value as "source" | "date" | "tag";
+            }}
+          >
+            <option value="source">Group by source</option>
+            <option value="date">Group by date</option>
+            <option value="tag">Group by tag</option>
+          </select>
+          {filtering ? (
+            <button class="button ghost" type="button" onClick={clear}>
+              Clear filters
+            </button>
+          ) : null}
+        </>
+      }
+    >
       {error.value ? <p class="muted">{error.value}</p> : null}
       {items.value.length === 0 && !error.value ? (
         <div class="empty">
           No highlights yet. Open a saved page and select a passage.
+        </div>
+      ) : null}
+      {items.value.length > 0 && filtered.length === 0 ? (
+        <div class="empty">
+          <p>No highlights match these filters.</p>
+          <button class="button ghost" type="button" onClick={clear}>
+            Clear filters
+          </button>
         </div>
       ) : null}
 
@@ -110,6 +203,6 @@ export function HighlightsView() {
           ))}
         </section>
       ))}
-    </div>
+    </Page>
   );
 }

@@ -45,9 +45,16 @@ export function App() {
     "timeline",
     "graph",
     "digest",
+    "settings",
   ].includes(current.name);
   const mainClass =
-    current.name === "reader" ? undefined : wide ? "workspace" : "single";
+    current.name === "reader"
+      ? undefined
+      : current.name === "note"
+        ? "note-workspace"
+        : wide
+          ? "workspace"
+          : "single";
 
   return (
     <div class={focusMode.value ? "app focus-mode" : "app"}>

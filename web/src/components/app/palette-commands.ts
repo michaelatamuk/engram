@@ -20,7 +20,17 @@ export const ACTIONS: Item[] = [
       captureOpen.value = true;
     },
   },
-  { label: "Go to digest", run: () => navigate({ name: "digest" }) },
+  { label: "Go to Today", run: () => navigate({ name: "digest" }) },
+  {
+    label: "Go to Highlights",
+    run: () => navigate({ name: "highlights" }),
+  },
+  { label: "Go to Tags", run: () => navigate({ name: "tags" }) },
+  {
+    label: "Go to Timeline",
+    run: () => navigate({ name: "timeline", tag: "" }),
+  },
+  { label: "Go to Graph", run: () => navigate({ name: "graph", path: "" }) },
   {
     label: "Open today's note",
     run: () => {
@@ -32,7 +42,10 @@ export const ACTIONS: Item[] = [
         );
     },
   },
-  { label: "Search notes", run: () => navigate({ name: "search", q: "" }) },
+  {
+    label: "Open search results",
+    run: () => navigate({ name: "search", q: "" }),
+  },
   { label: "Open settings", run: () => navigate({ name: "settings" }) },
   { label: "Toggle theme", run: toggleTheme },
   {

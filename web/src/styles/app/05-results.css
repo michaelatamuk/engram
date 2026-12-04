@@ -21,11 +21,6 @@
   color: var(--accent-text);
 }
 
-.hit.selected {
-  background: var(--surface-2);
-  box-shadow: inset 3px 0 0 var(--accent-text);
-}
-
 .answer-text {
   white-space: pre-wrap;
   font-size: 14px;
@@ -93,8 +88,41 @@ mark.passage {
 }
 
 .table-wrap {
+  max-width: 1200px;
   margin-top: 12px;
   overflow: auto;
+}
+
+.table-wrap tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.table-wrap td.note-cell {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.table-wrap .note-title {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.table-wrap .note-title:hover {
+  text-decoration: underline;
+}
+
+.table-wrap .note-folder {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+
+.table-wrap .note-date {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .table-wrap table {
@@ -137,3 +165,77 @@ mark.passage {
   background: var(--card);
 }
 
+
+.scope-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.scope-tab.on {
+  border-bottom-color: var(--accent-text);
+  color: var(--ink);
+}
+
+.scope-tab .count,
+.search-group .count {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+
+.search-group {
+  margin: var(--space-5) 0;
+}
+
+.search-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 var(--space-3);
+  font-size: 18px;
+}
+
+.search-highlights {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-highlights li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.search-highlights blockquote {
+  margin: 0 0 6px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent-text);
+}
+
+.search-highlights p {
+  margin: 0 0 6px;
+}
+
+.search-highlights a {
+  font: 12px var(--mono);
+  color: var(--muted);
+}

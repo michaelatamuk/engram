@@ -1,6 +1,7 @@
 import { useSignal } from "@preact/signals";
 
 import { api } from "../api/client";
+import { Page } from "../components/app/page";
 import {
   DigestEmpty,
   Meetings,
@@ -40,6 +41,10 @@ export function DigestView() {
   }
 
   const digest = data.value;
+  const dateLabel = new Date(`${digest.date}T12:00:00`).toLocaleDateString(
+    undefined,
+    { weekday: "long", day: "numeric", month: "long" },
+  );
 
   const downloadDigest = async () => {
     const result = await api.exportDigest();
@@ -124,21 +129,25 @@ export function DigestView() {
   }
 
   return (
-    <div>
-      <div class="settings-head">
-        <h1>Digest {digest.date}</h1>
-        <button class="button ghost" type="button" onClick={downloadDigest}>
-          Export .md
-        </button>
-        <button
-          class="button ghost"
-          type="button"
-          disabled={weeklyBusy.value}
-          onClick={() => void writeWeekly()}
-        >
-          {weeklyBusy.value ? "Writing…" : "Weekly review"}
-        </button>
-      </div>
+    <Page
+      title="Today"
+      description={dateLabel}
+      actions={
+        <div class="page-actions">
+          <button class="button ghost" type="button" onClick={downloadDigest}>
+            Export digest
+          </button>
+          <button
+            class="button"
+            type="button"
+            disabled={weeklyBusy.value}
+            onClick={() => void writeWeekly()}
+          >
+            {weeklyBusy.value ? "Writing…" : "Write weekly review"}
+          </button>
+        </div>
+      }
+    >
 
       {digest.tasks.length > 0 ? (
         <OpenTasks
@@ -173,6 +182,6 @@ export function DigestView() {
       {digest.reviews?.length > 0 ? <Reviews items={digest.reviews} /> : null}
 
       <DigestEmpty digest={digest} />
-    </div>
+    </Page>
   );
 }

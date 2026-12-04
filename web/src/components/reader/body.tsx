@@ -49,7 +49,25 @@ export function ReaderBody({
   const { note, highlights, pages, pdfFallback, selectText, selectPdf } =
     controller;
   const article = note.value;
-  const body = article?.text ?? "";
+  const raw = article?.text ?? "";
+  const heading = raw.match(/^#\s+(.+?)\s*\n+/);
+  const body = heading ? raw.slice(heading[0].length) : raw;
+  const title =
+    heading?.[1] ||
+    article?.title ||
+    path.split("/").pop()?.replace(/\.md$/, "") ||
+    "Reading";
+  const shift = heading ? heading[0].length : 0;
+  const shifted = highlights.value.map((item) => {
+    if (!shift || item.start_off == null || item.end_off == null) {
+      return item;
+    }
+    return {
+      ...item,
+      start_off: Math.max(0, item.start_off - shift),
+      end_off: Math.max(0, item.end_off - shift),
+    };
+  });
   const isPdf = path.toLowerCase().endsWith(".pdf");
 
   return (
@@ -69,7 +87,7 @@ export function ReaderBody({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable read-only region for keyboard text selection.
           tabIndex={0}
         >
-          <h1>{article.title || path.split("/").pop()?.replace(/\.md$/, "")}</h1>
+          <h1>{title}</h1>
           {article.url ? (
             <p class="muted">
               <a href={article.url} target="_blank" rel="noreferrer">
@@ -79,7 +97,7 @@ export function ReaderBody({
             </p>
           ) : null}
           <div class="reader-text">
-            {highlighted(body, highlights.value)}
+            {highlighted(body, shifted)}
           </div>
         </article>
       ) : null}

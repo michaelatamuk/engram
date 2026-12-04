@@ -87,6 +87,7 @@ export function pushToast(text: string): void {
 }
 
 export const paletteOpen = signal(false);
+export const searchFocus = signal(0);
 export const helpOpen = signal(false);
 export const captureOpen = signal(false);
 export const focusMode = signal(false);

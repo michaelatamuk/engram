@@ -67,7 +67,7 @@ export function routeTitle(route: Route): string {
   const base = noteName;
   switch (route.name) {
     case "digest":
-      return "Digest — engram";
+      return "Today — engram";
     case "search":
       return route.q ? `Search: ${route.q} — engram` : "Search — engram";
     case "note":
@@ -83,7 +83,7 @@ export function routeTitle(route: Route): string {
     case "notes":
       return "Notes — engram";
     case "reading":
-      return "Reading — engram";
+      return "Library — engram";
     case "reader":
       return `${base(route.path)} — reader — engram`;
     case "highlights":

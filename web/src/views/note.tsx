@@ -25,17 +25,18 @@ export function NoteView({ path }: { path: string }) {
   const current = controller.note.value;
 
   return (
-    <>
-      <NoteEditor
-        path={path}
-        current={current}
-        controller={controller}
-        status={controller.status()}
-      />
-      <details class="panel note-inspector">
-        <summary>Details</summary>
+    <div class="note-layout">
+      <div class="note-main">
+        <NoteEditor
+          path={path}
+          current={current}
+          controller={controller}
+          status={controller.status()}
+        />
+      </div>
+      <aside class="note-inspector">
         <NoteSidebar path={path} current={current} controller={controller} />
-      </details>
-    </>
+      </aside>
+    </div>
   );
 }

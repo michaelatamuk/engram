@@ -19,6 +19,102 @@
   cursor: default;
 }
 
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  cursor: pointer;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] > summary {
+  background: var(--surface-2);
+}
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 210px;
+  display: grid;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 14px 36px color-mix(in srgb, #000 14%, transparent);
+}
+
+.menu-panel button,
+.menu-panel .button {
+  justify-content: flex-start;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-panel button:hover,
+.menu-panel .button:hover {
+  background: var(--surface-2);
+}
+
+.menu-panel .danger {
+  color: var(--danger);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.control select {
+  min-width: 110px;
+  max-width: 220px;
+}
+
+.menu-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu-check:hover {
+  background: var(--surface-2);
+}
+
+.menu-row {
+  display: flex;
+  gap: 6px;
+  padding: 4px 4px 8px;
+}
+
+.menu-row input {
+  min-width: 0;
+  flex: 1;
+}
+
 h1 {
   font-size: 26px;
   margin: 0 0 var(--space-4);
@@ -34,12 +130,11 @@ h1 {
 
 .hit {
   display: block;
-  margin: 0;
-  padding: 10px 8px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -48,12 +143,12 @@ h1 {
 }
 
 .hit:hover {
-  background: var(--surface-2);
+  border-color: var(--control-border);
 }
 
 .hit.selected {
-  background: var(--surface-2);
-  box-shadow: inset 3px 0 0 var(--accent-text);
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
 }
 
 .hit .top-row {

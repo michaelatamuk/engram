@@ -38,38 +38,41 @@ on every platform, infinite dashboard cards, consumer-social patterns.
 These changes are on `main` and are already reflected in tests:
 
 - route-aware browser title via `routeTitle()` in `web/src/router.ts`;
-- the current header brand is **icon-only**; its accessible label is
-  `engram — go to digest`;
-- the wordmark is not repeated in the header: the OS title bar/tab has the app
-  name and the page `H1` has the page name;
-- installed PWA and browser use the same icon-only header, so changing display
-  mode cannot reintroduce a duplicate label;
-- the target adds the wordmark **once** in the rail header or digest masthead,
-  not in the top bar; this is not shipped yet;
+- the brand lockup is **hexagon mark + wordmark** once in the rail header; the
+  mark is unchanged, the wordmark is lighter (15 px / 600);
+- the top bar starts with the global search field; it no longer repeats the
+  brand;
+- installed PWA and browser use the same lockup, so display mode cannot
+  reintroduce a duplicate label;
 - favicon, 192/512/maskable icons, apple touch icon and manifest are served by
   the FastAPI static routes;
 - Search has a visible `h1`, dense rows, real `<a href>` links, `aria-current`
   and sanitized snippets; bulk/table tools are collapsed behind **Search
   tools** only when needed;
-- note actions sit after the reading content in view mode;
+- note title, metadata and actions share the page header; secondary actions
+  live behind **More**, not in a row after the content;
 - Focus on a note or reader hides the shell and `Esc` restores it;
 - answer citations `[1]` are inline buttons that open and highlight the source;
 - hovering a wikilink shows a compact title/excerpt preview;
 - highlights with comments render inline: the quote is marked and a margin pin
   opens the comment popover;
-- Notes empty state offers **Clear filters**; view/save/layout controls are
-  collapsed behind **Views and layout**;
-- the top bar has a global search field on desktop;
-- the sidebar has six primary destinations and a labelled **More** group;
-  decorative dots and the theme item were removed;
+- Notes filters are property/value selects with removable chips; sort, view,
+  columns and saved views share one labelled toolbar; empty state offers
+  **Clear filters**;
+- the top bar has a global search field on every page, desktop and mobile;
+- the sidebar has four primary destinations (Today, Notes, Library, Review)
+  and a separated Settings utility slot; Highlights, Tags, Timeline and Graph
+  are tabs inside Notes, not rail items;
 - Install moved out of the header; Settings already hosts the install action;
 - the manifest has a stable `id`, shortcuts, categories and the new palette;
 - theme switching updates `<meta name="theme-color">` and `color-scheme` is
   declared in `index.html`;
-- icon PNGs were regenerated from the flat mark in the new palette; the header
-  uses a transparent mark and the sidebar carries the wordmark once;
+- icon PNGs keep the existing hexagon mark for the installed/PWA icon and the
+  rail lockup;
 - `/capture` no longer renders the digest behind the modal;
-- the light palette uses tonal surfaces and `--control-border`;
+- the light palette uses brand paper `#F7F5EF`, white cards and white controls;
+  the amber is the lighter brand `#E0A33E`, with darker text accents for
+  contrast;
 - note prose is 16 px / 1.7 with a 72ch cap;
 - the digest empty state respects meetings, saved views and serendipity;
 - Settings no longer prints an absolute path;
@@ -299,19 +302,21 @@ Target:
 ```
 
 - Rail: 72 px collapsed, 240 px expanded; icons plus labels.
-- Five or six top-level groups, not ten equal destinations:
-  - **Search**
+- Four primary destinations and one utility slot — not ten equal links:
+  - **Today** (default; the daily briefing)
   - **Notes**
-  - **Reading**
+  - **Library**
   - **Review**
-  - **Digest**
-  - **Settings**
-  Tags, timeline and graph become secondary entries inside Notes/Search.
+  - **Settings** (separated at the bottom)
+  Highlights, Tags, Timeline and Graph are views inside Notes, exposed by the
+  persistent tab row under the page `H1` (`All notes / Highlights / Tags /
+  Timeline / Graph`). Search is not a nav item: the top-bar field is always
+  visible.
 - Recents and pinned notes live in a labelled section with an empty state.
 - Active nav uses a left indicator and `--accent-soft`, not a floating card.
 - Theme toggle moves to Settings or the command palette.
-- Show the wordmark once, in the rail header or digest masthead.
-- Top bar: mark, global search/command, sync state. Page identity lives in the
+- Show the mark and wordmark once, as a lockup in the rail header.
+- Top bar: global search field, daily note, capture. Page identity lives in the
   view `H1`; do not render both a top-bar title and an `H1` for the same page.
 - The developer status bar is hidden; counts move to a status popover or
   Settings → Health.
@@ -340,7 +345,7 @@ Every route uses the same vertical structure, so the user always knows where
 to look:
 
 ```text
-[ global command button ]        top bar, every page
+[ search field, always visible ] [ Today ] [ Capture ]   top bar, every page
 [ H1 + description ] [ primary action ] [ ⋯ menu ]
 [ filter / sort / view / scope ] same band on every page
 [ content ]
@@ -348,8 +353,11 @@ to look:
 
 Rules:
 
-- The global command button is the only global search/navigation entry. It
-  opens the palette; it is not a second input field.
+- The top-bar search field is the only global search input. It stays visible on
+  every route, including the results page; `/` focuses it and Enter opens
+  results. The results page has no second composer.
+- `Ctrl K` opens the command palette for actions and quick open; it is not a
+  second search field.
 - The page `H1` is the only page title.
 - A page has exactly one primary action, top right.
 - Secondary actions (export, remove view, delete) live in the `⋯` menu.
@@ -365,11 +373,11 @@ Per-page mapping:
 |---|---|---|
 | Search | Ask | search input, filters |
 | Notes | New note | filter, sort, views/layout |
-| Reading | Save URL | status, author, filter |
+| Library | Add page | source, tag, date, status |
 | Highlights | Review due | filter, group |
 | Review | — | — |
 | Tags/Timeline/Graph | — | scope when relevant |
-| Digest | Weekly review | — |
+| Today | Write weekly review | date scope |
 | Settings | Save | search settings |
 
 Mobile: the page header keeps the `H1` and primary action; local filters move
@@ -425,17 +433,17 @@ to a **Filter** button that opens a sheet in the same position on every page.
 
 - Note page: max readable width ~720 px, sticky outline on wide screens.
 - Editor toolbar: text buttons become icon buttons with labels in tooltips.
-- Digest: task/meeting rows use the same dense list language; actions are
+- Today: task/meeting rows use the same dense list language; actions are
   visible on hover/focus.
 - Settings: groups become a two-column layout on wide screens; secrets remain
   write-only; destructive actions use `--danger` and a confirmation panel.
 - Tables and code use `--surface-2` and `--line`; no pure black background.
 
-## 8a. Reading, editor and capture
+## 8a. Library, editor and capture
 
 These are the core loops; they are not secondary screens.
 
-Reading:
+Library and reader:
 
 - prose 16–17 px, 65–75 ch, line-height 1.6–1.7, paragraph rhythm;
 - sticky outline only when it does not reduce the measure;
@@ -472,11 +480,11 @@ timeline, graph and agent memory:
 
 Minimum per surface:
 
-- **Digest** — human date (`Today, Thursday 4 December`), titles not paths,
+- **Today** - human date (`Today, Thursday 4 December`), titles not paths,
   reason/excerpt, action; a real briefing.
 - **Notes** — title, tags, relative modified date, row-level navigation; no
   underlined raw paths.
-- **Reading** — title, author/source, progress, saved date.
+- **Library** — title, author/source, progress, saved date.
 - **Highlights** — quote, source, page/section, review state.
 - **Review** — prompt, source, last result, next interval.
 - **Tags/Timeline** — counts/dates, no empty decorative dots.
@@ -553,7 +561,7 @@ Rules:
 - use a **transparent in-app mark** in the header; keep the opaque background
   only for maskable/home-screen icons;
 - design a 16/24 px variant with heavier strokes and a smaller inner circle;
-- show the wordmark once, in the rail header or digest masthead. Icon-only on
+- show the mark + wordmark lockup once in the rail header. Mark-only on
   every screen removes the brand anchor.
 
 ### 11.2 Regeneration and cache
@@ -591,7 +599,7 @@ manifest: {
   shortcuts: [
     { name: "Search", url: "/search" },
     { name: "Capture", url: "/capture" },
-    { name: "Digest", url: "/" }
+    { name: "Today", url: "/" }
   ],
   share_target: { /* existing POST /share */ }
 }

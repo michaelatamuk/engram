@@ -3,6 +3,7 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { ReadingItem } from "../api/types";
+import { Page } from "../components/app/page";
 import { navigate } from "../store";
 
 export function ReadingView() {
@@ -12,6 +13,7 @@ export function ReadingView() {
   const busy = useSignal(false);
   const error = useSignal("");
   const showDone = useSignal(false);
+  const adding = useSignal(false);
 
   const load = () =>
     api
@@ -47,58 +49,74 @@ export function ReadingView() {
   }
 
   return (
-    <div class="reading-page">
-      <h1>Reading</h1>
-      <p class="muted">
-        Saved pages keep their text in the vault, so the original can disappear.
-        Highlight in the reader; the highlights join search and reviews.
-      </p>
-
-      <div class="panel">
-        <h2>Save a page</h2>
-        <div class="toolbar">
-          <input
-            value={url.value}
-            placeholder="https://…"
-            aria-label="URL to save for reading"
-            onInput={(event) => {
-              url.value = (event.currentTarget as HTMLInputElement).value;
-            }}
-          />
-          <input
-            value={author.value}
-            placeholder="author (optional)"
-            aria-label="Author"
-            onInput={(event) => {
-              author.value = (event.currentTarget as HTMLInputElement).value;
-            }}
-          />
-          <button class="button" type="button" onClick={save} disabled={busy.value}>
-            {busy.value ? "Saving…" : "Save"}
-          </button>
-        </div>
-        {error.value ? (
-          <p class="panel warning" role="alert">
-            {error.value}
-          </p>
-        ) : null}
-      </div>
-
-      <div class="toolbar">
+    <Page
+      title="Library"
+      description="Saved pages and PDFs, stored in the vault. Open one to read and highlight; highlights join search and reviews."
+      actions={
         <button
-          class="button ghost"
+          class="button"
           type="button"
           onClick={() => {
-            showDone.value = !showDone.value;
+            adding.value = !adding.value;
           }}
         >
-          {showDone.value ? "Hide finished" : "Show finished"}
+          {adding.value ? "Close" : "Add page"}
         </button>
-      </div>
+      }
+      tools={
+        <div class="toolbar">
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              showDone.value = !showDone.value;
+            }}
+          >
+            {showDone.value ? "Hide finished" : "Show finished"}
+          </button>
+        </div>
+      }
+    >
+      {adding.value ? (
+        <div class="panel">
+          <h2>Add a page</h2>
+          <div class="toolbar">
+            <input
+              value={url.value}
+              placeholder="https://…"
+              aria-label="URL to save for reading"
+              onInput={(event) => {
+                url.value = (event.currentTarget as HTMLInputElement).value;
+              }}
+            />
+            <input
+              value={author.value}
+              placeholder="author (optional)"
+              aria-label="Author"
+              onInput={(event) => {
+                author.value = (event.currentTarget as HTMLInputElement).value;
+              }}
+            />
+            <button
+              class="button"
+              type="button"
+              onClick={save}
+              disabled={busy.value}
+            >
+              {busy.value ? "Saving…" : "Save"}
+            </button>
+          </div>
+          {error.value ? (
+            <p class="panel warning" role="alert">
+              {error.value}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {items.value.length === 0 ? (
         <div class="empty">
-          Nothing saved yet. Paste a URL above to start reading.
+          Nothing saved yet. Add a page to start your library.
         </div>
       ) : (
         <div class="table-wrap">
@@ -141,6 +159,6 @@ export function ReadingView() {
           </table>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

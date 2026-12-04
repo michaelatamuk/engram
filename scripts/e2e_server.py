@@ -5,6 +5,7 @@ Run from the repository root; it prints nothing and serves on 7855.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -81,10 +82,27 @@ home = Path(tempfile.mkdtemp(prefix="engram-e2e-"))
 vault = home / "vault"
 (vault / "notes").mkdir(parents=True)
 (vault / "reading").mkdir(parents=True)
+(vault / ".engram").mkdir(parents=True)
+(vault / ".engram" / "properties.json").write_text(
+    json.dumps(
+        {
+            "properties": [
+                {
+                    "name": "status",
+                    "type": "select",
+                    "scope": "",
+                    "options": ["active", "done"],
+                }
+            ]
+        }
+    ),
+    encoding="utf-8",
+)
 _write_pdf(vault / "reading" / "visual.pdf")
 
 (vault / "notes" / "atlas.md").write_text(
-    "---\ntags: [atlas]\n---\n# Atlas\n\nAtlas Search replaced the old index.\n\n"
+    "---\ntags: [atlas]\nstatus: active\n---\n# Atlas\n\n"
+    "Atlas Search replaced the old index.\n\n"
     "See [[reading/slow|Slow productivity]].\n\n"
     "![[reading/slow]]\n\n"
     "![[notes/missing]]\n\n"

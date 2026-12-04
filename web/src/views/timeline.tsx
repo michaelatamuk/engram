@@ -3,6 +3,8 @@ import { useEffect } from "preact/hooks";
 
 import { api } from "../api/client";
 import type { TimelineMonth } from "../api/types";
+import { BrowseTabs } from "../components/app/browse-tabs";
+import { Page } from "../components/app/page";
 import { navigate } from "../store";
 
 export function TimelineView({ tag }: { tag: string }) {
@@ -27,8 +29,26 @@ export function TimelineView({ tag }: { tag: string }) {
   }, [tag]);
 
   return (
-    <div>
-      <h1>Timeline {tag ? <span class="muted">· tag:{tag}</span> : null}</h1>
+    <Page
+      title="Timeline"
+      tabs={<BrowseTabs />}
+      description={
+        tag
+          ? `Notes tagged ${tag}, by month.`
+          : "Notes by month of last change."
+      }
+      tools={
+        tag ? (
+          <button
+            class="chip filter"
+            type="button"
+            onClick={() => navigate({ name: "timeline", tag: "" })}
+          >
+            tag:{tag} ×
+          </button>
+        ) : undefined
+      }
+    >
       {error.value ? <p class="muted">{error.value}</p> : null}
       {months.value.length === 0 && !error.value ? (
         <div class="empty">Nothing here yet.</div>
@@ -55,6 +75,6 @@ export function TimelineView({ tag }: { tag: string }) {
           </ul>
         </section>
       ))}
-    </div>
+    </Page>
   );
 }

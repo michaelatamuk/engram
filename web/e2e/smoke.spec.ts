@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("search, read, highlight, review and settings", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Digest/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Today/ })).toBeVisible();
 
   await page
     .getByRole("complementary", { name: "Primary" })
-    .getByRole("button", { name: "Reading", exact: true })
+    .getByRole("button", { name: "Library", exact: true })
     .click();
   await page.getByRole("link", { name: "Slow productivity" }).click();
   await expect(
@@ -55,7 +55,7 @@ test("the phone shell has a bottom bar and a working menu", async ({ page }) => 
   await page.getByRole("button", { name: "Menu" }).click();
   await page
     .getByRole("complementary", { name: "More pages" })
-    .getByRole("button", { name: "Reading", exact: true })
+    .getByRole("button", { name: "Library", exact: true })
     .click();
-  await expect(page.getByRole("heading", { name: "Reading" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
 });

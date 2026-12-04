@@ -59,8 +59,8 @@ export function SettingsSections({
       <div class="toolbar">
         <input
           value={query.value}
-          placeholder="Search settings…"
-          aria-label="Search settings"
+          placeholder="Filter settings…"
+          aria-label="Filter settings"
           onInput={(event) => {
             query.value = (event.currentTarget as HTMLInputElement).value;
           }}

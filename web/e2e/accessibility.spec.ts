@@ -24,10 +24,10 @@ async function expectNoSeriousViolations(page: Page, view: string) {
 }
 
 test.describe("accessibility", () => {
-  test("Digest has no serious violations", async ({ page }) => {
+  test("Today has no serious violations", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Digest/ })).toBeVisible();
-    await expectNoSeriousViolations(page, "Digest");
+    await expect(page.getByRole("heading", { name: /Today/ })).toBeVisible();
+    await expectNoSeriousViolations(page, "Today");
   });
 
   test("Reader has no serious violations", async ({ page }) => {
