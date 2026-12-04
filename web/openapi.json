@@ -4772,6 +4772,11 @@
           "skipped": {
             "type": "integer",
             "title": "Skipped"
+          },
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings",
+            "default": 0
           }
         },
         "additionalProperties": true,

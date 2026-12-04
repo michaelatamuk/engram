@@ -5,6 +5,8 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import imaplib
+import re
+from datetime import datetime
 from email import policy
 from email.header import decode_header, make_header
 from email.message import Message
@@ -91,6 +93,151 @@ def _received(message: Message) -> str:
         return now()[:10]
 
 
+def _unfold(text: str) -> list[str]:
+    lines: list[str] = []
+    for line in text.replace("\r\n", "\n").splitlines():
+        if line.startswith((" ", "\t")) and lines:
+            lines[-1] += line[1:]
+        else:
+            lines.append(line)
+    return lines
+
+
+def _ics_value(value: str) -> str:
+    return (
+        value.replace("\\n", "\n")
+        .replace("\\,", ",")
+        .replace("\\;", ";")
+        .strip()
+    )
+
+
+def _ics_date(value: str) -> str:
+    raw = value.strip()
+    if "T" not in raw:
+        try:
+            return datetime.strptime(raw[:8], "%Y%m%d").date().isoformat()
+        except ValueError:
+            return raw
+    suffix = "Z" if raw.endswith("Z") else ""
+    try:
+        parsed = datetime.strptime(raw.rstrip("Z")[:15], "%Y%m%dT%H%M%S")
+    except ValueError:
+        return raw
+    return parsed.isoformat(timespec="seconds") + suffix
+
+
+def ics_events(text: str) -> list[dict]:
+    """Parse the fields engram needs from VEVENT blocks."""
+    events: list[dict] = []
+    current: dict | None = None
+    attendees: list[str] = []
+    for line in _unfold(text):
+        if line == "BEGIN:VEVENT":
+            current = {}
+            attendees = []
+            continue
+        if line == "END:VEVENT" and current is not None:
+            current["ATTENDEE"] = attendees
+            events.append(current)
+            current = None
+            continue
+        if current is None or ":" not in line:
+            continue
+        name, value = line.split(":", 1)
+        key = name.split(";", 1)[0].upper()
+        if key in {
+            "SUMMARY",
+            "DTSTART",
+            "DTEND",
+            "LOCATION",
+            "ORGANIZER",
+            "UID",
+            "DESCRIPTION",
+        }:
+            current[key] = _ics_value(value)
+        elif key == "ATTENDEE":
+            attendees.append(_ics_value(value).removeprefix("mailto:"))
+    return events
+
+
+def _calendar_parts(message: Message) -> list[str]:
+    parts = message.walk() if message.is_multipart() else [message]
+    found: list[str] = []
+    for item in parts:
+        part: Any = item
+        filename = str(part.get_filename() or "").lower()
+        if part.get_content_type() != "text/calendar" and not filename.endswith(
+            ".ics"
+        ):
+            continue
+        try:
+            found.append(str(part.get_content()))
+        except (LookupError, UnicodeDecodeError):
+            payload = part.get_payload(decode=True) or b""
+            found.append(payload.decode("utf-8", "replace"))
+    return found
+
+
+_ACTION = re.compile(
+    r"^\s*(?:[-*]\s*\[ \]\s*|(?:action(?: item)?s?|todo|next steps?)"
+    r"\s*[:\-]\s*)(?P<text>.+?)\s*$",
+    re.IGNORECASE,
+)
+
+
+def _actions(description: str) -> list[str]:
+    found: list[str] = []
+    for line in description.splitlines():
+        match = _ACTION.match(line)
+        if match and match.group("text") not in found:
+            found.append(match.group("text"))
+    return found
+
+
+def _write_meeting(
+    cfg: Settings, event: dict, message_id: str
+) -> str | None:
+    summary = str(event.get("SUMMARY") or "").strip()
+    start = _ics_date(str(event.get("DTSTART") or ""))
+    if not summary and not start:
+        return None
+    title = summary or "Meeting"
+    uid = str(event.get("UID") or message_id)
+    digest = hashlib.sha256(uid.encode()).hexdigest()[:8]
+    rel = f"inbox/meetings/{slugify(title, limit=60)}-{digest}.md"
+    attendees = list(event.get("ATTENDEE") or [])
+    organizer = str(event.get("ORGANIZER") or "").removeprefix("mailto:")
+    description = str(event.get("DESCRIPTION") or "").strip()
+    actions = _actions(description)
+    meta = {
+        "type": "meeting",
+        "meeting_uid": uid,
+        "message_id": message_id,
+        "summary": title,
+        "start": start,
+        "end": _ics_date(str(event.get("DTEND") or "")),
+        "organizer": organizer,
+        "attendees": attendees,
+        "location": str(event.get("LOCATION") or "").strip(),
+        "tags": ["meeting", "inbox"],
+    }
+    body = f"# {title}\n\n"
+    if organizer:
+        body += f"Organizer: {organizer}\n\n"
+    if attendees:
+        body += f"Attendees: {', '.join(attendees)}\n\n"
+    if description:
+        body += description + "\n\n"
+    if actions:
+        body += "## Action items\n\n"
+        body += "\n".join(f"- [ ] {item}" for item in actions)
+        body += "\n"
+    front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
+    write_note(cfg, rel, f"---\n{front}\n---\n{body}")
+    return rel
+
+
 def _connect(cfg: Settings):
     if not cfg.imap_host or not cfg.imap_user or not cfg.imap_password:
         raise EngramError(
@@ -120,6 +267,7 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
     checked = 0
     imported = 0
     skipped = 0
+    meetings = 0
     conn = sqlite.connect(cfg.db_path)
     try:
         typ, _ = box.select(f'"{cfg.imap_folder}"', readonly=True)
@@ -127,7 +275,7 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
             raise EngramError(f"cannot open imap folder {cfg.imap_folder!r}")
         typ, data = box.search(None, "ALL")
         if typ != "OK" or not data or not data[0]:
-            return {"checked": 0, "imported": 0, "skipped": 0}
+            return {"checked": 0, "imported": 0, "skipped": 0, "meetings": 0}
         ids = data[0].split()[-wanted:]
         for number in reversed(ids):
             typ, payload = box.fetch(number, "(RFC822)")
@@ -166,6 +314,10 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
             ).rstrip()
             body = _body(message).strip() or "(no text body)"
             write_note(cfg, rel, f"---\n{front}\n---\n{body}\n")
+            for calendar in _calendar_parts(message):
+                for event in ics_events(calendar):
+                    if _write_meeting(cfg, event, message_id):
+                        meetings += 1
             email_store.mark(conn, message_id, rel, subject, received)
             conn.commit()
             imported += 1
@@ -175,4 +327,9 @@ def pull_email(cfg: Settings, limit: int | None = None) -> dict:
         conn.close()
         with contextlib.suppress(imaplib.IMAP4.error):
             box.logout()
-    return {"checked": checked, "imported": imported, "skipped": skipped}
+    return {
+        "checked": checked,
+        "imported": imported,
+        "skipped": skipped,
+        "meetings": meetings,
+    }

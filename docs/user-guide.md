@@ -23,7 +23,9 @@ endpoint before you rely on them. A first run creates `vault/` (or uses
 - Email: set the IMAP server, user, app password and folder in
   **Settings → Email**, then run `engram email` or press **Pull email now**.
   The newest messages land in `inbox/email/`; `Message-ID` deduplication makes
-  repeated pulls safe.
+  repeated pulls safe. Calendar invites (`.ics`) also create a note under
+  `inbox/meetings/` with start/end, organizer, attendees, location and action
+  items from the invite description.
 
 Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 **Settings → Import and restore** takes Evernote `.enex`, Readwise CSV/JSON,

@@ -4,6 +4,7 @@ export type EmailPull = {
   checked: number;
   imported: number;
   skipped: number;
+  meetings: number;
 };
 
 export const emailApi = {

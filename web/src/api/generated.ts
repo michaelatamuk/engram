@@ -2134,6 +2134,11 @@ export interface components {
             imported: number;
             /** Skipped */
             skipped: number;
+            /**
+             * Meetings
+             * @default 0
+             */
+            meetings: number;
         } & {
             [key: string]: unknown;
         };

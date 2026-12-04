@@ -53,6 +53,36 @@ def _message(mid: str, subject: str, body: str) -> bytes:
     return message.as_bytes()
 
 
+def _invite_message() -> bytes:
+    ics = (
+        "BEGIN:VCALENDAR\n"
+        "BEGIN:VEVENT\n"
+        "UID:meeting-1@example.com\n"
+        "SUMMARY:Design review\n"
+        "DTSTART:20261205T090000Z\n"
+        "DTEND:20261205T100000Z\n"
+        "ORGANIZER;CN=Ada:mailto:ada@example.com\n"
+        "ATTENDEE;CN=Bob:mailto:bob@example.com\n"
+        "ATTENDEE;CN=Cy:mailto:cy@example.com\n"
+        "LOCATION:Room 4\n"
+        "DESCRIPTION:Agenda\\nAction: send the deck\\nTODO: book the room\n"
+        "END:VEVENT\n"
+        "END:VCALENDAR\n"
+    )
+    message = EmailMessage()
+    message["Message-ID"] = "<invite@example.com>"
+    message["Subject"] = "Invitation: Design review"
+    message["From"] = "Ada <ada@example.com>"
+    message.set_content("Invite attached.")
+    message.add_attachment(
+        ics.encode(),
+        maintype="text",
+        subtype="calendar",
+        filename="invite.ics",
+    )
+    return message.as_bytes()
+
+
 class EmailCaptureTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -88,8 +118,12 @@ class EmailCaptureTest(unittest.TestCase):
             first = api.pull_email(self.cfg)
             second = api.pull_email(self.cfg)
 
-        self.assertEqual(first, {"checked": 2, "imported": 2, "skipped": 0})
-        self.assertEqual(second, {"checked": 2, "imported": 0, "skipped": 2})
+        self.assertEqual(
+            first, {"checked": 2, "imported": 2, "skipped": 0, "meetings": 0}
+        )
+        self.assertEqual(
+            second, {"checked": 2, "imported": 0, "skipped": 2, "meetings": 0}
+        )
         files = sorted((self.cfg.vault / "inbox" / "email").glob("*.md"))
         self.assertEqual(len(files), 2)
         text = "\n".join(
@@ -114,6 +148,24 @@ class EmailCaptureTest(unittest.TestCase):
         text = files[0].read_text(encoding="utf-8")
         self.assertIn("Hello html", text)
         self.assertNotIn("<p>", text)
+
+    def test_calendar_invite_becomes_a_meeting_note(self):
+        box = FakeIMAP([_invite_message()])
+        with patch(IMAP, return_value=box):
+            result = api.pull_email(self.cfg)
+
+        self.assertEqual(result["imported"], 1)
+        self.assertEqual(result["meetings"], 1)
+        files = list((self.cfg.vault / "inbox" / "meetings").glob("*.md"))
+        self.assertEqual(len(files), 1)
+        text = files[0].read_text(encoding="utf-8")
+        self.assertIn("type: meeting", text)
+        self.assertIn("Design review", text)
+        self.assertIn("organizer: ada@example.com", text)
+        self.assertIn("bob@example.com", text)
+        self.assertIn("start: '2026-12-05T09:00:00Z'", text)
+        self.assertIn("- [ ] send the deck", text)
+        self.assertIn("- [ ] book the room", text)
 
     def test_non_tls_port_uses_starttls(self):
         box = FakeIMAP([_message("<starttls@example.com>", "TLS", "Body.")])

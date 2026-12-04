@@ -152,7 +152,9 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   participants/date/action items. Depends: connector/task model. `L`. Exit: 10
   email fixtures with Message-ID dedupe; meeting note has participants/date/
   actions; no hosted MX; no egress by default. IMAP pull, Message-ID dedupe,
-  CLI, API and Settings are on `main`; meeting extraction is open.
+  CLI, API and Settings are on `main`; ICS invites become meeting notes with
+  participants, time, location and action items. Free-text meeting extraction
+  and recurring-invite updates are open.
 
 ### 0.4 - Thinking surface
 

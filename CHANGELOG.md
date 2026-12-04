@@ -100,7 +100,9 @@ settings keys and canonical routes are unchanged; see
 - Email capture pulls the newest IMAP messages into `inbox/email/` as markdown
   with from/to/subject/date and a `message_id`. `engram email`,
   `POST /api/email/pull` and Settings → Email expose it; Message-ID
-  deduplication makes repeated pulls safe.
+  deduplication makes repeated pulls safe. Calendar invites create a
+  `type: meeting` note under `inbox/meetings/` with start/end, organizer,
+  attendees, location and action items parsed from the invite description.
 - Repeating tasks use `@repeat(day|week|month)`. The digest has a **Done**
   action: a one-off task is checked off, a repeating task advances to its next
   due date and stays open (`POST /api/tasks/complete`). Repeating tasks export
