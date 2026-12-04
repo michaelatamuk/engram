@@ -118,6 +118,27 @@ class ProposalTest(unittest.TestCase):
 
         self.assertTrue((self.cfg.vault / "memory" / "birthday.md").is_file())
 
+    def test_agent_forget_waits_for_approval(self):
+        api.remember_fact(
+            self.cfg, "My birthday is July 30.", key="birthday"
+        )
+        queued = api.propose_memory_forget(
+            self.cfg, "birthday", "wrong date"
+        )
+
+        self.assertTrue(queued["created"])
+        proposal = next(
+            row
+            for row in api.proposals(self.conn)
+            if row["kind"] == "memory_forget"
+        )
+        self.assertTrue((self.cfg.vault / "memory" / "birthday.md").is_file())
+
+        api.accept_proposal(self.cfg, proposal["id"])
+
+        self.assertFalse((self.cfg.vault / "memory" / "birthday.md").exists())
+        self.assertTrue(api.why_fact(self.cfg, "birthday")["forgotten"])
+
     def test_agent_write_rejects_escape_and_large_payloads(self):
         with self.assertRaises(EngramError):
             api.propose_write(self.cfg, "../outside.md", "body")

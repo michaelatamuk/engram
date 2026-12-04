@@ -83,9 +83,10 @@ A first, single-user slice is on `main`:
   `GET /api/memory/why` and `POST /api/memory/forget` expose the same;
 - `forget` writes a durable tombstone with an optional reason; `why` returns
   the tombstone, and `remember --revive` lifts it;
-- MCP exposes `recall_memory` read-only; `remember_memory` is local over stdio
-  and a pending `memory` proposal over HTTP; per-agent tokens with `read` /
-  `propose` scopes gate the tools;
+- MCP exposes `recall_memory` read-only (with an optional scope); over HTTP
+  `remember_memory` creates a pending `memory` proposal and
+  `propose_forget_memory` creates a `memory_forget` proposal; per-agent tokens
+  with `read` / `propose` scopes gate the tools;
 - **Settings → Memory → Personal facts** has Remember, Recall, Why and Forget
   controls.
 

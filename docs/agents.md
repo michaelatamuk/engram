@@ -84,8 +84,9 @@ The HTTP server exposes:
 - `read_note(path)` — one note;
 - `propose_note(path, content, reason)` — queue a write for approval;
 - `recall_memory(query, limit)` — read personal facts;
-- `remember_memory(text, key, subject, remind)` — local write, or a memory
-  proposal over HTTP;
+- `remember_memory(text, key, subject, remind, expires, scope)` — local write,
+  or a memory proposal over HTTP;
+- `propose_forget_memory(key, reason)` — queue forgetting a fact;
 - `platform_contract()` — versioned contract and current mode.
 
 It does **not** expose `write_note`. A remote agent cannot modify the vault
@@ -98,9 +99,10 @@ The `platform_contract()` response lists the active scopes.
 ## Write approval
 
 `propose_note` writes a pending `write` proposal, never a file. Over HTTP,
-`remember_memory` writes a pending `memory` proposal. A human accepts or rejects
-them in **Settings → Proposals**. Accepting writes through the same atomic path
-as the editor; rejecting remembers the proposal signature.
+`remember_memory` writes a pending `memory` proposal and
+`propose_forget_memory` writes a `memory_forget` proposal. A human accepts or
+rejects them in **Settings → Proposals**. Accepting writes through the same
+atomic path as the editor; rejecting remembers the proposal signature.
 
 This is the approval boundary for the agent platform. Read access is immediate;
 write access is a human decision.

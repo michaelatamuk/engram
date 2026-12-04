@@ -11,6 +11,7 @@ from ...core import chunk as core_chunk
 from ...core import links as core_links
 from ...core import simhash as core_simhash
 from ...core.errors import EngramError
+from ...core.text.slug import slugify
 from ...parse import read_document
 from ...store import sqlite
 from ...store.sqlite import catalog as catalog_store
@@ -21,7 +22,12 @@ from ..clock import now
 from ..content.notes.lifecycle import delete_note
 from ..content.notes.paths import resolve_note
 from ..content.notes.write import write_note
-from ..knowledge.personal import remember_fact, validate_fact, validate_scope
+from ..knowledge.personal import (
+    forget_fact,
+    remember_fact,
+    validate_fact,
+    validate_scope,
+)
 from ..retrieval.related import related
 
 LINK_SCORE = 0.40
@@ -216,6 +222,29 @@ def propose_memory(
     }
 
 
+def propose_memory_forget(
+    cfg: Settings, key: str, reason: str = ""
+) -> dict[str, object]:
+    """Queue forgetting a personal fact for human approval."""
+    slug = slugify(key, limit=60)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        created = _add(
+            conn,
+            "memory_forget",
+            {"key": slug, "reason": reason.strip()},
+            [slug, reason.strip()],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "created": created,
+        "key": slug,
+        "status": "pending" if created else "already proposed",
+    }
+
+
 def proposals(conn) -> list[dict]:
     return [
         {
@@ -248,6 +277,14 @@ def _apply(cfg: Settings, kind: str, payload: dict) -> dict:
     if kind == "write":
         result = write_note(cfg, str(payload["path"]), str(payload["content"]))
         return {"written": result["path"], "sha": result["sha"][:12]}
+
+    if kind == "memory_forget":
+        result = forget_fact(
+            cfg,
+            str(payload["key"]),
+            str(payload.get("reason") or ""),
+        )
+        return {"forgotten": result["path"], "trashed": result["trashed"]}
 
     if kind == "memory":
         result = remember_fact(

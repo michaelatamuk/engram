@@ -73,7 +73,8 @@ settings keys and canonical routes are unchanged; see
   Agent tokens, hashed at rest, `read`/`propose` scopes, `last_used`, and
   per-token tool gating. Tool-call audit and Agent activity include the token
   name. Personal facts carry `user`, `project:<id>` or `session:<id>` scopes,
-  and recall can filter by scope.
+  and recall can filter by scope. MCP `recall_memory` accepts a scope;
+  `propose_forget_memory` queues a human-approved forget.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal

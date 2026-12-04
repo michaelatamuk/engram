@@ -111,7 +111,9 @@ def build_server(
         current = set(_CURRENT_SCOPES.get()) & set(scopes)
         tools = ["search_notes", "ask_notes", "read_note", "recall_memory"]
         if "propose" in current:
-            tools.extend(["propose_note", "remember_memory"])
+            tools.extend(
+                ["propose_note", "remember_memory", "propose_forget_memory"]
+            )
         tools.append("platform_contract")
         if allow_write and "write" in current:
             tools.append("write_note")
@@ -153,9 +155,13 @@ def build_server(
 
     @mcp.tool()
     @audit
-    def recall_memory(query: str = "", limit: int = 10) -> list[dict]:
-        """Recall personal facts by text; an empty query lists them all."""
-        return api.recall_facts(connection(), cfg, query, limit)
+    def recall_memory(
+        query: str = "", limit: int = 10, scope: str = ""
+    ) -> list[dict]:
+        """Recall personal facts by text and optional scope."""
+        return api.recall_facts(
+            connection(), cfg, query, limit=limit, scope=scope
+        )
 
     if "propose" in scopes:
 
@@ -199,6 +205,15 @@ def build_server(
                 expires=expires,
                 scope=scope,
             )
+
+    if "propose" in scopes:
+
+        @mcp.tool()
+        @audit
+        def propose_forget_memory(key: str, reason: str = "") -> dict:
+            """Queue forgetting a personal fact for human approval."""
+            _require("propose")
+            return api.propose_memory_forget(cfg, key, reason)
 
     if allow_write and "write" in scopes:
 

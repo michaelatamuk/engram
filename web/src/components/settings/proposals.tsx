@@ -21,6 +21,9 @@ function summaryOf(item: Proposal): string {
   if (item.kind === "memory") {
     return `remember ${String(item.payload.text ?? "").slice(0, 100)}`;
   }
+  if (item.kind === "memory_forget") {
+    return `forget ${String(item.payload.key ?? "")}`;
+  }
   return JSON.stringify(item.payload);
 }
 
@@ -79,6 +82,14 @@ export function ProposalsPanel() {
     if (
       item.kind === "memory" &&
       !window.confirm("Accept this memory? It writes a note under memory/.")
+    ) {
+      return;
+    }
+    if (
+      item.kind === "memory_forget" &&
+      !window.confirm(
+        "Accept this forget request? The fact moves to the trash.",
+      )
     ) {
       return;
     }

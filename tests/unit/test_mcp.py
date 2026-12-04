@@ -27,6 +27,7 @@ class ServerTest(unittest.TestCase):
         self.assertIn("recall_memory", names)
         self.assertIn("remember_memory", names)
         self.assertIn("propose_note", names)
+        self.assertIn("propose_forget_memory", names)
         self.assertIn("platform_contract", names)
         self.assertNotIn("write_note", names)
 
@@ -43,6 +44,7 @@ class ServerTest(unittest.TestCase):
         self.assertIn("recall_memory", names)
         self.assertNotIn("propose_note", names)
         self.assertNotIn("remember_memory", names)
+        self.assertNotIn("propose_forget_memory", names)
         self.assertNotIn("write_note", names)
 
     def test_local_server_keeps_write_note(self):

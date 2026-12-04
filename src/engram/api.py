@@ -73,6 +73,7 @@ from .application.curation.proposals import (  # noqa: F401
     proposals,
     propose,
     propose_memory,
+    propose_memory_forget,
     propose_write,
     reject_proposal,
 )
