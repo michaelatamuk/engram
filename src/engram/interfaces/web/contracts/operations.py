@@ -77,6 +77,38 @@ class AgentActivityResponse(Model):
     items: list[AgentCall]
 
 
+class AgentToken(Model):
+    name: str
+    scopes: list[str]
+    created: str
+    last_used: str = ""
+    revoked: bool
+
+
+class AgentTokensResponse(Model):
+    items: list[AgentToken]
+
+
+class AgentTokenCreate(Body):
+    name: str
+    scopes: str = "read,propose"
+
+
+class AgentTokenCreated(Model):
+    name: str
+    scopes: list[str]
+    token: str
+    created: str
+
+
+class AgentTokenRevoke(Body):
+    name: str
+
+
+class AgentTokenRevoked(Model):
+    revoked: str
+
+
 class RestoreResponse(Model):
     result: dict[str, int]
 
@@ -117,6 +149,12 @@ class ReindexRequest(Body):
 __all__ = [
     "AgentActivityResponse",
     "AgentCall",
+    "AgentToken",
+    "AgentTokenCreate",
+    "AgentTokenCreated",
+    "AgentTokenRevoke",
+    "AgentTokenRevoked",
+    "AgentTokensResponse",
     "ExportTextResponse",
     "ExtractRequest",
     "ExtractResponse",

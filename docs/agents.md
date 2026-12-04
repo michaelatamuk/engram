@@ -63,6 +63,9 @@ engram mcp token list
 engram mcp token revoke --name laptop
 ```
 
+The same controls live in **Settings → Agent tokens**: create, copy the raw
+token once, see scopes and last use, and revoke.
+
 - `read` — search, ask, read and recall;
 - `propose` — additionally `propose_note` and `remember_memory`;
 - direct `write_note` is never exposed over HTTP.

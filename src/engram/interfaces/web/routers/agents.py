@@ -5,9 +5,16 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Request
 
 from .... import api
-from ..contracts.operations import AgentActivityResponse
+from ..contracts.operations import (
+    AgentActivityResponse,
+    AgentTokenCreate,
+    AgentTokenCreated,
+    AgentTokenRevoke,
+    AgentTokenRevoked,
+    AgentTokensResponse,
+)
 from ..deps import connection
-from ..security import cfg_of
+from ..security import cfg_of, fail
 
 router = APIRouter()
 
@@ -25,3 +32,49 @@ def agent_activity(
         return AgentActivityResponse.model_validate(
             {"items": api.agent_activity(conn, limit)}
         )
+
+
+@router.get(
+    "/api/agents/tokens",
+    response_model=AgentTokensResponse,
+    openapi_extra={"summary": "List MCP tokens"},
+)
+def agent_tokens(request: Request) -> AgentTokensResponse:
+    cfg = cfg_of(request)
+    return AgentTokensResponse.model_validate(
+        {"items": api.list_tokens(cfg)}
+    )
+
+
+@router.post(
+    "/api/agents/tokens",
+    response_model=AgentTokenCreated,
+    openapi_extra={"summary": "Create an MCP token"},
+)
+def create_agent_token(
+    request: Request, payload: AgentTokenCreate
+) -> AgentTokenCreated:
+    cfg = cfg_of(request)
+    try:
+        return AgentTokenCreated.model_validate(
+            api.create_token(cfg, payload.name, payload.scopes)
+        )
+    except RuntimeError as exc:
+        fail(400, str(exc))
+
+
+@router.post(
+    "/api/agents/tokens/revoke",
+    response_model=AgentTokenRevoked,
+    openapi_extra={"summary": "Revoke an MCP token"},
+)
+def revoke_agent_token(
+    request: Request, payload: AgentTokenRevoke
+) -> AgentTokenRevoked:
+    cfg = cfg_of(request)
+    try:
+        return AgentTokenRevoked.model_validate(
+            api.revoke_token(cfg, payload.name)
+        )
+    except RuntimeError as exc:
+        fail(404, str(exc))

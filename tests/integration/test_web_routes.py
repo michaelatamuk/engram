@@ -133,6 +133,25 @@ class WebRoutesTest(unittest.TestCase):
         self.assertTrue(why_forgotten["forgotten"])
         self.assertEqual(why_forgotten["reason"], "wrong date")
 
+    def test_agent_tokens_round_trip(self):
+        status, created = self._post(
+            "/api/agents/tokens",
+            {"name": "e2e-agent", "scopes": "read"},
+        )
+        self.assertEqual(status, 200, created)
+        self.assertTrue(created["token"].startswith("engram_"))
+
+        status, listed = self._get("/api/agents/tokens")
+        self.assertEqual(status, 200, listed)
+        self.assertEqual(listed["items"][0]["name"], "e2e-agent")
+        self.assertNotIn("token", listed["items"][0])
+
+        status, revoked = self._post(
+            "/api/agents/tokens/revoke", {"name": "e2e-agent"}
+        )
+        self.assertEqual(status, 200, revoked)
+        self.assertTrue(self._get("/api/agents/tokens")[1]["items"][0]["revoked"])
+
     def test_agent_activity_lists_mcp_tool_calls(self):
         conn = sqlite.connect(self.cfg.db_path)
         api._record_event(

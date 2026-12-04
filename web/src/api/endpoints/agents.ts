@@ -1,4 +1,4 @@
-import { getJson } from "./http";
+import { getJson, postJson } from "./http";
 
 export type AgentCall = {
   ts: string;
@@ -9,7 +9,28 @@ export type AgentCall = {
   error: string;
 };
 
+export type AgentToken = {
+  name: string;
+  scopes: string[];
+  created: string;
+  last_used: string;
+  revoked: boolean;
+};
+
 export const agentsApi = {
   agentActivity: () =>
     getJson<{ items: AgentCall[] }>("/api/agents/activity?limit=20"),
+  tokens: () =>
+    getJson<{ items: AgentToken[] }>("/api/agents/tokens"),
+  createToken: (name: string, scopes: string) =>
+    postJson<{
+      name: string;
+      scopes: string[];
+      token: string;
+      created: string;
+    }>("/api/agents/tokens", { name, scopes }),
+  revokeToken: (name: string) =>
+    postJson<{ revoked: string }>("/api/agents/tokens/revoke", {
+      name,
+    }),
 };

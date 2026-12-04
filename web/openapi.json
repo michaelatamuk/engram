@@ -605,6 +605,98 @@
         }
       }
     },
+    "/api/agents/tokens": {
+      "get": {
+        "summary": "List MCP tokens",
+        "operationId": "agent_tokens_api_agents_tokens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokensResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an MCP token",
+        "operationId": "create_agent_token_api_agents_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTokenCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokenCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/tokens/revoke": {
+      "post": {
+        "summary": "Revoke an MCP token",
+        "operationId": "revoke_agent_token_api_agents_tokens_revoke_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTokenRevoke"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokenRevoked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/note": {
       "get": {
         "summary": "Note",
@@ -3349,6 +3441,139 @@
           "duration_ms"
         ],
         "title": "AgentCall"
+      },
+      "AgentToken": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "last_used": {
+            "type": "string",
+            "title": "Last Used",
+            "default": ""
+          },
+          "revoked": {
+            "type": "boolean",
+            "title": "Revoked"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "scopes",
+          "created",
+          "revoked"
+        ],
+        "title": "AgentToken"
+      },
+      "AgentTokenCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "scopes": {
+            "type": "string",
+            "title": "Scopes",
+            "default": "read,propose"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "AgentTokenCreate"
+      },
+      "AgentTokenCreated": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "scopes",
+          "token",
+          "created"
+        ],
+        "title": "AgentTokenCreated"
+      },
+      "AgentTokenRevoke": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "AgentTokenRevoke"
+      },
+      "AgentTokenRevoked": {
+        "properties": {
+          "revoked": {
+            "type": "string",
+            "title": "Revoked"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "title": "AgentTokenRevoked"
+      },
+      "AgentTokensResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentToken"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AgentTokensResponse"
       },
       "AskRequest": {
         "properties": {

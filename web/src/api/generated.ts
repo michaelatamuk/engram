@@ -381,6 +381,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List MCP tokens */
+        get: operations["agent_tokens_api_agents_tokens_get"];
+        put?: never;
+        /** Create an MCP token */
+        post: operations["create_agent_token_api_agents_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/tokens/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke an MCP token */
+        post: operations["revoke_agent_token_api_agents_tokens_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/note": {
         parameters: {
             query?: never;
@@ -1489,6 +1524,70 @@ export interface components {
              * @default
              */
             error: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentToken */
+        AgentToken: {
+            /** Name */
+            name: string;
+            /** Scopes */
+            scopes: string[];
+            /** Created */
+            created: string;
+            /**
+             * Last Used
+             * @default
+             */
+            last_used: string;
+            /** Revoked */
+            revoked: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentTokenCreate */
+        AgentTokenCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Scopes
+             * @default read,propose
+             */
+            scopes: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentTokenCreated */
+        AgentTokenCreated: {
+            /** Name */
+            name: string;
+            /** Scopes */
+            scopes: string[];
+            /** Token */
+            token: string;
+            /** Created */
+            created: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentTokenRevoke */
+        AgentTokenRevoke: {
+            /** Name */
+            name: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentTokenRevoked */
+        AgentTokenRevoked: {
+            /** Revoked */
+            revoked: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentTokensResponse */
+        AgentTokensResponse: {
+            /** Items */
+            items: components["schemas"]["AgentToken"][];
         } & {
             [key: string]: unknown;
         };
@@ -4055,6 +4154,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentActivityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_tokens_api_agents_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokensResponse"];
+                };
+            };
+        };
+    };
+    create_agent_token_api_agents_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokenCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_agent_token_api_agents_tokens_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTokenRevoke"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokenRevoked"];
                 };
             };
             /** @description Validation Error */

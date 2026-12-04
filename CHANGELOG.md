@@ -69,8 +69,9 @@ settings keys and canonical routes are unchanged; see
   YYYY-MM-DD` hides a fact from recall and the digest, while `why` keeps it.
   Updating a fact records `valid_from` and the superseded revision SHA.
   `forget --reason` leaves a durable tombstone; `remember --revive` lifts it.
-- Per-agent MCP tokens: `engram mcp token create/list/revoke`, hashed at rest,
-  `read`/`propose` scopes, `last_used`, and per-token tool gating.
+- Per-agent MCP tokens: `engram mcp token create/list/revoke` and Settings →
+  Agent tokens, hashed at rest, `read`/`propose` scopes, `last_used`, and
+  per-token tool gating.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal
