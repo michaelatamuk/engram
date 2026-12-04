@@ -27,6 +27,12 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     )
     notify.set_defaults(func=integrations._cmd_notify)
 
+    email = sub.add_parser(
+        "email", help="pull the newest messages from IMAP"
+    )
+    email.add_argument("--limit", type=int, default=None)
+    email.set_defaults(func=integrations._cmd_email)
+
     watch = sub.add_parser("watch", help="re-index when the vault changes")
     watch.add_argument("--interval", type=float, default=2.0)
     watch.add_argument("--once", action="store_true", help="poll once and exit")

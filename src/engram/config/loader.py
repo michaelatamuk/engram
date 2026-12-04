@@ -38,6 +38,12 @@ class Settings:
     telegram_chat: str
     notify_daily: bool
     notify_time: str
+    imap_host: str
+    imap_port: int
+    imap_user: str
+    imap_password: str
+    imap_folder: str
+    email_limit: int
     entities: str
     salience: bool
     revisions_keep: int
@@ -140,6 +146,12 @@ def load(home: Path | None = None) -> Settings:
         telegram_chat=values["telegram_chat"],
         notify_daily=values["notify_daily"],
         notify_time=values["notify_time"],
+        imap_host=values["imap_host"],
+        imap_port=values["imap_port"],
+        imap_user=values["imap_user"],
+        imap_password=values["imap_password"],
+        imap_folder=values["imap_folder"],
+        email_limit=values["email_limit"],
         watch=values["watch"],
         watch_interval=values["watch_interval"],
         rerank=rerank_on,

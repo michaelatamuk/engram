@@ -20,6 +20,10 @@ endpoint before you rely on them. A first run creates `vault/` (or uses
   URL and voice; drop files anywhere; `POST /share` accepts the phone share
   sheet.
 - Telegram: set a bot token in Settings → Privacy, then `engram telegram`.
+- Email: set the IMAP server, user, app password and folder in
+  **Settings → Email**, then run `engram email` or press **Pull email now**.
+  The newest messages land in `inbox/email/`; `Message-ID` deduplication makes
+  repeated pulls safe.
 
 Captures land in `inbox/`. `engram triage` lists untagged inbox notes.
 **Settings → Import and restore** takes Evernote `.enex`, Readwise CSV/JSON,

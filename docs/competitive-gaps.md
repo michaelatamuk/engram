@@ -151,7 +151,8 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
 - [ ] **C5 - Email and meeting capture.** IMAP pull and meeting notes with
   participants/date/action items. Depends: connector/task model. `L`. Exit: 10
   email fixtures with Message-ID dedupe; meeting note has participants/date/
-  actions; no hosted MX; no egress by default.
+  actions; no hosted MX; no egress by default. IMAP pull, Message-ID dedupe,
+  CLI, API and Settings are on `main`; meeting extraction is open.
 
 ### 0.4 - Thinking surface
 

@@ -144,6 +144,7 @@ from .application.library.captures import (  # noqa: F401
     triage,
     upload_note,
 )
+from .application.library.email_capture import pull_email  # noqa: F401
 from .application.library.imports import folder as tree_importer  # noqa: F401
 from .application.library.imports.evernote import import_evernote  # noqa: F401
 from .application.library.imports.folder import import_folder  # noqa: F401

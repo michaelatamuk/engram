@@ -3,6 +3,7 @@ import { calendarApi } from "./endpoints/calendar";
 import { jobsApi } from "./endpoints/jobs";
 import { curationApi } from "./endpoints/curation";
 import { dailyApi } from "./endpoints/daily";
+import { emailApi } from "./endpoints/email";
 import { hygieneApi } from "./endpoints/hygiene";
 import { importsApi } from "./endpoints/imports";
 import { memoryApi } from "./endpoints/memory";
@@ -28,4 +29,5 @@ export const api = {
   ...agentsApi,
   ...calendarApi,
   ...tasksApi,
+  ...emailApi,
 };

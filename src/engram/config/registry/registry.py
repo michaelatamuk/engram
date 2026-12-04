@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from .groups.answers import ANSWERS_SETTINGS
 from .groups.appearance import APPEARANCE_SETTINGS
+from .groups.email import EMAIL_SETTINGS
 from .groups.meaning import MEANING_SETTINGS
 from .groups.memory import MEMORY_SETTINGS
 from .groups.notes import NOTES_SETTINGS
@@ -27,6 +28,7 @@ GROUPS = (
     "Notes and indexing",
     "Memory",
     "Reminders",
+    "Email",
     "Privacy",
     "Server",
     "How meaning is compared",
@@ -39,6 +41,7 @@ SETTINGS: tuple[Setting, ...] = (
     *NOTES_SETTINGS,
     *MEMORY_SETTINGS,
     *NOTIFICATIONS_SETTINGS,
+    *EMAIL_SETTINGS,
     *PRIVACY_SETTINGS,
     *SERVER_SETTINGS,
     *MEANING_SETTINGS,

@@ -8,6 +8,7 @@ from . import (
     calendar,
     curation,
     daily,
+    email,
     hygiene,
     jobs,
     memory,
@@ -34,6 +35,7 @@ ROUTERS = (
     backups.router,
     jobs.router,
     tasks.router,
+    email.router,
 )
 
 __all__ = ["ROUTERS"]

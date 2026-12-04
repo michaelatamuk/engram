@@ -208,6 +208,16 @@ class WebRoutesTest(unittest.TestCase):
         response = self.client.get(f"/api/calendar.ics?token={token}")
         self.assertEqual(response.status_code, 401)
 
+    def test_email_pull_route(self):
+        with patch(
+            "engram.api.pull_email",
+            return_value={"checked": 3, "imported": 2, "skipped": 1},
+        ):
+            status, result = self._post("/api/email/pull", {})
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result["imported"], 2)
+        self.assertEqual(result["skipped"], 1)
+
     def test_complete_task_route(self):
         note = self.cfg.vault / "notes" / "tasks.md"
         note.write_text(

@@ -1582,6 +1582,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import the newest IMAP messages */
+        post: operations["pull_api_email_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attachment": {
         parameters: {
             query?: never;
@@ -2030,6 +2047,24 @@ export interface components {
         DuplicatesResponse: {
             /** Items */
             items: components["schemas"]["DuplicatePair"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** EmailPullRequest */
+        EmailPullRequest: {
+            /** Limit */
+            limit?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EmailPullResponse */
+        EmailPullResponse: {
+            /** Checked */
+            checked: number;
+            /** Imported */
+            imported: number;
+            /** Skipped */
+            skipped: number;
         } & {
             [key: string]: unknown;
         };
@@ -6811,6 +6846,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompleteTaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_api_email_pull_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailPullRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailPullResponse"];
                 };
             };
             /** @description Validation Error */

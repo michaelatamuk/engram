@@ -87,6 +87,16 @@ def _cmd_ics(args) -> int:
     return 0
 
 
+def _cmd_email(args) -> int:
+    cfg = config.load()
+    result = api.pull_email(cfg, args.limit)
+    print(
+        f"checked {result['checked']}  imported {result['imported']}  "
+        f"skipped {result['skipped']}"
+    )
+    return 0
+
+
 def _cmd_notify(args) -> int:
     cfg = config.load()
     text = api.notify_text(runtime._connect(cfg), cfg)

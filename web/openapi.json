@@ -3591,6 +3591,44 @@
         }
       }
     },
+    "/api/email/pull": {
+      "post": {
+        "summary": "Import the newest IMAP messages",
+        "operationId": "pull_api_email_pull_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailPullRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailPullResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/attachment": {
       "get": {
         "summary": "Serve an attachment",
@@ -4555,6 +4593,48 @@
           "items"
         ],
         "title": "DuplicatesResponse"
+      },
+      "EmailPullRequest": {
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "EmailPullRequest"
+      },
+      "EmailPullResponse": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "imported": {
+            "type": "integer",
+            "title": "Imported"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "checked",
+          "imported",
+          "skipped"
+        ],
+        "title": "EmailPullResponse"
       },
       "EntitiesResponse": {
         "properties": {
