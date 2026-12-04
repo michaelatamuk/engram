@@ -162,7 +162,7 @@ class MigrationTest(unittest.TestCase):
 
             applied = migration_store.apply_migrations(conn)
 
-            self.assertEqual(applied, [self.latest])
+            self.assertEqual(applied, list(range(18, self.latest + 1)))
             tables = {
                 row["name"]
                 for row in conn.execute(
