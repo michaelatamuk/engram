@@ -56,18 +56,16 @@ export function SettingsSections({
 
   return (
     <>
-      {mode.value === "advanced" ? (
-        <div class="toolbar">
-          <input
-            value={query.value}
-            placeholder="Search settings…"
-            aria-label="Search settings"
-            onInput={(event) => {
-              query.value = (event.currentTarget as HTMLInputElement).value;
-            }}
-          />
-        </div>
-      ) : null}
+      <div class="toolbar">
+        <input
+          value={query.value}
+          placeholder="Search settings…"
+          aria-label="Search settings"
+          onInput={(event) => {
+            query.value = (event.currentTarget as HTMLInputElement).value;
+          }}
+        />
+      </div>
 
       {mode.value === "simple" ? (
         <section class="section">
