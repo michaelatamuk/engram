@@ -38,6 +38,7 @@ class Settings:
     telegram_chat: str
     notify_daily: bool
     notify_time: str
+    meeting_reminder_minutes: int
     imap_host: str
     imap_port: int
     imap_user: str
@@ -148,6 +149,7 @@ def load(home: Path | None = None) -> Settings:
         telegram_chat=values["telegram_chat"],
         notify_daily=values["notify_daily"],
         notify_time=values["notify_time"],
+        meeting_reminder_minutes=values["meeting_reminder_minutes"],
         imap_host=values["imap_host"],
         imap_port=values["imap_port"],
         imap_user=values["imap_user"],

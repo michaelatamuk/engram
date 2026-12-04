@@ -50,6 +50,8 @@ an iCalendar feed of due tasks and annual memory reminders; the same feed is at
 is printed once, can be rotated, and can be revoked without changing the main
 password. Confirmed meetings from email invites appear in the same feed with
 their start/end, location and `RRULE`; cancelled meetings are omitted.
+**Settings → Reminders → Meeting reminder (minutes)** adds an ICS `VALARM`
+(default 10 minutes; `0` disables it).
 
 For a daily notification, run `engram notify` from cron/Task Scheduler, or
 `engram notify --send` with `ENGRAM_TELEGRAM_TOKEN` and

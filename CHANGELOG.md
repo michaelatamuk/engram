@@ -90,7 +90,8 @@ settings keys and canonical routes are unchanged; see
   apps can subscribe through a revocable feed token created in Settings; the
   token is stored as a hash and grants access only to the calendar feed.
   Confirmed meeting notes are exported with start/end, location and `RRULE`;
-  cancelled meetings are skipped.
+  cancelled meetings are skipped. `notifications.meeting_reminder_minutes`
+  adds a `VALARM` (default 10 minutes, 0 disables).
 - Personal facts can be edited from the UI without retyping the key; **Export
   facts** / **Import facts** move the full fact set as JSON
   (`GET /api/memory/export`, `POST /api/memory/import`).

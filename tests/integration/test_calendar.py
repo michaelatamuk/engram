@@ -84,8 +84,15 @@ class CalendarTest(unittest.TestCase):
         self.assertIn("DTEND:20261208T100000Z", text)
         self.assertIn("LOCATION:Room 4", text)
         self.assertIn("SUMMARY:Design review", text)
+        self.assertIn("TRIGGER:-PT10M", text)
+        self.assertIn("ACTION:DISPLAY", text)
         self.assertNotIn("Cancelled review", text)
         self.assertIn("PRODID:-//engram//calendar//EN", text)
+
+    def test_meeting_reminder_can_be_disabled(self):
+        cfg = replace(self.cfg, meeting_reminder_minutes=0)
+        text = api.calendar_ics(self.conn, cfg, now=NOW)
+        self.assertNotIn("BEGIN:VALARM", text)
 
 
 if __name__ == "__main__":

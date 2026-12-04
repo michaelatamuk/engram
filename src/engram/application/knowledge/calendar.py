@@ -96,6 +96,7 @@ def events(conn, cfg: Settings, now: datetime | None = None) -> list[dict]:
                         "end": str(document.meta.get("end") or ""),
                         "rrule": str(document.meta.get("rrule") or ""),
                         "location": str(document.meta.get("location") or ""),
+                        "remind_minutes": cfg.meeting_reminder_minutes,
                     }
                 )
         if not path.startswith("memory/"):
@@ -156,12 +157,19 @@ def render(events: list[dict], now: datetime | None = None) -> str:
         location = str(item.get("location") or "").strip()
         if location:
             lines.append(f"LOCATION:{_escape(location)}")
-        lines.extend(
-            [
-                f"DESCRIPTION:{_escape(str(item['path']))}",
-                "END:VEVENT",
-            ]
-        )
+        lines.append(f"DESCRIPTION:{_escape(str(item['path']))}")
+        minutes = int(item.get("remind_minutes") or 0)
+        if start and item["kind"] == "meeting" and minutes > 0:
+            lines.extend(
+                [
+                    "BEGIN:VALARM",
+                    f"TRIGGER:-PT{minutes}M",
+                    "ACTION:DISPLAY",
+                    f"DESCRIPTION:Reminder: {_escape(str(item['summary']))}",
+                    "END:VALARM",
+                ]
+            )
+        lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"
 
