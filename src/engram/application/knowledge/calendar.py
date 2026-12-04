@@ -45,6 +45,20 @@ def _next_annual(remind: str, now: datetime) -> str | None:
     return None
 
 
+def _ical_stamp(value: str) -> str:
+    raw = value.strip().replace(" ", "T")
+    if "T" not in raw:
+        return ""
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(UTC)
+        return parsed.strftime("%Y%m%dT%H%M%S") + "Z"
+    return parsed.strftime("%Y%m%dT%H%M%S")
+
+
 def events(conn, cfg: Settings, now: datetime | None = None) -> list[dict]:
     now = now or datetime.now(UTC)
     found: list[dict] = []
@@ -63,6 +77,25 @@ def events(conn, cfg: Settings, now: datetime | None = None) -> list[dict]:
                         "summary": task,
                         "date": due,
                         "repeat": repeat,
+                    }
+                )
+        if str(document.meta.get("type") or "") == "meeting":
+            if str(document.meta.get("status") or "").lower() == "cancelled":
+                continue
+            start = str(document.meta.get("start") or "").strip()
+            if start:
+                found.append(
+                    {
+                        "kind": "meeting",
+                        "path": path,
+                        "summary": str(
+                            document.meta.get("summary") or Path(path).stem
+                        ),
+                        "date": start[:10],
+                        "start": start,
+                        "end": str(document.meta.get("end") or ""),
+                        "rrule": str(document.meta.get("rrule") or ""),
+                        "location": str(document.meta.get("location") or ""),
                     }
                 )
         if not path.startswith("memory/"):
@@ -104,15 +137,27 @@ def render(events: list[dict], now: datetime | None = None) -> str:
                 "BEGIN:VEVENT",
                 f"UID:{_uid(item['kind'], item['path'], item['summary'], item['date'])}",
                 f"DTSTAMP:{stamp}",
-                f"DTSTART;VALUE=DATE:{date}",
             ]
         )
-        rule = _RRULE.get(str(item.get("repeat") or ""))
+        start = _ical_stamp(str(item.get("start") or ""))
+        if start:
+            lines.append(f"DTSTART:{start}")
+            end = _ical_stamp(str(item.get("end") or ""))
+            if end:
+                lines.append(f"DTEND:{end}")
+        else:
+            lines.append(f"DTSTART;VALUE=DATE:{date}")
+        rule = str(item.get("rrule") or "") or _RRULE.get(
+            str(item.get("repeat") or ""), ""
+        )
         if rule:
             lines.append(f"RRULE:{rule}")
+        lines.append(f"SUMMARY:{_escape(str(item['summary']))}")
+        location = str(item.get("location") or "").strip()
+        if location:
+            lines.append(f"LOCATION:{_escape(location)}")
         lines.extend(
             [
-                f"SUMMARY:{_escape(str(item['summary']))}",
                 f"DESCRIPTION:{_escape(str(item['path']))}",
                 "END:VEVENT",
             ]

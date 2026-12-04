@@ -17,6 +17,28 @@ class CalendarTest(unittest.TestCase):
         vault = root / "vault"
         (vault / "notes").mkdir(parents=True)
         (vault / "memory").mkdir()
+        (vault / "inbox" / "meetings").mkdir(parents=True)
+        (vault / "inbox" / "meetings" / "review.md").write_text(
+            "---\n"
+            "type: meeting\n"
+            "summary: Design review\n"
+            "start: 2026-12-08T09:00:00Z\n"
+            "end: 2026-12-08T10:00:00Z\n"
+            "location: Room 4\n"
+            "rrule: FREQ=WEEKLY\n"
+            "status: confirmed\n"
+            "---\nBody.\n",
+            encoding="utf-8",
+        )
+        (vault / "inbox" / "meetings" / "cancelled.md").write_text(
+            "---\n"
+            "type: meeting\n"
+            "summary: Cancelled review\n"
+            "start: 2026-12-09T09:00:00Z\n"
+            "status: cancelled\n"
+            "---\nBody.\n",
+            encoding="utf-8",
+        )
         (vault / "notes" / "plan.md").write_text(
             "# Plan\n\n- [ ] send the report, then review @due(2026-12-05)\n"
             "- [ ] water the plants @due(2026-12-06) @repeat(week)\n"
@@ -58,6 +80,11 @@ class CalendarTest(unittest.TestCase):
         self.assertNotIn("no date", text)
         self.assertIn("DTSTART;VALUE=DATE:20261206", text)
         self.assertIn("RRULE:FREQ=WEEKLY", text)
+        self.assertIn("DTSTART:20261208T090000Z", text)
+        self.assertIn("DTEND:20261208T100000Z", text)
+        self.assertIn("LOCATION:Room 4", text)
+        self.assertIn("SUMMARY:Design review", text)
+        self.assertNotIn("Cancelled review", text)
         self.assertIn("PRODID:-//engram//calendar//EN", text)
 
 

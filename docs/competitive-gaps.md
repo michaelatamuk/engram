@@ -155,8 +155,9 @@ reachable from the CLI or HTTP API, unless it is explicitly operator-only
   CLI, API and Settings are on `main`; ICS invites become meeting notes with
   participants, time, location and action items; allowed attachments are saved
   and linked, `engram serve` can poll IMAP on an interval, and invite
-  updates/cancellations follow `SEQUENCE`/`STATUS`. Free-text meeting
-  extraction and expanding recurring occurrences are open.
+  updates/cancellations follow `SEQUENCE`/`STATUS`, and confirmed meetings
+  appear in the calendar feed. Free-text meeting extraction and expanding
+  recurring occurrences are open.
 
 ### 0.4 - Thinking surface
 

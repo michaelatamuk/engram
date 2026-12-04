@@ -89,6 +89,8 @@ settings keys and canonical routes are unchanged; see
   Settings → Calendar export tasks and annual reminders as iCalendar. Calendar
   apps can subscribe through a revocable feed token created in Settings; the
   token is stored as a hash and grants access only to the calendar feed.
+  Confirmed meeting notes are exported with start/end, location and `RRULE`;
+  cancelled meetings are skipped.
 - Personal facts can be edited from the UI without retyping the key; **Export
   facts** / **Import facts** move the full fact set as JSON
   (`GET /api/memory/export`, `POST /api/memory/import`).
