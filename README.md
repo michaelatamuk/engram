@@ -20,7 +20,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 720px)" srcset="docs/images/hero-mobile-tile.svg">
-    <img src="docs/images/hero-2026-tile.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
+    <img src="docs/images/hero-2026-clean.svg" width="920" alt="Your folder becomes search, cited answers and review with engram">
   </picture>
 </p>
 
