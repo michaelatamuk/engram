@@ -24,13 +24,19 @@ export function ImportPanel() {
     ).webkitdirectory = true;
   }, []);
 
+  const summary = (result: Record<string, number>) =>
+    Object.entries(result)
+      .map(([key, value]) => `${value} ${key}`)
+      .join(", ");
+
   const importFile = async (file: File) => {
     busy.value = "import";
     error.value = "";
     notice.value = "";
     try {
       const result = await api.importFile(kind.value, file);
-      notice.value = `${result.kind}: ${JSON.stringify(result.result)}`;
+      const detail = summary(result.result);
+      notice.value = `Imported ${file.name}${detail ? ` · ${detail}` : ""}`;
       pushToast(`Imported ${file.name}`);
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -48,7 +54,8 @@ export function ImportPanel() {
         Array.from(files),
         target.value.trim() || "imported",
       );
-      notice.value = `${result.kind}: ${JSON.stringify(result.result)}`;
+      const detail = summary(result.result);
+      notice.value = `Imported folder${detail ? ` · ${detail}` : ""}`;
       pushToast("Folder imported");
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
