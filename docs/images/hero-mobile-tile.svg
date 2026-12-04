@@ -26,10 +26,11 @@
 
   <g transform="translate(300 195)">
     <circle r="170" fill="#E0A33E" opacity="0.06"/>
+    <rect x="-66" y="-66" width="132" height="132" rx="30" fill="#F3EFE6"/>
     <circle r="140" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
     <circle r="112" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
     <circle r="85" fill="none" stroke="#E0A33E" stroke-opacity="0.3"/>
-    <g transform="scale(0.32) translate(-256 -256)">
+    <g transform="scale(0.25) translate(-256 -256)">
       <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
       <circle cx="256" cy="256" r="94" fill="#171614"/>
     </g>

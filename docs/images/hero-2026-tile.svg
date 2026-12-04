@@ -29,9 +29,10 @@
   <path d="M500 270l-9-4v8z" fill="#E0A33E" fill-opacity="0.8"/>
 
   <g transform="translate(610 270)">
-    <circle r="74" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
-    <circle r="98" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
-    <g transform="scale(0.19) translate(-256 -256)">
+    <rect x="-66" y="-66" width="132" height="132" rx="30" fill="#F3EFE6"/>
+    <circle r="82" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
+    <circle r="104" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
+    <g transform="scale(0.25) translate(-256 -256)">
       <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
       <circle cx="256" cy="256" r="94" fill="#171614"/>
     </g>
