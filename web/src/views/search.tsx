@@ -153,6 +153,7 @@ export function SearchView({ query }: { query: string }) {
 
       {scope.value === "all" &&
       query.trim() &&
+      !controller.loading.value &&
       noteCount === 0 &&
       highlights.value.length === 0 &&
       tags.value.length === 0 ? (
