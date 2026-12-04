@@ -53,8 +53,8 @@ their start/end, location and `RRULE`; cancelled meetings are omitted.
 
 For a daily notification, run `engram notify` from cron/Task Scheduler, or
 `engram notify --send` with `ENGRAM_TELEGRAM_TOKEN` and
-`ENGRAM_TELEGRAM_CHAT` set. It prints overdue tasks, today's tasks and
-reminders within seven days.
+`ENGRAM_TELEGRAM_CHAT` set. It prints overdue tasks, today's tasks, meetings in
+the next three days and reminders within seven days.
 
 `engram serve` can send that message itself. Turn on **Settings → Reminders →
 Daily reminders**, choose the time and the Telegram chat, and set the bot token

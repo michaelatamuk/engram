@@ -17,6 +17,17 @@ class NotifyTest(unittest.TestCase):
         vault = root / "vault"
         (vault / "notes").mkdir(parents=True)
         (vault / "memory").mkdir()
+        (vault / "inbox" / "meetings").mkdir(parents=True)
+        (vault / "inbox" / "meetings" / "review.md").write_text(
+            "---\n"
+            "type: meeting\n"
+            "summary: Design review\n"
+            "start: 2026-12-05T14:00:00Z\n"
+            "location: Room 4\n"
+            "status: confirmed\n"
+            "---\nBody.\n",
+            encoding="utf-8",
+        )
         (vault / "notes" / "plan.md").write_text(
             "# Plan\n\n"
             "- [ ] overdue task @due(2026-12-04)\n"
@@ -49,6 +60,7 @@ class NotifyTest(unittest.TestCase):
         self.assertIn("Overdue: overdue task", text)
         self.assertIn("Today: today task", text)
         self.assertIn("Coming up: My birthday is Dec 7.", text)
+        self.assertIn("Today 14:00: Design review (Room 4)", text)
         self.assertNotIn("far task", text)
 
     def test_notify_with_nothing_due(self):

@@ -27,6 +27,18 @@ def notify_text(
                 lines.append(f"Today: {item['summary']}")
             elif delta <= 3:
                 lines.append(f"In {delta} days: {item['summary']}")
+        elif item["kind"] == "meeting":
+            if 0 <= delta <= 3:
+                start = str(item.get("start") or "")
+                clock = start[11:16] if len(start) >= 16 else ""
+                prefix = "Today" if delta == 0 else f"In {delta} days"
+                where = str(item.get("location") or "")
+                line = f"{prefix} {clock}: {item['summary']}".replace(
+                    "  ", " "
+                )
+                if where:
+                    line += f" ({where})"
+                lines.append(line)
         elif 0 <= delta <= 7:
             lines.append(
                 f"Coming up: {item['summary']} on {when.isoformat()} "

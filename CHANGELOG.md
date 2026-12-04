@@ -96,6 +96,8 @@ settings keys and canonical routes are unchanged; see
   (`GET /api/memory/export`, `POST /api/memory/import`).
 - The digest lists confirmed meetings for the next seven days with time and
   location, linking back to the meeting note; cancelled meetings are skipped.
+  `engram notify` and the daily Telegram reminder also include meetings in the
+  next three days with their start time and location.
 - Weekly review: **Weekly review** on the digest, `engram weekly` and
   `POST /api/weekly` write `reviews/week-YYYY-Www.md` with the week's notes,
   open tasks, stale facts, due reviews and vault-health counts.
