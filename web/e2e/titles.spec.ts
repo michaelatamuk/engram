@@ -14,6 +14,12 @@ test("the tab title follows the route", async ({ page }) => {
   await expect(page).toHaveTitle("Settings — engram");
 });
 
+test("the search page has only one search field", async ({ page }) => {
+  await page.goto("/search?q=atlas");
+  await expect(page.getByLabel("Search your vault")).toBeVisible();
+  await expect(page.getByLabel("Search from anywhere")).toHaveCount(0);
+});
+
 test("the header searches from anywhere", async ({ page }) => {
   await page.goto("/notes");
   await page.getByLabel("Search from anywhere").fill("atlas");

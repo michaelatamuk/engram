@@ -30,6 +30,7 @@ export function cleanSnippet(text: string): string {
     .replace(/\^[\w-]+/g, "")
     .replace(/[*_`>#]+/g, " ")
     .replace(/\s+/g, " ")
+    .replace(/^[-*+]\s+/, "")
     .trim();
 }
 

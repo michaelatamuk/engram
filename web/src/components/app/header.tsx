@@ -1,11 +1,9 @@
 import { useSignal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
 
 import { api } from "../../api/client";
-import type { Stats } from "../../api/types";
 import { online, pendingCount } from "../../lib/offline";
 import { applyPwaUpdate, pwaUpdate } from "../../lib/pwa";
-import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
+import { captureOpen, navigate, pushToast, route } from "../../store";
 
 export function TopBar() {
   const query = useSignal("");
@@ -41,23 +39,25 @@ export function TopBar() {
           height={24}
         />
       </button>
-      <form
-        class="top-search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          search();
-        }}
-      >
-        <input
-          value={query.value}
-          type="search"
-          placeholder="Search or jump…"
-          aria-label="Search from anywhere"
-          onInput={(event) => {
-            query.value = (event.currentTarget as HTMLInputElement).value;
+      {route.value.name === "search" ? null : (
+        <form
+          class="top-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            search();
           }}
-        />
-      </form>
+        >
+          <input
+            value={query.value}
+            type="search"
+            placeholder="Search or jump…"
+            aria-label="Search from anywhere"
+            onInput={(event) => {
+              query.value = (event.currentTarget as HTMLInputElement).value;
+            }}
+          />
+        </form>
+      )}
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (
         <span class="chip pending">{pendingCount.value} waiting</span>
@@ -91,26 +91,4 @@ export function PwaUpdate() {
   );
 }
 
-export function StatusBar() {
-  const stats = useSignal<Stats | null>(null);
 
-  useEffect(() => {
-    api
-      .stats()
-      .then((data) => {
-        stats.value = data;
-      })
-      .catch(() => undefined);
-  }, [dataVersion.value]);
-
-  return (
-    <footer class="statusbar">
-      <span>
-        {stats.value
-          ? `${stats.value.files} files · ${stats.value.chunks} passages`
-          : "index unavailable"}
-      </span>
-      {stats.value ? <span>{stats.value.embedder}</span> : null}
-    </footer>
-  );
-}

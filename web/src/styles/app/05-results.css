@@ -7,6 +7,10 @@
   margin-top: var(--space-5);
 }
 
+.search-tools:not([open]) {
+  padding: 10px 12px;
+}
+
 .search-tools > summary {
   cursor: pointer;
   color: var(--muted);

@@ -86,7 +86,7 @@ export function ReadingView() {
 
       <div class="toolbar">
         <button
-          class="chip filter"
+          class="button ghost"
           type="button"
           onClick={() => {
             showDone.value = !showDone.value;

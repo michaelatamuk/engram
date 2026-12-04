@@ -55,6 +55,7 @@ describe("cleanSnippet", () => {
         "See [[reading/slow|Slow productivity]], ![[notes/missing]] ^quote **bold**",
       ),
     ).toBe("See Slow productivity, notes/missing bold");
+    expect(cleanSnippet("- projects/engram")).toBe("projects/engram");
   });
 });
 

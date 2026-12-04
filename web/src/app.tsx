@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 
 import { BottomNav, MobileMenu, SideNav } from "./components/app/nav";
-import { PwaUpdate, StatusBar, TopBar } from "./components/app/header";
+import { PwaUpdate, TopBar } from "./components/app/header";
 import { CaptureModal } from "./components/capture/modal";
 import { DropZone } from "./components/capture/drop-zone";
 import { Help } from "./components/app/help";
@@ -72,7 +72,6 @@ export function App() {
 
       <MobileMenu mobileMenu={mobileMenu} />
 
-      <StatusBar />
       <Palette />
       <Help />
       <CaptureModal />
