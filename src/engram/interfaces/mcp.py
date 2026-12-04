@@ -7,10 +7,21 @@ import secrets
 import time
 from collections import defaultdict
 from collections.abc import Callable
+from contextvars import ContextVar
 from functools import wraps
 
 from .. import api, config
 from ..store import sqlite
+
+_CURRENT_SCOPES: ContextVar[frozenset[str]] = ContextVar(
+    "engram_mcp_scopes",
+    default=frozenset({"read", "propose", "write"}),
+)
+
+
+def _require(scope: str) -> None:
+    if scope not in _CURRENT_SCOPES.get():
+        raise PermissionError(f"MCP token is missing the {scope} scope")
 
 
 def _new_server():
@@ -93,19 +104,18 @@ def build_server(
     @audit
     def platform_contract() -> dict:
         """Return the versioned MCP contract and this server's mode."""
+        current = set(_CURRENT_SCOPES.get()) & set(scopes)
         tools = ["search_notes", "ask_notes", "read_note", "recall_memory"]
-        if "propose" in scopes:
-            tools.append("propose_note")
-        if "propose" in scopes or allow_write:
-            tools.append("remember_memory")
+        if "propose" in current:
+            tools.extend(["propose_note", "remember_memory"])
         tools.append("platform_contract")
-        if allow_write and "write" in scopes:
+        if allow_write and "write" in current:
             tools.append("write_note")
         return {
             "version": "1",
             "transport": transport,
             "mode": "local-write" if allow_write else "read-only",
-            "scopes": sorted(scopes),
+            "scopes": sorted(current),
             "tools": tools,
             "approval": "Settings → Proposals",
         }
@@ -148,6 +158,7 @@ def build_server(
         @audit
         def propose_note(path: str, content: str, reason: str = "") -> dict:
             """Queue a note write for a human to approve in the web UI."""
+            _require("propose")
             return api.propose_write(cfg, path, content, reason)
 
     if "propose" in scopes or allow_write:
@@ -171,6 +182,7 @@ def build_server(
                     remind=remind or None,
                     expires=expires or None,
                 )
+            _require("propose")
             return api.propose_memory(
                 cfg,
                 text,
@@ -200,14 +212,36 @@ def _token_ok(value: str, token: str) -> bool:
 
 
 class _Guard:
-    """Bearer auth, Host check and a per-client rate limit for HTTP MCP."""
+    """Bearer auth, scopes, Host check and a rate limit for HTTP MCP."""
 
-    def __init__(self, app, token: str, limit: int = 120):
+    def __init__(
+        self,
+        app,
+        token: str,
+        server_scopes: set[str],
+        limit: int = 120,
+        cfg=None,
+    ):
         self.app = app
         self.token = token
+        self.server_scopes = server_scopes
         self.limit = max(limit, 1)
-        self.cfg = config.load()
+        self.cfg = cfg or config.load()
         self.hits: dict[str, list[float]] = defaultdict(list)
+
+    def _scopes(self, presented: str) -> set[str] | None:
+        if self.token and _token_ok(presented, self.token):
+            return set(self.server_scopes)
+        value = (presented or "").strip()
+        if value.lower().startswith("bearer "):
+            value = value[7:].strip()
+        try:
+            record = api.resolve_token(self.cfg, value)
+        except Exception:
+            return None
+        if record is None:
+            return None
+        return set(record["scopes"]) & self.server_scopes
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -220,10 +254,11 @@ class _Guard:
             key.decode("latin-1").lower(): value.decode("latin-1")
             for key, value in scope.get("headers", [])
         }
-        if not (
-            _token_ok(headers.get("authorization", ""), self.token)
-            or _token_ok(headers.get("x-engram-token", ""), self.token)
-        ):
+        presented = headers.get("authorization", "") or headers.get(
+            "x-engram-token", ""
+        )
+        scopes = self._scopes(presented)
+        if not scopes or "read" not in scopes:
             await JSONResponse({"error": "unauthorized"}, status_code=401)(
                 scope, receive, send
             )
@@ -252,7 +287,11 @@ class _Guard:
             return
         recent.append(now)
         self.hits[ip] = recent
-        await self.app(scope, receive, send)
+        token = _CURRENT_SCOPES.set(frozenset(scopes))
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            _CURRENT_SCOPES.reset(token)
 
 
 def serve() -> None:
@@ -284,13 +323,6 @@ def serve_http(host: str = "127.0.0.1", port: int = 7867) -> None:
         os.getenv("ENGRAM_MCP_TOKEN", "").strip()
         or os.getenv("ENGRAM_TOKEN", "").strip()
     )
-    if not token:
-        raise RuntimeError(
-            "set ENGRAM_MCP_TOKEN before serving MCP over HTTP"
-        )
-
-    import uvicorn
-
     scopes = {
         item.strip()
         for item in os.getenv("ENGRAM_MCP_SCOPES", "read,propose").split(",")
@@ -298,6 +330,17 @@ def serve_http(host: str = "127.0.0.1", port: int = 7867) -> None:
     }
     if "read" not in scopes:
         raise RuntimeError("ENGRAM_MCP_SCOPES must include read")
+    if not token:
+        cfg = config.load()
+        tokens = api.list_tokens(cfg)
+        if not any(not item["revoked"] for item in tokens):
+            raise RuntimeError(
+                "set ENGRAM_MCP_TOKEN or create one with "
+                "`engram mcp token create --name agent`"
+            )
+
+    import uvicorn
+
     mcp = build_server(
         allow_write=False, transport="http", scopes=scopes
     )
@@ -310,7 +353,9 @@ def serve_http(host: str = "127.0.0.1", port: int = 7867) -> None:
         app = mcp.streamable_http_app()
     limit = int(os.getenv("ENGRAM_MCP_RATE_LIMIT", "120"))
     uvicorn.run(
-        _Guard(app, token=token, limit=limit),
+        _Guard(
+            app, token=token, server_scopes=scopes, limit=limit
+        ),
         host=host,
         port=port,
         log_level="info",

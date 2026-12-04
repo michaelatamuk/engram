@@ -83,7 +83,8 @@ A first, single-user slice is on `main`:
 - `forget` writes a durable tombstone with an optional reason; `why` returns
   the tombstone, and `remember --revive` lifts it;
 - MCP exposes `recall_memory` read-only; `remember_memory` is local over stdio
-  and a pending `memory` proposal over HTTP;
+  and a pending `memory` proposal over HTTP; per-agent tokens with `read` /
+  `propose` scopes gate the tools;
 - **Settings → Memory → Personal facts** has Remember, Recall, Why and Forget
   controls.
 

@@ -32,7 +32,32 @@ def _cmd_serve(args) -> int:
     return 0
 
 
+def _cmd_mcp_token(args) -> int:
+    cfg = config.load()
+    command = getattr(args, "token_command", None)
+    if command == "create":
+        result = api.create_token(cfg, args.name, args.scopes)
+        print(f"created {result['name']} scopes {','.join(result['scopes'])}")
+        print(result["token"])
+        return 0
+    if command == "revoke":
+        result = api.revoke_token(cfg, args.name)
+        print(f"revoked {result['revoked']}")
+        return 0
+    for item in api.list_tokens(cfg):
+        state = "revoked" if item["revoked"] else "active"
+        used = item["last_used"][:19] or "never"
+        print(
+            f"{item['name']}  {','.join(item['scopes'])}  {state}  "
+            f"uses {used}"
+        )
+    return 0
+
+
 def _cmd_mcp(args) -> int:
+    if getattr(args, "mcp_command", None) == "token":
+        return _cmd_mcp_token(args)
+
     if getattr(args, "http", False):
         from ...mcp import serve_http
 

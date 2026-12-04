@@ -53,6 +53,25 @@ Local stdio config:
 }
 ```
 
+## Tokens and scopes
+
+Create one token per agent; only its SHA-256 hash is stored:
+
+```bash
+engram mcp token create --name laptop --scopes read,propose
+engram mcp token list
+engram mcp token revoke --name laptop
+```
+
+- `read` — search, ask, read and recall;
+- `propose` — additionally `propose_note` and `remember_memory`;
+- direct `write_note` is never exposed over HTTP.
+
+`ENGRAM_MCP_TOKEN` remains a shared fallback token with the server's
+`ENGRAM_MCP_SCOPES` (default `read,propose`). `ENGRAM_MCP_SCOPES` is also a
+global cap: a per-agent token never gets more than that set. The raw token is
+printed once; the database stores only the hash and `last_used`.
+
 ## Read-only by default
 
 The HTTP server exposes:

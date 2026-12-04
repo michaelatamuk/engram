@@ -1,0 +1,109 @@
+"""Create, list, revoke and resolve per-agent MCP tokens."""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+import sqlite3
+
+from ...config import Settings
+from ...core.errors import EngramError
+from ...store import sqlite
+from ...store.sqlite import tokens as token_store
+from ..clock import now
+
+VALID_SCOPES = {"read", "propose"}
+SCOPE_ORDER = ("read", "propose")
+
+
+def _ordered(scopes: set[str]) -> list[str]:
+    return [scope for scope in SCOPE_ORDER if scope in scopes]
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_token(cfg: Settings, name: str, scopes: str) -> dict:
+    label = name.strip()
+    if not label:
+        raise EngramError("token name is empty")
+    requested = {
+        item.strip() for item in scopes.split(",") if item.strip()
+    }
+    if not requested or "read" not in requested:
+        raise EngramError("token scopes must include read")
+    unknown = requested - VALID_SCOPES
+    if unknown:
+        raise EngramError(f"unknown scopes: {', '.join(sorted(unknown))}")
+
+    token = f"engram_{secrets.token_urlsafe(32)}"
+    created = now()
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        try:
+            token_store.add(
+                conn, label, _hash(token), ",".join(sorted(requested)), created
+            )
+        except sqlite3.IntegrityError as exc:
+            raise EngramError(f"token {label!r} already exists") from exc
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "name": label,
+        "scopes": _ordered(requested),
+        "token": token,
+        "created": created,
+    }
+
+
+def list_tokens(cfg: Settings) -> list[dict]:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        rows = token_store.list_all(conn)
+    finally:
+        conn.close()
+    return [
+        {
+            "name": row["name"],
+            "scopes": _ordered(
+                {item for item in row["scopes"].split(",") if item}
+            ),
+            "created": row["created"],
+            "last_used": row["last_used"] or "",
+            "revoked": bool(row["revoked"]),
+        }
+        for row in rows
+    ]
+
+
+def revoke_token(cfg: Settings, name: str) -> dict:
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        changed = token_store.revoke(conn, name.strip())
+        conn.commit()
+    finally:
+        conn.close()
+    if not changed:
+        raise EngramError(f"no active token named {name!r}")
+    return {"revoked": name.strip()}
+
+
+def resolve_token(cfg: Settings, token: str) -> dict | None:
+    digest = _hash(token)
+    conn = sqlite.connect(cfg.db_path)
+    try:
+        row = token_store.by_hash(conn, digest)
+        if row is None or row["revoked"]:
+            return None
+        token_store.touch(conn, int(row["id"]), now())
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "name": row["name"],
+        "scopes": _ordered(
+            {item for item in row["scopes"].split(",") if item}
+        ),
+    }
