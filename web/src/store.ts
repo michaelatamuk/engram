@@ -89,6 +89,11 @@ export function pushToast(text: string): void {
 export const paletteOpen = signal(false);
 export const helpOpen = signal(false);
 export const captureOpen = signal(false);
+export const focusMode = signal(false);
+
+export function toggleFocus(): void {
+  focusMode.value = !focusMode.value;
+}
 export const captureDraft = signal<{ text: string; url: string } | null>(null);
 export const dataVersion = signal(0);
 export const settingsDirty = signal(false);

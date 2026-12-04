@@ -92,7 +92,10 @@ settings keys and canonical routes are unchanged; see
   Confirmed meeting notes are exported with start/end, location and `RRULE`;
   cancelled meetings are skipped. `notifications.meeting_reminder_minutes`
   adds a `VALARM` (default 10 minutes, 0 disables).
-- GUI pass: search has an `h1`, dense `<a>` rows, `aria-current`, sanitized
+- GUI pass: Focus hides the shell for note/reader and `Esc` restores it; note
+  actions follow the content; Search tools are contextual; icons use the new
+  palette and the header uses a transparent mark. Search has an `h1`, dense
+  `<a>` rows, `aria-current`, sanitized
   snippets and no visible rank scores; `/capture` renders once; digest empty
   state respects meetings/saved views/serendipity; Settings hides absolute
   paths; Ask errors are user-facing; note prose is 16 px/1.7; the palette uses

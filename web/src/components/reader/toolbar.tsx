@@ -1,5 +1,5 @@
 import type { ReaderController } from "../../hooks/use-reader";
-import { navigate } from "../../store";
+import { focusMode, navigate, toggleFocus } from "../../store";
 
 export function ReaderToolbar({
   path,
@@ -34,6 +34,15 @@ export function ReaderToolbar({
           onClick={() => updateStatus("done")}
         >
           Done
+        </button>
+        <button
+          class="button ghost"
+          type="button"
+          aria-pressed={focusMode.value}
+          title="Hide chrome; Esc exits"
+          onClick={toggleFocus}
+        >
+          Focus
         </button>
         <button
           class="button ghost"

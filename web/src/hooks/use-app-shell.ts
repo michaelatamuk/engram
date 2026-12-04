@@ -7,6 +7,7 @@ import { registerPwa } from "../lib/pwa";
 import {
   applyAppearance,
   captureOpen,
+  focusMode,
   helpOpen,
   navigate,
   paletteOpen,
@@ -74,6 +75,7 @@ export function useAppShell() {
         helpOpen.value = false;
         captureOpen.value = false;
         mobileMenu.value = false;
+        focusMode.value = false;
         return;
       }
 

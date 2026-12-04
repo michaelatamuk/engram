@@ -9,7 +9,7 @@ import { Palette } from "./components/app/palette";
 import { Toasts } from "./components/app/toasts";
 import { useAppShell } from "./hooks/use-app-shell";
 import { routeTitle } from "./router";
-import { route } from "./store";
+import { focusMode, route } from "./store";
 import { CaptureLanding } from "./views/capture";
 import { DigestView } from "./views/digest";
 import { GraphLazy } from "./views/graph-lazy";
@@ -30,10 +30,13 @@ export function App() {
 
   useEffect(() => {
     document.title = routeTitle(current);
+    if (current.name !== "note" && current.name !== "reader") {
+      focusMode.value = false;
+    }
   }, [current]);
 
   return (
-    <div class="app">
+    <div class={focusMode.value ? "app focus-mode" : "app"}>
       <a class="skip" href="#main">
         Skip to content
       </a>

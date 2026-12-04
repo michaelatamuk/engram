@@ -9,6 +9,30 @@
   height: 100%;
 }
 
+.app.focus-mode {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  grid-template-areas: "main";
+}
+
+.focus-mode .top,
+.focus-mode .side,
+.focus-mode .statusbar,
+.focus-mode .bottom-nav {
+  display: none;
+}
+
+.focus-mode main {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 820px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.focus-mode main > aside {
+  display: none;
+}
+
 .top {
   grid-area: top;
   display: flex;

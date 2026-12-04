@@ -49,7 +49,10 @@ These changes are on `main` and are already reflected in tests:
 - favicon, 192/512/maskable icons, apple touch icon and manifest are served by
   the FastAPI static routes;
 - Search has a visible `h1`, dense rows, real `<a href>` links, `aria-current`
-  and sanitized snippets;
+  and sanitized snippets; bulk/table tools are collapsed behind **Search
+  tools** only when needed;
+- note actions sit after the reading content in view mode;
+- Focus on a note or reader hides the shell and `Esc` restores it;
 - the top bar has a global search field on desktop;
 - the sidebar has six primary destinations and a labelled **More** group;
   decorative dots and the theme item were removed;
@@ -87,7 +90,8 @@ web/vite.config.ts
 The following are still specification, not current behaviour:
 
 - contextual inspector;
-- full note reading surface (focus mode, outline, citations in text);
+- citations in text and margin-note polish (focus mode and prose scale are
+  shipped);
 - per-route empty/error copy;
 - settings index/search.
 
