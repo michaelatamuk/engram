@@ -11,14 +11,21 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ["icons/*.png"],
       manifest: {
+        id: "/",
         name: "engram",
         short_name: "engram",
         description: "A private knowledge base: markdown in, cited answers out.",
-        theme_color: "#F7F5EF",
-        background_color: "#F7F5EF",
+        theme_color: "#F3EFE6",
+        background_color: "#F3EFE6",
         display: "standalone",
         start_url: "/",
         scope: "/",
+        categories: ["productivity", "notes"],
+        shortcuts: [
+          { name: "Search", url: "/search" },
+          { name: "Capture", url: "/capture" },
+          { name: "Digest", url: "/" },
+        ],
         icons: [
           {
             src: "/icons/icon-192.png",

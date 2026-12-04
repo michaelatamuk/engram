@@ -19,6 +19,12 @@ export const theme = signal<"light" | "dark">(
 
 export function applyTheme(): void {
   document.documentElement.dataset.theme = theme.value;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute(
+      "content",
+      theme.value === "dark" ? "#131210" : "#F3EFE6",
+    );
   localStorage.setItem("engram-theme", theme.value);
 }
 

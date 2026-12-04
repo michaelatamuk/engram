@@ -53,6 +53,10 @@ These changes are on `main` and are already reflected in tests:
 - the top bar has a global search field on desktop;
 - the sidebar has six primary destinations and a labelled **More** group;
   decorative dots and the theme item were removed;
+- Install moved out of the header; Settings already hosts the install action;
+- the manifest has a stable `id`, shortcuts, categories and the new palette;
+- theme switching updates `<meta name="theme-color">` and `color-scheme` is
+  declared in `index.html`;
 - `/capture` no longer renders the digest behind the modal;
 - the light palette uses tonal surfaces and `--control-border`;
 - note prose is 16 px / 1.7 with a 72ch cap;
@@ -84,7 +88,6 @@ The following are still specification, not current behaviour:
 - full note reading surface (focus mode, outline, citations in text);
 - per-route empty/error copy;
 - settings index/search;
-- manifest `id`, shortcuts, color-scheme and theme-color sync;
 - transparent in-app mark and regenerated icon set.
 
 ## 3. Current assessment

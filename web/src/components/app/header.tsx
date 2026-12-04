@@ -4,13 +4,7 @@ import { useEffect } from "preact/hooks";
 import { api } from "../../api/client";
 import type { Stats } from "../../api/types";
 import { online, pendingCount } from "../../lib/offline";
-import {
-  applyPwaUpdate,
-  installEvent,
-  installed,
-  promptInstall,
-  pwaUpdate,
-} from "../../lib/pwa";
+import { applyPwaUpdate, pwaUpdate } from "../../lib/pwa";
 import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
 
 export function TopBar() {
@@ -67,19 +61,6 @@ export function TopBar() {
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (
         <span class="chip pending">{pendingCount.value} waiting</span>
-      ) : null}
-      {installEvent.value && !installed.value ? (
-        <button
-          class="button ghost install-button"
-          type="button"
-          onClick={() => {
-            void promptInstall().then((outcome) => {
-              if (outcome === "accepted") installed.value = true;
-            });
-          }}
-        >
-          Install app
-        </button>
       ) : null}
       <button class="button ghost" type="button" onClick={() => void openToday()}>
         Today
