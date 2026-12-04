@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" width="920" alt="engram demo: search, open a note, then switch to a board and calendar">
+  <img src="docs/images/search.png" width="920" alt="engram search: one global field, grouped results, cited-answer action">
 </p>
 
 <p align="center">
@@ -56,7 +56,8 @@ index** next to the vault, then adds the things a folder cannot:
 
 - **Find what you meant**, not only what you typed — exact words and meaning,
   fused into one ranked list.
-- **Ask with citations** — every answer points at the passages it came from.
+- **Answer with citations** — every generated answer points at the passages it
+  came from.
 - **Keep it portable** — delete `data/`, rebuild the index, keep every note.
   No cloud account, no proprietary database, no telemetry.
 
@@ -122,7 +123,10 @@ the index at boot. For a personal vault, mount it and read
 
 ### Answers
 
-Search works without an LLM. Answers need an OpenAI-compatible endpoint:
+Search works without an LLM: type in the global field at the top (or press
+`/`) and hit Enter. Results are scoped to All, Notes, Highlights and Tags.
+**Generate answer** turns the same query into a streaming answer with numbered
+sources. Answers need an OpenAI-compatible endpoint:
 
 | Endpoint | Base URL | Example model |
 |---|---|---|
@@ -145,26 +149,22 @@ An embedding-model change does: run `engram ingest --reset`.
 | | |
 |---|---|
 | **Capture** | Browser hotkey and bookmarklet, phone share target, Telegram, voice, files, URLs, IMAP email and calendar invites. Offline captures queue and flush on reconnect. |
-| **Find and ask** | FTS5 and vectors fused with reciprocal rank fusion; `tag:`/`path:`/`after:` filters; results grouped by note with rank explanations; streaming cited answers. |
+| **Search and answer** | One global field on every page; FTS5 and vectors fused with reciprocal rank fusion; `tag:`/`path:`/`after:` filters; result scopes for notes, highlights and tags; **Generate answer** streams a cited response. |
 | **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash, a link graph and revocable read-only share links. |
-| **Read and review** | Articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
+| **Library and review** | Saved articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
 | **Remember** | Personal facts (`engram remember`) with annual reminders and expiry, entities, mentions, salience and "what do I know about X" across the vault. |
-| **Daily and healthy** | Today's note from a template, a digest with open tasks, due dates, repeats and upcoming meetings, a weekly review note, an iCalendar feed, and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
+| **Today and healthy** | A daily briefing with open tasks, due dates, repeats and upcoming meetings; Today's note from a template; a weekly review note; an iCalendar feed; and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
 | **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; plain and password-encrypted backup, restore, vault and static-site export; git status/commit/pull/push in Settings; no telemetry. |
 
 ## See it
 
 <p align="center">
-  <img src="docs/images/search.png" width="820" alt="Hybrid search results grouped by note with sources">
+  <img src="docs/images/today.png" width="450" alt="Today: open tasks, due dates, unanswered questions and a note worth revisiting">
+  <img src="docs/images/notes.png" width="450" alt="Notes: title-first table with property filters, sort, views and saved views">
 </p>
 
 <p align="center">
-  <img src="docs/images/board.png" width="400" alt="Board view grouped by a typed property">
-  <img src="docs/images/calendar.png" width="400" alt="Calendar view grouped by a date property">
-</p>
-
-<p align="center">
-  <img src="docs/images/reader.png" width="820" alt="Reader with highlights and review actions">
+  <img src="docs/images/reader.png" width="820" alt="Library reader with highlights, comments and review actions">
 </p>
 
 ## Is engram for you?
@@ -219,7 +219,7 @@ or note text. Secrets are write-only in the UI and masked in the API. See
 |---|---|
 | [User guide](docs/user-guide.md) | install, capture, search, reading, backup |
 | [GUI](docs/gui.md) | routes, tokens, keyboard, budgets |
-| [GUI 2026 redesign](docs/gui-2026-redesign.md) | target palette, layout, Search/Ask and PWA changes |
+| [GUI 2026 redesign](docs/gui-2026-redesign.md) | shipped search-first shell, page frame, palette and PWA icon rules |
 | [Usability pass](docs/usability.md) | ten first-run tasks and what broke |
 | [Architecture](docs/architecture.md) | layers and the one-way dependency rule |
 | [Retrieval](docs/retrieval.md) | fusion, filters, chunking, reranking |
@@ -238,10 +238,9 @@ or note text. Secrets are write-only in the UI and masked in the API. See
 
 The 0.2 roadmap is closed; UI parity (U1–U6) is on `main`. Some later work is
 already merged too: capture (C0–C2a), daily notes (K1), table/board/calendar
-views (K3a/K3b) and vault health (K4). Early parts of K2 (wikilinks and
-K2 (wikilinks, embeds, rename rewrite, export), K5 (similarity-based
-proposals), C2b (Roam and Apple Notes/HTML) and A0 v1 (read-only HTTP MCP,
-approval and audit) are on `main`;
+views (K3a/K3b) and vault health (K4). K2 (wikilinks, embeds, rename rewrite,
+export), K5 (similarity-based proposals), C2b (Roam and Apple Notes/HTML) and
+A0 v1 (read-only HTTP MCP, approval and audit) are on `main`;
 their remaining exit checks are tracked in
 [`docs/competitive-gaps.md`](docs/competitive-gaps.md). The last tagged release
 is `v0.1.3`.

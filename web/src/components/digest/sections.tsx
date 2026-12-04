@@ -16,12 +16,14 @@ export function OpenTasks({
         {tasks.map((item) => {
           const key = `${item.path}:${item.task}`;
           return (
-            <li key={`${item.path}-${item.task}`}>
-              {item.task}{" "}
-              <span class="muted">
-                ({link(item.path)}){item.due ? ` · due ${item.due}` : ""}
-                {item.repeat ? ` · repeats ${item.repeat}` : ""}
-              </span>{" "}
+            <li class="task-row" key={`${item.path}-${item.task}`}>
+              <div class="task-text">
+                {item.task}{" "}
+                <span class="muted">
+                  ({link(item.path)}){item.due ? ` · due ${item.due}` : ""}
+                  {item.repeat ? ` · repeats ${item.repeat}` : ""}
+                </span>
+              </div>
               <button
                 class="chip"
                 type="button"

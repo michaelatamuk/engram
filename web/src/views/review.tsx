@@ -80,6 +80,7 @@ export function ReviewView() {
 
   return (
     <Page
+      class="review-page"
       title="Review"
       description={
         cards.value.length > 0

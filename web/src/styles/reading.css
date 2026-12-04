@@ -80,6 +80,17 @@
   border-bottom: 1px solid var(--line);
 }
 
+.highlight-item .chip {
+  background: transparent;
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: 600 11px var(--mono);
+}
+
+.highlight-item .chip:hover {
+  background: var(--surface-2);
+}
+
 .highlight-item:last-child {
   border-bottom: 0;
 }

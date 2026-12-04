@@ -130,6 +130,7 @@ export function DigestView() {
 
   return (
     <Page
+      class="today-page"
       title="Today"
       description={dateLabel}
       actions={

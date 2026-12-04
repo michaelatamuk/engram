@@ -270,6 +270,14 @@ main.single {
   margin-bottom: 14px;
 }
 
+.today-page {
+  max-width: 1080px;
+}
+
+.review-page {
+  max-width: 900px;
+}
+
 .page-tools .toolbar {
   margin: 0;
 }

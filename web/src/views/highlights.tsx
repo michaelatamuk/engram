@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import type { Highlight } from "../api/types";
 import { BrowseTabs } from "../components/app/browse-tabs";
 import { Page } from "../components/app/page";
+import { relativeDate } from "../lib/dates";
 import { navigate } from "../store";
 
 export function HighlightsView() {
@@ -175,7 +176,7 @@ export function HighlightsView() {
               <blockquote>“{item.quote}”</blockquote>
               {item.comment ? <p>{item.comment}</p> : null}
               <p class="muted">
-                {item.created.slice(0, 10)}
+                {relativeDate(item.created)}
                 {item.page ? ` · page ${item.page}` : ""}
                 {item.orphaned ? " · orphaned" : ""}
                 {item.tags?.length ? ` · ${item.tags.join(", ")}` : ""}
