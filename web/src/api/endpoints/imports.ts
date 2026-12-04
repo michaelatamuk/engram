@@ -11,7 +11,9 @@ export type ImportKind =
   | "code"
   | "bookmarks"
   | "feeds"
-  | "chat";
+  | "chat"
+  | "image"
+  | "email";
 
 export const importsApi = {
   importFile: (kind: ImportKind, file: File) => {

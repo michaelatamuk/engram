@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
+from email import policy
+from email.parser import BytesParser
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
 
 from ....config import Settings
 from ...content.notes.write import write_note
+from ..captures.uploads import save_attachment
 from .common import note, path_for
 
 _WHATSAPP = re.compile(
@@ -145,19 +149,43 @@ def import_opml(cfg: Settings, path: Path) -> dict:
 
 
 def import_chat(cfg: Settings, path: Path) -> dict:
-    """Turn a plain-text chat export into a readable transcript."""
+    """Turn a plain-text or Slack-style JSON chat export into a transcript."""
     data = path.read_bytes()
     text = data.decode("utf-8", errors="replace")
     body_lines: list[str] = []
     matched = 0
-    for line in text.splitlines():
-        match = _WHATSAPP.match(line.strip())
-        if match:
-            matched += 1
-            date, time, name, message = match.groups()
-            body_lines.append(f"**{name}** · {date} {time}\n\n{message}\n")
-        elif line.strip():
-            body_lines.append(line)
+    stripped = text.lstrip()
+    if stripped.startswith(("[", "{")):
+        try:
+            payload = json.loads(text)
+        except json.JSONDecodeError:
+            payload = None
+        if isinstance(payload, dict):
+            payload = payload.get("messages") or payload.get("items") or []
+        if isinstance(payload, list):
+            for item in payload:
+                if not isinstance(item, dict):
+                    continue
+                message = str(item.get("text") or "").strip()
+                if not message:
+                    continue
+                name = str(
+                    item.get("user")
+                    or item.get("username")
+                    or item.get("name")
+                    or "message"
+                )
+                matched += 1
+                body_lines.append(f"**{name}**\n\n{message}\n")
+    if not body_lines:
+        for line in text.splitlines():
+            match = _WHATSAPP.match(line.strip())
+            if match:
+                matched += 1
+                date, time, name, message = match.groups()
+                body_lines.append(f"**{name}** · {date} {time}\n\n{message}\n")
+            elif line.strip():
+                body_lines.append(line)
     if not body_lines:
         raise RuntimeError("the chat export is empty")
     title = path.stem or "Chat export"
@@ -171,3 +199,68 @@ def import_chat(cfg: Settings, path: Path) -> dict:
         cfg, rel, note(front, f"# {title}\n\n" + "\n\n".join(body_lines))
     )
     return {"imported": 1, "messages": matched}
+
+
+def import_image(cfg: Settings, path: Path) -> dict:
+    """Keep an image as a note with an embedded attachment.
+
+    OCR is deliberately not pretended here: the note is searchable by its title
+    and file name until the vision adapter runs.
+    """
+    data = path.read_bytes()
+    stored = save_attachment(cfg, path.name, data)
+    title = path.stem or "Image"
+    body = f"# {title}\n\n![{title}]({stored['path']})\n"
+    front = {
+        "title": title,
+        "source_type": "image",
+        "attachment": stored["path"],
+        "tags": ["import", "image"],
+    }
+    rel = path_for("imported", title, data)
+    write_note(cfg, rel, note(front, body))
+    return {"imported": 1, "attachments": 1}
+
+
+def import_email(cfg: Settings, path: Path) -> dict:
+    """Turn an .eml message into a note with its headers and text body."""
+    data = path.read_bytes()
+    message = BytesParser(policy=policy.default).parsebytes(data)
+    subject = str(message.get("Subject") or path.stem).strip()
+    sender = str(message.get("From") or "").strip()
+    recipient = str(message.get("To") or "").strip()
+    date = str(message.get("Date") or "").strip()
+
+    body = ""
+    if message.is_multipart():
+        for part in message.walk():
+            if part.get_content_type() == "text/plain":
+                body = part.get_content()
+                break
+    else:
+        body = message.get_content()
+    if not isinstance(body, str):
+        body = str(body)
+    if not body.strip():
+        body = "_(no plain-text body)_"
+
+    lines = [f"# {subject}", ""]
+    if sender:
+        lines.append(f"**From:** {sender}  ")
+    if recipient:
+        lines.append(f"**To:** {recipient}  ")
+    if date:
+        lines.append(f"**Date:** {date}")
+    lines.append("")
+    lines.append(body.strip())
+    front = {
+        "title": subject,
+        "source_type": "email",
+        "from": sender,
+        "to": recipient,
+        "date": date,
+        "tags": ["import", "email"],
+    }
+    rel = path_for("imported", subject, data)
+    write_note(cfg, rel, note(front, "\n".join(lines)))
+    return {"imported": 1}

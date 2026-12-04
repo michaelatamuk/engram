@@ -1,3 +1,4 @@
+import base64
 import tempfile
 import unittest
 import zipfile
@@ -135,6 +136,56 @@ class SourceImportTest(unittest.TestCase):
         self.assertIn("source_type: bookmarks", joined)
         self.assertIn("source_type: feeds", joined)
         self.assertIn("https://example.com/rss", joined)
+
+    def test_slack_chat_json_keeps_messages(self):
+        path = Path(self._tmp.name) / "slack.json"
+        path.write_text(
+            '[{"user":"ada","text":"Ship the index."},'
+            '{"user":"grace","text":"Agreed."}]',
+            encoding="utf-8",
+        )
+
+        result = api.import_source(self.cfg, "chat", path)
+
+        self.assertEqual(result["messages"], 2)
+        text = self._files("imported")[0].read_text(encoding="utf-8")
+        self.assertIn("**ada**", text)
+        self.assertIn("Ship the index.", text)
+
+    def test_image_becomes_a_note_with_an_attachment(self):
+        path = Path(self._tmp.name) / "whiteboard.png"
+        path.write_bytes(
+            base64.b64decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+            )
+        )
+
+        result = api.import_source(self.cfg, "image", path)
+
+        self.assertEqual(result["attachments"], 1)
+        text = self._files("imported")[0].read_text(encoding="utf-8")
+        self.assertIn("source_type: image", text)
+        self.assertIn("![whiteboard](", text)
+        self.assertEqual(len(list((self.cfg.vault / "attachments").iterdir())), 1)
+
+    def test_eml_becomes_an_email_note(self):
+        path = Path(self._tmp.name) / "message.eml"
+        path.write_text(
+            "From: Ada <ada@example.com>\n"
+            "To: Grace <grace@example.com>\n"
+            "Subject: Index decision\n"
+            "Date: Fri, 4 Dec 2026 10:00:00 +0000\n"
+            "Content-Type: text/plain; charset=utf-8\n\n"
+            "Keep the index disposable.\n",
+            encoding="utf-8",
+        )
+
+        api.import_source(self.cfg, "email", path)
+
+        text = self._files("imported")[0].read_text(encoding="utf-8")
+        self.assertIn("source_type: email", text)
+        self.assertIn("**From:** Ada <ada@example.com>", text)
+        self.assertIn("Keep the index disposable.", text)
 
     def test_chat_export_keeps_speakers(self):
         path = Path(self._tmp.name) / "chat.txt"

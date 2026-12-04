@@ -11,6 +11,8 @@ from .text_sources import (
     import_chat,
     import_code,
     import_csv,
+    import_email,
+    import_image,
     import_opml,
 )
 from .transcripts import import_transcript
@@ -26,6 +28,8 @@ def import_source(cfg: Settings, kind: str, path: Path) -> dict:
         "bookmarks": import_bookmarks,
         "feeds": import_opml,
         "chat": import_chat,
+        "image": import_image,
+        "email": import_email,
     }
     handler = handlers.get(kind)
     if handler is None:
