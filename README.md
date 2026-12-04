@@ -33,12 +33,12 @@
 <summary>Contents</summary>
 
 - [Why engram](#why-engram)
-- [What you get](#what-you-get)
-- [Quick start](#quick-start)
 - [See it](#see-it)
+- [What you get](#what-you-get)
 - [Is engram for you?](#is-engram-for-you)
-- [How it works](#how-it-works)
 - [Privacy](#privacy)
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
 - [Docs](#docs)
 - [Status](#status)
 - [Develop](#develop)
@@ -51,31 +51,86 @@
 
 ## Why engram
 
-A folder of markdown is the source of truth for your notes. Attachments and
-PDFs stay as ordinary files beside them, and engram builds a **disposable
-index** next to the vault, then adds the things a folder cannot:
+You already have the notes. engram makes them answer back.
 
-- **Find what you meant**, not only what you typed — exact words and meaning,
-  fused into one ranked list.
-- **Answer with citations** — every generated answer points at the passages it
-  came from.
-- **Keep it portable** — delete `data/`, rebuild the index, keep every note.
-  No cloud account, no proprietary database, no telemetry.
+- **Search that understands meaning.** Exact words and semantic matches in one
+  ranked list. Narrow with `tag:`, `path:`, `after:`.
+- **Answers with receipts.** Generate a cited answer; every claim links to the
+  passage behind it.
+- **A reading loop, not a graveyard.** Save articles and PDFs, highlight,
+  comment, and resurface them in review.
+- **Yours, on disk.** Markdown, ordinary attachments and a disposable index. No
+  account, no telemetry.
 
 engram is not another notes app. It is a retrieval and reading layer over the
 folder you already keep.
+
+## See it
+
+<p align="center">
+  <img src="docs/images/today.png" width="450" alt="Today: open tasks, due dates, unanswered questions and a note worth revisiting">
+  <img src="docs/images/notes.png" width="450" alt="Notes: title-first table with property filters, sort, views and saved views">
+</p>
+
+<p align="center">
+  <sub><strong>Today</strong> — tasks, reviews and what to revisit. &nbsp; <strong>Notes</strong> — titles, filters and views.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/reader.png" width="820" alt="Library reader with highlights, comments and review actions">
+</p>
+
+<p align="center">
+  <sub><strong>Library</strong> — read, highlight and comment without leaving the vault.</sub>
+</p>
 
 ## What you get
 
 | | |
 |---|---|
-| **Capture** | Browser hotkey and bookmarklet, phone share target, Telegram, voice, files, URLs, IMAP email and calendar invites. Offline captures queue and flush on reconnect. |
-| **Search and answer** | One global field on every page; FTS5 and vectors fused with reciprocal rank fusion; `tag:`/`path:`/`after:` filters; result scopes for notes, highlights and tags; **Generate answer** streams a cited response. |
-| **Write** | Notes, clickable wikilinks and embeds, typed properties, table/board/calendar views, saved views, revisions, trash, a link graph and revocable read-only share links. |
-| **Library and review** | Saved articles and PDFs, highlights with offsets and page rectangles, highlight-to-note, re-anchoring after edits, 1/3/7/21/60-day review. |
-| **Remember** | Personal facts (`engram remember`) with annual reminders and expiry, entities, mentions, salience and "what do I know about X" across the vault. |
-| **Today and healthy** | A daily briefing with open tasks, due dates, repeats and upcoming meetings; Today's note from a template; a weekly review note; an iCalendar feed; and a vault-health report for duplicates, orphans, dead links, stale notes and unlinked mentions. |
-| **Own it** | Markdown notes, ordinary attachments and a disposable SQLite index; Evernote/Readwise/Roam/HTML import; plain and password-encrypted backup, restore, vault and static-site export; git status/commit/pull/push in Settings; no telemetry. |
+| **Search** | One field on every page. Exact and semantic results, scoped to notes, highlights and tags. |
+| **Answer** | A cited answer for the query, with numbered sources. |
+| **Capture** | Hotkey, share target, voice, URL, email and files; an offline queue. |
+| **Write** | Markdown, wikilinks, typed properties, table/board/calendar views, saved views and share links. |
+| **Read and review** | Articles and PDFs, highlights and comments, 1/3/7/21/60-day review. |
+| **Today** | Tasks, due dates, repeats, meetings, a weekly review and health checks. |
+| **Own it** | Plain files, a disposable index, import/export/backup, git and no telemetry. |
+
+## Is engram for you?
+
+**Built for** people who keep notes as markdown, want local search and cited
+answers, read a lot, and are comfortable running a small local server.
+
+**Not for** real-time collaboration, a zero-setup hosted workspace, a
+mobile-first WYSIWYG editor, or enterprise permissions as the core product.
+
+engram stays single-user and local on purpose.
+
+### Where it fits
+
+| If your centre of gravity is… | Reach for |
+|---|---|
+| A folder you fully own, with a strong editor and plugins | Obsidian — engram can share the same vault |
+| Databases, collaboration and a hosted workspace | Notion |
+| Outlining, daily notes and a local graph | Logseq |
+| Read-it-later and highlights | Readwise Reader |
+| Search, cited answers and agents over your own markdown | engram |
+
+## Privacy
+
+| Data | Where it goes |
+|---|---|
+| Notes, highlights, review history | Your disk (`vault/` + `data/`) |
+| Search and embeddings | `hash` is built in and sends nothing. `local` runs on your machine. `api` sends chunk text to the endpoint you configure (Ollama on localhost by default). |
+| Answers | Your configured OpenAI-compatible endpoint |
+| URL capture | The URL you gave, with private ranges blocked on every redirect |
+| Voice | Your configured STT endpoint |
+| Telemetry | **None** |
+
+The `local` embedder may download model weights once. The audit log stores
+model, purpose, token counts, latency and a prompt **hash** — never the prompt
+or note text. Secrets are write-only in the UI and masked in the API. See
+[`docs/privacy.md`](docs/privacy.md).
 
 ## Quick start
 
@@ -108,7 +163,7 @@ engram serve
 > `serve` produces a mismatch and an empty search. Set `ENGRAM_EMBED` once in
 > the environment or in `settings.toml` and keep it stable.
 
-Want the exact `atlas` demo from the screenshots? Copy
+Want the exact `atlas` demo? Copy
 [`examples/vault/`](examples/vault/) over `vault/` (or point `ENGRAM_VAULT` at
 it) and run `engram ingest`. Otherwise use a term from your own notes.
 
@@ -150,47 +205,6 @@ engram ask "what did I decide about index storage?"
 Or change it in **Settings → Answers**. A chat-model change does not re-index.
 An embedding-model change does: run `engram ingest --reset`.
 
-## See it
-
-<p align="center">
-  <img src="docs/images/today.png" width="450" alt="Today: open tasks, due dates, unanswered questions and a note worth revisiting">
-  <img src="docs/images/notes.png" width="450" alt="Notes: title-first table with property filters, sort, views and saved views">
-</p>
-
-<p align="center">
-  <img src="docs/images/reader.png" width="820" alt="Library reader with highlights, comments and review actions">
-</p>
-
-## Is engram for you?
-
-**Built for people who…**
-
-- already keep notes as markdown and want search and cited answers over them;
-- want your notes to stay on your machine and the index to be disposable;
-- are comfortable running a small local server;
-- read a lot and want highlights to come back as review;
-- want the same vault through a GUI, CLI, HTTP API and MCP.
-
-**Reach for a different tool if you need…**
-
-- real-time multiplayer editing or comments;
-- a zero-setup hosted SaaS;
-- a mobile-first WYSIWYG editor more than retrieval;
-- enterprise connectors, permissions and audit as the primary feature.
-
-That is a scope statement, not a defect list: engram stays single-user and
-on your machine on purpose.
-
-### Where it fits
-
-| If your centre of gravity is… | Reach for |
-|---|---|
-| A folder you fully own, with a strong editor and plugins | Obsidian — engram can share the same vault |
-| Databases, collaboration and a hosted workspace | Notion |
-| Outlining, daily notes and a local graph | Logseq |
-| Read-it-later and highlights | Readwise Reader |
-| Search, cited answers and agents over your own markdown | engram |
-
 ## How it works
 
 Markdown and attachments stay in `vault/`; the SQLite index in `data/` is
@@ -206,22 +220,6 @@ flowchart LR
   I --> U["GUI · CLI · MCP<br/>library · review · today"]
   A --> U
 ```
-
-## Privacy
-
-| Data | Where it goes |
-|---|---|
-| Notes, highlights, review history | Your disk (`vault/` + `data/`) |
-| Search and embeddings | `hash` is built in and sends nothing. `local` runs on your machine. `api` sends chunk text to the endpoint you configure (Ollama on localhost by default). |
-| Answers | Your configured OpenAI-compatible endpoint |
-| URL capture | The URL you gave, with private ranges blocked on every redirect |
-| Voice | Your configured STT endpoint |
-| Telemetry | **None** |
-
-The `local` embedder may download model weights once. The audit log stores
-model, purpose, token counts, latency and a prompt **hash** — never the prompt
-or note text. Secrets are write-only in the UI and masked in the API. See
-[`docs/privacy.md`](docs/privacy.md).
 
 ## Docs
 
