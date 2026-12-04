@@ -91,13 +91,14 @@ web/e2e/titles.spec.ts
 web/vite.config.ts
 ```
 
-### 2.1 Not shipped yet
+### 2.1 Review-required changes
 
-The following are still specification, not current behaviour:
+All review-required GUI changes are now implemented. Remaining ideas are
+enhancements, not gaps in this redesign:
 
-- contextual inspector;
-- per-route empty/error copy;
-- settings index/search.
+- a dedicated mobile density preference;
+- richer outline controls and table-of-contents pinning;
+- custom themes beyond light/dark.
 
 ## 3. Current assessment
 
