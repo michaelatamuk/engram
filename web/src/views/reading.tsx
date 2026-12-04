@@ -5,6 +5,8 @@ import { api } from "../api/client";
 import type { ReadingItem } from "../api/types";
 import type { ImportKind } from "../api/endpoints/imports";
 import { Page } from "../components/app/page";
+import { FeedForm } from "../components/reading/feed-form";
+import { LibraryTable } from "../components/reading/table";
 import { navigate, pushToast } from "../store";
 
 const CODE = [
@@ -51,6 +53,7 @@ export function ReadingView() {
   const busy = useSignal(false);
   const error = useSignal("");
   const showDone = useSignal(false);
+  const typeFilter = useSignal("");
   const adding = useSignal(false);
   const importInput = useRef<HTMLInputElement>(null);
   const importing = useSignal(false);
@@ -92,6 +95,15 @@ export function ReadingView() {
       importing.value = false;
     }
   }
+
+  const types = [...new Set(items.value.map((item) => item.source_type))]
+    .filter(Boolean)
+    .sort();
+  const visible = items.value.filter(
+    (item) =>
+      (showDone.value || item.status !== "done") &&
+      (!typeFilter.value || item.source_type === typeFilter.value),
+  );
 
   async function fetchFeed() {
     if (!feedUrl.value.trim()) return;
@@ -180,6 +192,24 @@ export function ReadingView() {
       }
       tools={
         <div class="toolbar">
+          <label class="control">
+            Type
+            <select
+              aria-label="Filter by type"
+              value={typeFilter.value}
+              onChange={(event) => {
+                typeFilter.value = (event.currentTarget as HTMLSelectElement)
+                  .value;
+              }}
+            >
+              <option value="">All types</option>
+              {types.map((type) => (
+                <option value={type} key={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             class="button ghost"
             type="button"
@@ -193,33 +223,11 @@ export function ReadingView() {
       }
     >
       {feedOpen.value ? (
-        <div class="panel">
-          <h2>Add a feed</h2>
-          <div class="toolbar">
-            <input
-              value={feedUrl.value}
-              placeholder="https://example.com/feed.xml"
-              aria-label="Feed URL"
-              onInput={(event) => {
-                feedUrl.value = (event.currentTarget as HTMLInputElement).value;
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void fetchFeed();
-                }
-              }}
-            />
-            <button
-              class="button"
-              type="button"
-              disabled={feedBusy.value}
-              onClick={() => void fetchFeed()}
-            >
-              {feedBusy.value ? "Fetching…" : "Fetch latest"}
-            </button>
-          </div>
-        </div>
+        <FeedForm
+          url={feedUrl}
+          busy={feedBusy}
+          onSubmit={() => void fetchFeed()}
+        />
       ) : null}
 
       {adding.value ? (
@@ -264,46 +272,22 @@ export function ReadingView() {
         <div class="empty">
           Nothing saved yet. Add a page to start your library.
         </div>
-      ) : (
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Highlights</th>
-                <th>Saved</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.value
-                .filter((item) => showDone.value || item.status !== "done")
-                .map((item) => (
-                <tr key={item.path}>
-                  <td>
-                    <a
-                      href={`/reader?path=${encodeURIComponent(item.path)}`}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigate({ name: "reader", path: item.path });
-                      }}
-                    >
-                      {item.title}
-                    </a>
-                    {item.author ? (
-                      <span class="muted"> · {item.author}</span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <span class="chip">{item.status}</span>
-                  </td>
-                  <td>{item.highlights}</td>
-                  <td class="muted">{item.saved.slice(0, 10)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      ) : visible.length === 0 ? (
+        <div class="empty">
+          <p>No items match these filters.</p>
+          <button
+            class="button ghost"
+            type="button"
+            onClick={() => {
+              typeFilter.value = "";
+              showDone.value = true;
+            }}
+          >
+            Clear filters
+          </button>
         </div>
+      ) : (
+        <LibraryTable items={visible} />
       )}
     </Page>
   );

@@ -3614,6 +3614,11 @@ export interface components {
             saved: string;
             /** Status */
             status: string;
+            /**
+             * Source Type
+             * @default web
+             */
+            source_type: string;
             /** Highlights */
             highlights: number;
             /** Words */

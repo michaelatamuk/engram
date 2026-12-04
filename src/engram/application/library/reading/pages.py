@@ -62,6 +62,10 @@ def reading_items(conn, cfg: Settings) -> list[dict]:
                 "author": str(meta.get("author") or ""),
                 "saved": str(meta.get("saved") or ""),
                 "status": str(meta.get("status") or "unread"),
+                "source_type": str(
+                    meta.get("source_type")
+                    or ("pdf" if path.suffix.lower() == ".pdf" else "web")
+                ),
                 "highlights": highlight_store.highlight_count(conn, rel),
                 "words": len(body.split()),
             }

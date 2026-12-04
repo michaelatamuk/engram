@@ -7784,6 +7784,11 @@
             "type": "string",
             "title": "Status"
           },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type",
+            "default": "web"
+          },
           "highlights": {
             "type": "integer",
             "title": "Highlights"

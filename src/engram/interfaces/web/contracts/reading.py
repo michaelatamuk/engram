@@ -15,6 +15,7 @@ class ReadingItem(Model):
     author: str
     saved: str
     status: str
+    source_type: str = "web"
     highlights: int
     words: int
 
