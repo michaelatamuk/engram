@@ -69,6 +69,11 @@ settings keys and canonical routes are unchanged; see
   YYYY-MM-DD` hides a fact from recall and the digest, while `why` keeps it.
   Updating a fact records `valid_from` and the superseded revision SHA.
   `forget --reason` leaves a durable tombstone; `remember --revive` lifts it.
+- Personal facts decay: each note stores `confirmed` and `confirmations`, and
+  `strength` halves every 180 days. `engram recall --stale`,
+  `GET /api/memory/stale` and Settings → Memory → Personal facts list facts
+  untouched for a year; `engram confirm KEY` / `POST /api/memory/confirm`
+  resets the clock.
 - Per-agent MCP tokens: `engram mcp token create/list/revoke` and Settings →
   Agent tokens, hashed at rest, `read`/`propose` scopes, `last_used`, and
   per-token tool gating. Tool-call audit and Agent activity include the token

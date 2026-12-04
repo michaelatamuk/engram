@@ -29,10 +29,13 @@ def _cmd_remember(args) -> int:
 
 def _cmd_recall(args) -> int:
     cfg = config.load()
-    conn = runtime._connect(cfg)
-    items = api.recall_facts(
-        conn, cfg, args.query or "", limit=args.limit, scope=args.scope
-    )
+    if args.stale:
+        items = api.stale_facts(cfg, limit=args.limit)
+    else:
+        conn = runtime._connect(cfg)
+        items = api.recall_facts(
+            conn, cfg, args.query or "", limit=args.limit, scope=args.scope
+        )
     if not items:
         print("nothing remembered")
         return 0
@@ -43,7 +46,19 @@ def _cmd_recall(args) -> int:
             extra += f"  remind {item['remind']}"
         if item.get("expires"):
             extra += f"  expires {item['expires']}"
+        if item.get("confirmed"):
+            extra += f"  strength {item['strength']:.2f}"
         print(f"  {item['path']}  {item['created'][:10]}{extra}")
+    return 0
+
+
+def _cmd_confirm(args) -> int:
+    cfg = config.load()
+    item = api.confirm_fact(cfg, args.key)
+    print(
+        f"confirmed {item['key']}  "
+        f"{item['confirmations']} times  strength {item['strength']:.2f}"
+    )
     return 0
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import yaml
@@ -100,6 +100,7 @@ def remember_fact(
     created = stamp
     previous: dict = {}
     supersedes = ""
+    confirmations = 1
     if existing.is_file():
         previous, _ = frontmatter.split(
             existing.read_text(encoding="utf-8", errors="replace")
@@ -108,6 +109,7 @@ def remember_fact(
         reminder = reminder or str(previous.get("remind") or "")
         expiry = expiry or str(previous.get("expires") or "")
         scope = scope or str(previous.get("scope") or "user")
+        confirmations = int(previous.get("confirmations") or 0) + 1
         revisions = history(cfg, rel)
         supersedes = revisions[0]["sha"] if revisions else ""
 
@@ -118,6 +120,8 @@ def remember_fact(
         "scope": validate_scope(scope),
         "created": created,
         "valid_from": stamp,
+        "confirmed": stamp[:10],
+        "confirmations": confirmations,
         "source": "user",
         "tags": ["memory"],
     }
@@ -181,6 +185,10 @@ def why_fact(cfg: Settings, key: str) -> dict:
                 "scope": "user",
                 "created": tombstone["created"],
                 "valid_from": "",
+                "confirmed": "",
+                "confirmations": 0,
+                "strength": 0.0,
+                "stale": False,
                 "supersedes": "",
                 "source": "user",
                 "remind": "",
@@ -194,6 +202,8 @@ def why_fact(cfg: Settings, key: str) -> dict:
     meta, body = frontmatter.split(
         target.read_text(encoding="utf-8", errors="replace")
     )
+    today = datetime.now(UTC).date()
+    confirmed = _confirmed_date(meta)
     return {
         "path": rel,
         "key": str(meta.get("key") or Path(rel).stem),
@@ -201,6 +211,10 @@ def why_fact(cfg: Settings, key: str) -> dict:
         "scope": str(meta.get("scope") or "user"),
         "created": str(meta.get("created") or ""),
         "valid_from": str(meta.get("valid_from") or ""),
+        "confirmed": confirmed.isoformat() if confirmed else "",
+        "confirmations": int(meta.get("confirmations") or 0),
+        "strength": _strength(confirmed, today),
+        "stale": bool(confirmed and (today - confirmed).days >= STALE_DAYS),
         "supersedes": str(meta.get("supersedes") or ""),
         "source": str(meta.get("source") or ""),
         "remind": str(meta.get("remind") or ""),
@@ -212,6 +226,25 @@ def why_fact(cfg: Settings, key: str) -> dict:
     }
 
 
+HALF_LIFE_DAYS = 180
+STALE_DAYS = 365
+
+
+def _confirmed_date(meta: dict) -> date | None:
+    raw = str(meta.get("confirmed") or meta.get("created") or "")[:10]
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _strength(confirmed: date | None, today: date) -> float:
+    if confirmed is None:
+        return 0.0
+    days = max((today - confirmed).days, 0)
+    return round(0.5 ** (days / HALF_LIFE_DAYS), 3)
+
+
 def _memory_note(cfg: Settings, rel: str) -> dict | None:
     target = resolve_note(cfg, rel)
     if not target.is_file():
@@ -219,6 +252,8 @@ def _memory_note(cfg: Settings, rel: str) -> dict | None:
     meta, body = frontmatter.split(
         target.read_text(encoding="utf-8", errors="replace")
     )
+    today = datetime.now(UTC).date()
+    confirmed = _confirmed_date(meta)
     return {
         "path": rel,
         "key": str(meta.get("key") or Path(rel).stem),
@@ -226,10 +261,57 @@ def _memory_note(cfg: Settings, rel: str) -> dict | None:
         "scope": str(meta.get("scope") or "user"),
         "created": str(meta.get("created") or ""),
         "valid_from": str(meta.get("valid_from") or ""),
+        "confirmed": confirmed.isoformat() if confirmed else "",
+        "confirmations": int(meta.get("confirmations") or 0),
+        "strength": _strength(confirmed, today),
+        "stale": bool(confirmed and (today - confirmed).days >= STALE_DAYS),
         "remind": str(meta.get("remind") or ""),
         "expires": str(meta.get("expires") or ""),
         "text": body.strip()[:800],
     }
+
+
+def confirm_fact(cfg: Settings, key: str) -> dict:
+    """Mark a fact as reviewed today, increasing its strength."""
+    rel = _memory_rel(key)
+    target = resolve_note(cfg, rel)
+    if not target.is_file():
+        raise EngramError(f"nothing remembered under {key!r}")
+    meta, body = frontmatter.split(
+        target.read_text(encoding="utf-8", errors="replace")
+    )
+    meta["confirmed"] = datetime.now(UTC).date().isoformat()
+    meta["confirmations"] = int(meta.get("confirmations") or 0) + 1
+    front = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
+    write_note(cfg, rel, f"---\n{front}\n---\n{body.strip()}\n")
+    note = _memory_note(cfg, rel)
+    assert note is not None
+    return note
+
+
+def stale_facts(
+    cfg: Settings, days: int = STALE_DAYS, limit: int = 50
+) -> list[dict]:
+    """Facts that have not been confirmed for a while, oldest first."""
+    root = cfg.vault / MEMORY_DIR
+    if not root.is_dir():
+        return []
+    stale: list[dict] = []
+    for path in root.glob("*.md"):
+        note = _memory_note(cfg, path.relative_to(cfg.vault).as_posix())
+        if not note or not _active(note):
+            continue
+        try:
+            age = (
+                datetime.now(UTC).date()
+                - date.fromisoformat(note["confirmed"])
+            ).days
+        except ValueError:
+            age = STALE_DAYS
+        if age >= days:
+            stale.append(note)
+    stale.sort(key=lambda item: (item["confirmed"], item["key"]))
+    return stale[: max(1, limit)]
 
 
 def _active(note: dict) -> bool:

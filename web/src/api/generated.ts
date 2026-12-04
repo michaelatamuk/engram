@@ -1223,6 +1223,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/stale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Facts that need a review */
+        get: operations["stale_api_memory_stale_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a fact and reset its decay */
+        post: operations["confirm_api_memory_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/memory/forget": {
         parameters: {
             query?: never;
@@ -1684,6 +1718,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ConfirmRequest */
+        ConfirmRequest: {
+            /** Key */
+            key: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ConnectionResponse */
         ConnectionResponse: {
             /** Ok */
@@ -1957,6 +1998,26 @@ export interface components {
              * @default
              */
             valid_from: string;
+            /**
+             * Confirmed
+             * @default
+             */
+            confirmed: string;
+            /**
+             * Confirmations
+             * @default 0
+             */
+            confirmations: number;
+            /**
+             * Strength
+             * @default 0
+             */
+            strength: number;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
             /**
              * Remind
              * @default
@@ -3644,6 +3705,26 @@ export interface components {
              * @default
              */
             valid_from: string;
+            /**
+             * Confirmed
+             * @default
+             */
+            confirmed: string;
+            /**
+             * Confirmations
+             * @default 0
+             */
+            confirmations: number;
+            /**
+             * Strength
+             * @default 0
+             */
+            strength: number;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
             /**
              * Supersedes
              * @default
@@ -5868,6 +5949,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecallResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stale_api_memory_stale_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecallResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_memory_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fact"];
                 };
             };
             /** @description Validation Error */

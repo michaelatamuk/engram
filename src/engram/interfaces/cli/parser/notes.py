@@ -50,7 +50,14 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     recall.add_argument("query", nargs="?", default="")
     recall.add_argument("--limit", type=int, default=10)
     recall.add_argument("--scope", default="", help="filter by scope")
+    recall.add_argument(
+        "--stale", action="store_true", help="list facts that need a review"
+    )
     recall.set_defaults(func=notes._cmd_recall)
+
+    confirm = sub.add_parser("confirm", help="confirm a personal fact")
+    confirm.add_argument("key")
+    confirm.set_defaults(func=notes._cmd_confirm)
 
     forget = sub.add_parser("forget", help="move a personal fact to the trash")
     forget.add_argument("key")

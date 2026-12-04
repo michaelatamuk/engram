@@ -105,8 +105,12 @@ and the digest after that date, while `why` keeps the provenance. Updating a
 fact keeps `created`, adds `valid_from` and a `supersedes` SHA, so `why` shows
 the chain. `--scope` is `user`, `project:<id>` or `session:<id>`; recall can
 filter by it. The same controls live in **Settings → Memory → Personal facts**.
-Token-level scope enforcement and approval-gated agent writes are later memory
-slices.
+
+Every fact also carries `confirmed`, `confirmations` and a `strength` that
+halves every 180 days. **Review stale** lists facts untouched for a year;
+**Confirm** resets the clock and increments the count, so old facts become
+visible before they are trusted blindly. `engram recall --stale` lists them and
+`engram confirm KEY` resets the clock from the CLI.
 
 ## Settings
 

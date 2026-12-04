@@ -12,6 +12,7 @@ export function PersonalFactsPanel() {
   const recallQuery = useSignal("");
   const recallScope = useSignal("");
   const recalled = useSignal<Fact[] | null>(null);
+  const stale = useSignal<Fact[] | null>(null);
   const whyRecord = useSignal<WhyRecord | null>(null);
   const busy = useSignal("");
   const error = useSignal("");
@@ -50,6 +51,37 @@ export function PersonalFactsPanel() {
       recalled.value = (
         await api.recall(recallQuery.value, 10, recallScope.value)
       ).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const reviewStale = async () => {
+    busy.value = "stale";
+    try {
+      stale.value = (await api.stale()).items;
+      error.value = "";
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      busy.value = "";
+    }
+  };
+
+  const confirmFact = async (key: string) => {
+    busy.value = `confirm:${key}`;
+    try {
+      await api.confirm(key);
+      pushToast(`Confirmed ${key}`);
+      stale.value = (await api.stale()).items;
+      if (recalled.value !== null) {
+        recalled.value = (
+          await api.recall(recallQuery.value, 10, recallScope.value)
+        ).items;
+      }
       error.value = "";
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : String(cause);
@@ -160,6 +192,14 @@ export function PersonalFactsPanel() {
         >
           {busy.value === "recall" ? "Recalling…" : "Recall"}
         </button>
+        <button
+          class="button ghost"
+          type="button"
+          disabled={busy.value !== ""}
+          onClick={() => void reviewStale()}
+        >
+          {busy.value === "stale" ? "Loading…" : "Review stale"}
+        </button>
       </div>
       {recalled.value === null ? null : recalled.value.length === 0 ? (
         <p class="muted">Nothing remembered for that query.</p>
@@ -172,6 +212,9 @@ export function PersonalFactsPanel() {
                 {item.text} · {item.path} · {item.scope}
                 {item.remind ? ` · ${item.remind}` : ""}
                 {item.expires ? ` · until ${item.expires}` : ""}
+                {item.confirmed
+                  ? ` · strength ${item.strength.toFixed(2)}`
+                  : ""}
               </span>{" "}
               <button
                 class="chip"
@@ -192,6 +235,40 @@ export function PersonalFactsPanel() {
             </li>
           ))}
         </ul>
+      )}
+      {stale.value === null ? null : stale.value.length === 0 ? (
+        <p class="muted">Nothing needs a review.</p>
+      ) : (
+        <div class="panel">
+          <h4>Facts to review</h4>
+          <ul>
+            {stale.value.map((item) => (
+              <li key={item.path}>
+                <strong>{item.key}</strong>{" "}
+                <span class="muted">
+                  {item.text} · confirmed {item.confirmed || "never"} · strength{" "}
+                  {item.strength.toFixed(2)}
+                </span>{" "}
+                <button
+                  class="chip"
+                  type="button"
+                  disabled={busy.value !== ""}
+                  onClick={() => void confirmFact(item.key)}
+                >
+                  Confirm
+                </button>{" "}
+                <button
+                  class="chip"
+                  type="button"
+                  disabled={busy.value !== ""}
+                  onClick={() => void forgetFact(item.key)}
+                >
+                  Forget
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {whyRecord.value ? (
         <div class="panel">

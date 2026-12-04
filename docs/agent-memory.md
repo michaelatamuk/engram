@@ -80,22 +80,27 @@ A first, single-user slice is on `main`:
 - `engram recall "birthday"` searches the vault and limits results to
   `memory/`; an empty query lists all facts;
 - `POST /api/memory/remember`, `GET /api/memory/recall`,
-  `GET /api/memory/why` and `POST /api/memory/forget` expose the same;
+  `GET /api/memory/why`, `GET /api/memory/stale` and
+  `POST /api/memory/confirm` expose the same; `stale` lists facts untouched for
+  a year and `confirm` resets their decay clock;
 - `forget` writes a durable tombstone with an optional reason; `why` returns
   the tombstone, and `remember --revive` lifts it;
 - MCP exposes `recall_memory` read-only (with an optional scope); over HTTP
   `remember_memory` creates a pending `memory` proposal and
   `propose_forget_memory` creates a `memory_forget` proposal; per-agent tokens
   with `read` / `propose` and fact scopes gate the tools and facts;
-- **Settings → Memory → Personal facts** has Remember, Recall, Why and Forget
-  controls.
+- **Settings → Memory → Personal facts** has Remember, Recall, Why, Forget and
+  Review stale controls, and shows each fact's strength.
 
 `forget` moves the note to `.engram-trash` and leaves a tombstone; it is
 recoverable only with `remember --revive`. An annual `remind` appears in the
 digest within seven days; `expires` hides a fact from recall and the digest
 while `why` keeps its provenance. Updating a fact records `valid_from` and a
-`supersedes` SHA, so `why` shows the chain. This slice has a flat user scope.
-Scopes, decay and approval-gated agent writes remain M2–M5.
+`supersedes` SHA, so `why` shows the chain. Every fact stores `confirmed` and
+`confirmations`; `strength` halves every 180 days and facts untouched for a year
+appear under `engram recall --stale` / `GET /api/memory/stale`, where
+`engram confirm KEY` or `POST /api/memory/confirm` resets the clock. Provenance,
+scopes and approval-gated agent writes are shipped; trace tables remain M2–M5.
 
 ## API and MCP tools
 

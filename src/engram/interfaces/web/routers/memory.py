@@ -6,7 +6,9 @@ from fastapi import APIRouter, Query, Request
 
 from .... import api
 from ..contracts.memory import (
+    ConfirmRequest,
     EntitiesResponse,
+    Fact,
     ForgetRequest,
     ForgetResponse,
     MemoryRebuildResponse,
@@ -101,6 +103,37 @@ def recall(
             )
     except RuntimeError as exc:
         fail(400, str(exc))
+
+
+@router.get(
+    "/api/memory/stale",
+    response_model=RecallResponse,
+    openapi_extra={"summary": "Facts that need a review"},
+)
+def stale(
+    request: Request,
+    days: int = Query(default=365, ge=1, le=3650),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> RecallResponse:
+    cfg = cfg_of(request)
+    return RecallResponse.model_validate(
+        {"items": api.stale_facts(cfg, days=days, limit=limit)}
+    )
+
+
+@router.post(
+    "/api/memory/confirm",
+    response_model=Fact,
+    openapi_extra={"summary": "Confirm a fact and reset its decay"},
+)
+def confirm(request: Request, payload: ConfirmRequest) -> Fact:
+    cfg = cfg_of(request)
+    if not payload.key.strip():
+        fail(400, "missing key")
+    try:
+        return Fact.model_validate(api.confirm_fact(cfg, payload.key))
+    except RuntimeError as exc:
+        fail(404, str(exc))
 
 
 @router.post(

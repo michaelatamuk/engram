@@ -144,9 +144,10 @@ contract before assuming a tool exists.
 
 ## Scopes
 
-v1 is single-user. The token grants the same read scope to every client; write
-requests are proposals. Per-agent scopes, project scopes and token rotation are
-planned in the agent-memory workstream (`docs/agent-memory.md`, M2).
+v1 is single-user. Per-agent tokens carry `read` / `propose` operation scopes
+and fact scopes (`user`, `project:<id>`, `session:<id>`, `*`); write requests
+are proposals. Token rotation and full trace tables remain open in the
+agent-memory workstream (`docs/agent-memory.md`, M2).
 
 ## Security notes
 

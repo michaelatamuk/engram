@@ -2748,6 +2748,98 @@
         }
       }
     },
+    "/api/memory/stale": {
+      "get": {
+        "summary": "Facts that need a review",
+        "operationId": "stale_api_memory_stale_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3650,
+              "minimum": 1,
+              "default": 365,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/confirm": {
+      "post": {
+        "summary": "Confirm a fact and reset its decay",
+        "operationId": "confirm_api_memory_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/memory/forget": {
       "post": {
         "summary": "Move a personal fact to the trash",
@@ -3780,6 +3872,20 @@
         "type": "object",
         "title": "CaptureUrlResponse"
       },
+      "ConfirmRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ConfirmRequest"
+      },
       "ConnectionResponse": {
         "properties": {
           "ok": {
@@ -4390,6 +4496,26 @@
             "type": "string",
             "title": "Valid From",
             "default": ""
+          },
+          "confirmed": {
+            "type": "string",
+            "title": "Confirmed",
+            "default": ""
+          },
+          "confirmations": {
+            "type": "integer",
+            "title": "Confirmations",
+            "default": 0
+          },
+          "strength": {
+            "type": "number",
+            "title": "Strength",
+            "default": 0.0
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
           },
           "remind": {
             "type": "string",
@@ -8266,6 +8392,26 @@
             "type": "string",
             "title": "Valid From",
             "default": ""
+          },
+          "confirmed": {
+            "type": "string",
+            "title": "Confirmed",
+            "default": ""
+          },
+          "confirmations": {
+            "type": "integer",
+            "title": "Confirmations",
+            "default": 0
+          },
+          "strength": {
+            "type": "number",
+            "title": "Strength",
+            "default": 0.0
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
           },
           "supersedes": {
             "type": "string",

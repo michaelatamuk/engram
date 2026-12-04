@@ -27,6 +27,10 @@ export type Fact = {
   scope: string;
   created: string;
   valid_from: string;
+  confirmed: string;
+  confirmations: number;
+  strength: number;
+  stale: boolean;
   remind: string;
   expires: string;
   text: string;
@@ -80,6 +84,12 @@ export const memoryApi = {
     getJson<{ items: Fact[] }>(
       `/api/memory/recall?q=${encodeURIComponent(q)}&limit=${limit}&scope=${encodeURIComponent(scope)}`,
     ),
+  stale: (days = 365, limit = 50) =>
+    getJson<{ items: Fact[] }>(
+      `/api/memory/stale?days=${days}&limit=${limit}`,
+    ),
+  confirm: (key: string) =>
+    postJson<Fact>("/api/memory/confirm", { key }),
   forget: (key: string, reason = "") =>
     postJson<{ path: string; trashed: string }>("/api/memory/forget", {
       key,

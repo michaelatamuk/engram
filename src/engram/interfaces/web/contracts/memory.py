@@ -41,6 +41,10 @@ class Fact(Model):
     scope: str = "user"
     created: str
     valid_from: str = ""
+    confirmed: str = ""
+    confirmations: int = 0
+    strength: float = 0.0
+    stale: bool = False
     remind: str = ""
     expires: str = ""
     text: str
@@ -66,6 +70,10 @@ class RememberResponse(Model):
     created: str
 
 
+class ConfirmRequest(Body):
+    key: str
+
+
 class ForgetRequest(Body):
     key: str
     reason: str = ""
@@ -88,6 +96,10 @@ class WhyResponse(Model):
     scope: str = "user"
     created: str
     valid_from: str = ""
+    confirmed: str = ""
+    confirmations: int = 0
+    strength: float = 0.0
+    stale: bool = False
     supersedes: str = ""
     source: str
     remind: str = ""

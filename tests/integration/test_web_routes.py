@@ -115,6 +115,17 @@ class WebRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200, recalled)
         self.assertEqual(recalled["items"][0]["key"], "birthday")
         self.assertIn("July 30", recalled["items"][0]["text"])
+        self.assertGreater(recalled["items"][0]["strength"], 0.99)
+
+        status, confirmed = self._post(
+            "/api/memory/confirm", {"key": "birthday"}
+        )
+        self.assertEqual(status, 200, confirmed)
+        self.assertEqual(confirmed["confirmations"], 2)
+
+        status, stale = self._get("/api/memory/stale")
+        self.assertEqual(status, 200, stale)
+        self.assertEqual(stale["items"], [])
         self.assertEqual(recalled["items"][0]["scope"], "project:engram")
 
         status, scoped = self._get(

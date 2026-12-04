@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from dataclasses import replace
@@ -220,6 +221,48 @@ class PersonalMemoryTest(unittest.TestCase):
             api.remember_fact(self.cfg, "   ")
         with self.assertRaises(EngramError):
             api.remember_fact(self.cfg, "x" * 4001)
+
+    def test_confirm_refreshes_strength_and_counts(self):
+        api.remember_fact(self.cfg, "My birthday is July 30.", key="birthday")
+        conn = sqlite.connect(self.cfg.db_path)
+        try:
+            first = api.recall_facts(conn, self.cfg, "birthday")[0]
+        finally:
+            conn.close()
+
+        self.assertEqual(first["confirmations"], 1)
+        self.assertGreater(first["strength"], 0.99)
+        self.assertFalse(first["stale"])
+
+        confirmed = api.confirm_fact(self.cfg, "birthday")
+        self.assertEqual(confirmed["confirmations"], 2)
+        self.assertTrue(confirmed["confirmed"])
+
+    def test_stale_facts_decay_and_confirm_clears_them(self):
+        api.remember_fact(self.cfg, "An old fact.", key="old")
+        target = self.cfg.vault / "memory" / "old.md"
+        text = target.read_text(encoding="utf-8")
+        target.write_text(
+            re.sub(
+                r"^confirmed: .*$",
+                "confirmed: 2020-01-01",
+                text,
+                count=1,
+                flags=re.MULTILINE,
+            ),
+            encoding="utf-8",
+        )
+
+        stale = api.stale_facts(self.cfg)
+        self.assertEqual([item["key"] for item in stale], ["old"])
+        self.assertLess(stale[0]["strength"], 0.01)
+        self.assertTrue(stale[0]["stale"])
+
+        api.confirm_fact(self.cfg, "old")
+        self.assertEqual(api.stale_facts(self.cfg), [])
+
+        with self.assertRaises(EngramError):
+            api.confirm_fact(self.cfg, "missing")
 
 
 if __name__ == "__main__":
