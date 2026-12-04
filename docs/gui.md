@@ -1,5 +1,8 @@
 # GUI
 
+See [GUI 2026 redesign specification](gui-2026-redesign.md) for the detailed
+target palette, layout, Search/Ask composer and all required PWA changes.
+
 ## Shape
 
 ```

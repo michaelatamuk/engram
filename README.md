@@ -219,6 +219,7 @@ or note text. Secrets are write-only in the UI and masked in the API. See
 |---|---|
 | [User guide](docs/user-guide.md) | install, capture, search, reading, backup |
 | [GUI](docs/gui.md) | routes, tokens, keyboard, budgets |
+| [GUI 2026 redesign](docs/gui-2026-redesign.md) | target palette, layout, Search/Ask and PWA changes |
 | [Usability pass](docs/usability.md) | ten first-run tasks and what broke |
 | [Architecture](docs/architecture.md) | layers and the one-way dependency rule |
 | [Retrieval](docs/retrieval.md) | fusion, filters, chunking, reranking |
