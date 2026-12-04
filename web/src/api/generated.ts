@@ -381,6 +381,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent call totals and latency */
+        get: operations["agent_summary_api_agents_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agents/tokens": {
         parameters: {
             query?: never;
@@ -1922,6 +1939,38 @@ export interface components {
              * @default
              */
             error: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentStat */
+        AgentStat: {
+            /** Name */
+            name: string;
+            /** Calls */
+            calls: number;
+            /** Errors */
+            errors: number;
+            /** P50 Ms */
+            p50_ms: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AgentSummary */
+        AgentSummary: {
+            /** Total */
+            total: number;
+            /** Errors */
+            errors: number;
+            /** Today */
+            today: number;
+            /** P50 Ms */
+            p50_ms: number;
+            /** P95 Ms */
+            p95_ms: number;
+            /** By Tool */
+            by_tool: components["schemas"]["AgentStat"][];
+            /** By Agent */
+            by_agent: components["schemas"]["AgentStat"][];
         } & {
             [key: string]: unknown;
         };
@@ -5035,6 +5084,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_summary_api_agents_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSummary"];
                 };
             };
         };

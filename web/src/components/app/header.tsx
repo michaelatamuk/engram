@@ -11,7 +11,7 @@ import {
   promptInstall,
   pwaUpdate,
 } from "../../lib/pwa";
-import { routeLabel, type Route } from "../../router";
+import type { Route } from "../../router";
 import { captureOpen, dataVersion, navigate, pushToast } from "../../store";
 
 export function TopBar({ current }: { current: Route }) {
@@ -30,17 +30,16 @@ export function TopBar({ current }: { current: Route }) {
         class="brand-link"
         type="button"
         title="engram — go to digest"
+        aria-label="engram — go to digest"
         onClick={() => navigate({ name: "digest" })}
       >
         <img
           class="brand-icon"
           src="/icons/icon-192.png"
           alt=""
-          width={22}
-          height={22}
+          width={24}
+          height={24}
         />
-        <span class="brand">engram</span>
-        <span class="brand-page">{routeLabel(current)}</span>
       </button>
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (

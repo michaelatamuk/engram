@@ -182,6 +182,7 @@ from .application.library.reading import (  # noqa: F401
 )
 from .application.operations.activity import note_viewed  # noqa: F401
 from .application.operations.agents import activity as agent_activity  # noqa: F401
+from .application.operations.agents import summary as agent_summary  # noqa: F401
 from .application.operations.backup import (  # noqa: F401
     backup,
     export_digest,

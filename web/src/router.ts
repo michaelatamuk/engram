@@ -63,37 +63,6 @@ function noteName(path: string): string {
   return path.split("/").pop()?.replace(/\.md$/i, "") || "Note";
 }
 
-export function routeLabel(route: Route): string {
-  switch (route.name) {
-    case "digest":
-      return "Digest";
-    case "search":
-      return route.q ? `Search: ${route.q}` : "Search";
-    case "note":
-      return noteName(route.path);
-    case "settings":
-      return "Settings";
-    case "tags":
-      return "Tags";
-    case "timeline":
-      return route.tag ? `Timeline: ${route.tag}` : "Timeline";
-    case "graph":
-      return "Graph";
-    case "notes":
-      return "Notes";
-    case "reading":
-      return "Reading";
-    case "reader":
-      return `${noteName(route.path)} (reader)`;
-    case "highlights":
-      return "Highlights";
-    case "review":
-      return "Review";
-    case "capture":
-      return "Capture";
-  }
-}
-
 export function routeTitle(route: Route): string {
   const base = noteName;
   switch (route.name) {

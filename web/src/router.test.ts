@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseRoute, routeLabel, routeTitle, routeToUrl } from "./router";
+import { parseRoute, routeTitle, routeToUrl } from "./router";
 
 describe("parseRoute", () => {
   it("defaults to the digest", () => {
@@ -52,14 +52,6 @@ describe("routeTitle", () => {
     expect(routeTitle({ name: "digest" })).toBe("Digest — engram");
     expect(routeTitle({ name: "settings" })).toBe("Settings — engram");
     expect(routeTitle({ name: "review" })).toBe("Review — engram");
-  });
-});
-
-describe("routeLabel", () => {
-  it("shows the note or search context", () => {
-    expect(routeLabel({ name: "note", path: "notes/atlas.md" })).toBe("atlas");
-    expect(routeLabel({ name: "search", q: "atlas" })).toBe("Search: atlas");
-    expect(routeLabel({ name: "digest" })).toBe("Digest");
   });
 });
 

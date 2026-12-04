@@ -2,10 +2,14 @@ import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { api } from "../../api/client";
-import type { AgentCall } from "../../api/endpoints/agents";
+import type {
+  AgentCall,
+  AgentSummary,
+} from "../../api/endpoints/agents";
 
 export function AgentActivityPanel() {
   const items = useSignal<AgentCall[] | null>(null);
+  const summary = useSignal<AgentSummary | null>(null);
   const error = useSignal("");
 
   useEffect(() => {
@@ -13,6 +17,14 @@ export function AgentActivityPanel() {
       .agentActivity()
       .then((data) => {
         items.value = data.items;
+      })
+      .catch((cause: unknown) => {
+        error.value = cause instanceof Error ? cause.message : String(cause);
+      });
+    api
+      .agentSummary()
+      .then((data) => {
+        summary.value = data;
       })
       .catch((cause: unknown) => {
         error.value = cause instanceof Error ? cause.message : String(cause);
@@ -25,6 +37,19 @@ export function AgentActivityPanel() {
       <p class="muted">
         Recent MCP tool calls. Prompts and note text are never logged.
       </p>
+      {summary.value ? (
+        <p class="muted">
+          {summary.value.total} calls · today {summary.value.today} · errors{" "}
+          {summary.value.errors} · p50 {summary.value.p50_ms} ms · p95{" "}
+          {summary.value.p95_ms} ms
+          {summary.value.by_tool.length > 0
+            ? ` · top ${summary.value.by_tool
+                .slice(0, 3)
+                .map((item) => `${item.name} (${item.calls})`)
+                .join(", ")}`
+            : ""}
+        </p>
+      ) : null}
       {error.value ? <p class="panel warning">{error.value}</p> : null}
       {items.value === null ? (
         <p class="muted">Loading…</p>

@@ -205,6 +205,13 @@ class WebRoutesTest(unittest.TestCase):
         self.assertIn("text/calendar", response.headers["content-type"])
         self.assertIn("BEGIN:VCALENDAR", response.text)
 
+    def test_agent_summary_route(self):
+        status, summary = self._get("/api/agents/summary")
+
+        self.assertEqual(status, 200, summary)
+        self.assertEqual(summary["total"], 0)
+        self.assertEqual(summary["by_tool"], [])
+
     def test_weekly_review_route(self):
         status, review = self._post("/api/weekly", {})
         self.assertEqual(status, 200, review)

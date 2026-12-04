@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Request
 from .... import api
 from ..contracts.operations import (
     AgentActivityResponse,
+    AgentSummary,
     AgentTokenCreate,
     AgentTokenCreated,
     AgentTokenRevoke,
@@ -32,6 +33,17 @@ def agent_activity(
         return AgentActivityResponse.model_validate(
             {"items": api.agent_activity(conn, limit)}
         )
+
+
+@router.get(
+    "/api/agents/summary",
+    response_model=AgentSummary,
+    openapi_extra={"summary": "Agent call totals and latency"},
+)
+def agent_summary(request: Request) -> AgentSummary:
+    cfg = cfg_of(request)
+    with connection(cfg) as conn:
+        return AgentSummary.model_validate(api.agent_summary(conn))
 
 
 @router.get(

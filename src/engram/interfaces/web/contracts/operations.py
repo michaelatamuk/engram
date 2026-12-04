@@ -83,6 +83,23 @@ class AgentActivityResponse(Model):
     items: list[AgentCall]
 
 
+class AgentStat(Model):
+    name: str
+    calls: int
+    errors: int
+    p50_ms: float
+
+
+class AgentSummary(Model):
+    total: int
+    errors: int
+    today: int
+    p50_ms: float
+    p95_ms: float
+    by_tool: list[AgentStat]
+    by_agent: list[AgentStat]
+
+
 class AgentToken(Model):
     name: str
     scopes: list[str]
@@ -159,6 +176,8 @@ class ReindexRequest(Body):
 __all__ = [
     "AgentActivityResponse",
     "AgentCall",
+    "AgentStat",
+    "AgentSummary",
     "AgentToken",
     "AgentTokenCreate",
     "AgentTokenCreated",

@@ -117,7 +117,9 @@ write access is a human decision.
 Every tool call writes an `events` row with kind `mcp.tool` and
 `{transport, agent, ok, duration_ms, error}`. It never stores note text or
 prompt text. **Settings → Agent activity** lists the latest calls with their
-agent/token, transport, status and duration.
+agent/token, transport, status and duration. `GET /api/agents/summary`
+aggregates totals, today's calls, errors, p50/p95 latency and the busiest
+tools/agents without reading note content.
 
 The HTTP transport allows 120 calls per minute per client by default; change it
 with `ENGRAM_MCP_RATE_LIMIT`. Each agent also has a daily budget

@@ -92,6 +92,8 @@ settings keys and canonical routes are unchanged; see
   Confirmed meeting notes are exported with start/end, location and `RRULE`;
   cancelled meetings are skipped. `notifications.meeting_reminder_minutes`
   adds a `VALARM` (default 10 minutes, 0 disables).
+- Agent activity now includes totals, today's calls, errors, p50/p95 latency
+  and the busiest tools/agents (`GET /api/agents/summary`).
 - The browser tab title and header context now follow the current page
   (`atlas — engram`, `Search: atlas — engram`), and the header shows the
   engram mark.

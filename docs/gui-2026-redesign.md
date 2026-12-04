@@ -20,22 +20,32 @@ content-first command center:
   inspect;
 - **keyboard first** — command palette, result navigation, focus return;
 - **accessible by default** — contrast, reduced motion, 200% zoom, visible focus;
-- **fast** — skeletons, no layout jumps, small bundles, restrained motion.
+- **fast** — skeletons, no layout jumps, small bundles, restrained motion;
+- **the reading surface is the product** — prose measure, type size and line
+  rhythm are design decisions, not CSS defaults;
+- **provenance over personality** — AI output is always anchored to sources;
+  no decorative AI chrome and no vague `Auto` mode;
+- **every state is designed** — empty, loading, error, offline, partial and
+  conflict states;
+- **one visible command** — search/command is reachable from every screen
+  without a nav trip.
 
 Non-goals: glass everywhere, neon gradients, dark patterns, a custom title bar
-on every platform, infinite dashboard cards.
+on every platform, infinite dashboard cards, consumer-social patterns.
 
 ## 2. Already shipped
 
 These changes are on `main` and are already reflected in tests:
 
 - route-aware browser title via `routeTitle()` in `web/src/router.ts`;
-- short page label via `routeLabel()` in the same file;
-- app mark in the header;
-- page context next to the mark (`engram · Search: atlas` in a browser);
-- in installed PWA (`display-mode: standalone` / `minimal-ui`) the word
-  `engram` is hidden; the system title bar owns app identity and the header
-  shows only the mark plus the current page;
+- the current header brand is **icon-only**; its accessible label is
+  `engram — go to digest`;
+- the wordmark is not repeated in the header: the OS title bar/tab has the app
+  name and the page `H1` has the page name;
+- installed PWA and browser use the same icon-only header, so changing display
+  mode cannot reintroduce a duplicate label;
+- the target adds the wordmark **once** in the rail header or digest masthead,
+  not in the top bar; this is not shipped yet;
 - favicon, 192/512/maskable icons, apple touch icon and manifest are served by
   the FastAPI static routes;
 - Playwright coverage in `web/e2e/titles.spec.ts`;
@@ -53,6 +63,19 @@ web/e2e/titles.spec.ts
 web/vite.config.ts
 ```
 
+### 2.1 Not shipped yet
+
+The following are still specification, not current behaviour:
+
+- global command/search in the top bar;
+- dense result rows as real links;
+- contextual inspector;
+- contrast-correct token set;
+- single-render `/capture` route;
+- redesigned note reading surface;
+- per-route empty/error copy;
+- manifest `id`, shortcuts, color-scheme and theme-color sync.
+
 ## 3. Current assessment
 
 The visual language is in the correct family (warm paper, near-black ink,
@@ -69,7 +92,38 @@ amber accent), but the system is incomplete:
 - the sidebar uses decorative dots and a theme toggle as a nav item;
 - the status bar exposes developer data (`5 files · 11 passages · hash:...`)
   in the main UI;
-- dark mode is an inversion of the light palette, not a separately tuned one.
+- dark mode is an inversion of the light palette, not a separately tuned one;
+- the page name is repeated three times on the Notes screen: installed title
+  bar, header context and page `H1` (fixed by making the header icon-only);
+- Notes controls have four different button weights on one screen
+  (`Apply`, `Save view`, `Saved views…`, `Remove view`, `Download CSV`);
+  disabled controls look like active dropdowns;
+- note links in the Notes table use underlined body-link styling instead of
+  row-level navigation;
+- the empty content area is very large because controls take two full rows.
+
+### 3.1 Measured audit
+
+These are observed on the running e2e client, not assumptions:
+
+- Search has no `h1`; axe reports `page-has-heading-one`.
+- `/capture` renders the digest and the capture modal together, producing two
+  `h1` elements and duplicate landmarks.
+- The digest shows “Worth revisiting” next to “Nothing to resurface yet”; the
+  empty-state component ignores `serendipity`.
+- Settings prints an absolute filesystem path and raw ISO timestamps.
+- Note prose is 14 px / 1.65 at 812 px wide on desktop.
+- At 1024 px the note column is 396 px while the metadata rail is 320 px;
+  content loses to chrome.
+- Search result rows are `<button>` elements without `href`; middle-click and
+  copy-link do not work. `j`/`k` selection sets no `aria-current`.
+- Search snippets leak `[[wikilinks]]`, `![[embeds]]` and `^block-id`.
+- Ask errors expose endpoint, model name and provider details.
+- The Notes screen has three stacked toolbars; mobile shows about 600 px of
+  controls before the first row.
+- Dark mode cards are about 1.07:1 from the page; the active nav pill is barely
+  visible.
+- The header icon is an opaque cream square in dark installed chrome.
 
 ## 4. Color system
 
@@ -96,7 +150,8 @@ Light:
 --surface-3: #E4DACA;  /* overlays, pressed */
 --ink:       #171614;  /* primary text */
 --muted:     #686157;  /* metadata, still >= 4.5:1 */
---line:      #DDD3C3;  /* visible but quiet borders */
+--line:      #DDD3C3;  /* decorative separators */
+--control-border: #A89C8B; /* controls, >= 3:1 */
 --accent:    #C87922;  /* primary action */
 --accent-text:#8A4F12; /* links and text on paper */
 --accent-soft:#F4E2C4; /* highlight, chip, focus-soft */
@@ -116,6 +171,7 @@ Dark:
 --ink:       #ECE7DD;
 --muted:     #A8A196;
 --line:      #332E27;
+--control-border: #575046;
 --accent:    #E7A94A;
 --accent-text:#F0C066;
 --accent-soft:#3A2C17;
@@ -127,26 +183,44 @@ Dark:
 
 ### 4.3 Rules
 
-- Never place white cards directly on warm paper. Use `--surface` plus
-  `--line`; use `--surface-2` for hover and selected-soft.
+- Never place white cards directly on warm paper. Use `--surface` plus a
+  visible boundary; use `--surface-2` for hover and selected-soft.
+- `--surface-2` must differ from `--bg` by at least ~1.18 luminance ratio, or
+  be paired with a border/left bar. A 1.09 delta is not a hover state.
 - Amber is never used for body text on paper or dark surfaces. Use
   `--accent-text`.
 - `--accent` is for one primary action per view, active navigation and focus
   emphasis.
+- Primary buttons use **ink text on amber** (5.35:1), not white on amber
+  (3.38:1). If white is required, darken the accent until it passes 4.5:1.
 - `--accent-soft` is for hit highlights, citation chips and selection
   backgrounds.
+- Controls use `--control-border`, not the decorative `--line`.
 - Semantic colors are reserved for status; do not tint whole pages.
 - Borders use tokens, not `rgba(0,0,0,...)` inline.
-- Target contrast: body >= 7:1, metadata >= 4.5:1, large display >= 3:1.
 - Dark mode is designed independently: elevation gets lighter, not darker.
 
-### 4.4 Contrast targets
+### 4.4 Contrast audit
 
-- `--ink` on `--bg`: at least 12:1;
-- `--muted` on `--bg`: at least 4.5:1;
-- `--accent-text` on `--bg` and `--surface`: at least 4.5:1;
-- focus ring against adjacent surface: at least 3:1;
-- chart/graph series: do not rely on hue alone; add labels or patterns.
+Measured against the proposed light palette:
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| `--ink` on `--bg` | ~14.0:1 | pass |
+| `--muted` on `--bg` | ~5.1:1 | pass |
+| `--accent-text` on `--bg` | ~5.6:1 | pass |
+| `--accent` on `--bg` | 2.95:1 | fail for text/focus |
+| white on `--accent` | 3.38:1 | fail at body size |
+| `--line` on `--bg` | 1.29:1 | decorative only |
+| `--surface` / `--surface-2` vs `--bg` | ~1.09:1 | too flat |
+
+Targets:
+
+- body >= 7:1;
+- metadata >= 4.5:1;
+- large display >= 3:1;
+- control borders and focus >= 3:1;
+- chart series must not rely on hue alone; add labels or patterns.
 
 ## 5. Typography and spacing
 
@@ -171,9 +245,19 @@ Scale:
 | micro | 12 / 16 | chips, keyboard hints |
 | code | 13 / 20 | code, metadata |
 
+Separate the **UI scale** from the **prose scale**:
+
+- UI stays 13–15 px with tight controls;
+- note prose: 16–17 px, line-height 1.6–1.7, measure 65–75 characters,
+  width ~680–720 px, paragraph spacing 0.75–1 em;
+- reserve mono for paths, counts, shortcuts and code; do not set dates,
+  reading time or “synced” in mono;
+- choose a deliberate reading face: local Charter / Iowan Old Style / Georgia
+  fallback, or a small subsetted bundled face. Do not leave prose to Segoe UI.
+
 Spacing stays on the 4 px scale. Radii: 8 px controls, 12 px rows, 20 px
-overlays. Shadows are almost invisible in light mode and replaced by lighter
-surfaces in dark mode.
+overlays. Shadows are almost invisible in light mode; dark elevation uses
+lighter surfaces plus border, not just tint.
 
 ## 6. Layout
 
@@ -190,19 +274,37 @@ Target:
 ```
 
 - Rail: 72 px collapsed, 240 px expanded; icons plus labels.
-- Recents and pinned notes at the top of the sidebar.
+- Five or six top-level groups, not ten equal destinations:
+  - **Search**
+  - **Notes**
+  - **Reading**
+  - **Review**
+  - **Digest**
+  - **Settings**
+  Tags, timeline and graph become secondary entries inside Notes/Search.
+- Recents and pinned notes live in a labelled section with an empty state.
 - Active nav uses a left indicator and `--accent-soft`, not a floating card.
 - Theme toggle moves to Settings or the command palette.
-- Top bar: mark, breadcrumb/page title, global search/command, sync state.
+- Show the wordmark once, in the rail header or digest masthead.
+- Top bar: mark, global search/command, sync state. Page identity lives in the
+  view `H1`; do not render both a top-bar title and an `H1` for the same page.
 - The developer status bar is hidden; counts move to a status popover or
   Settings → Health.
-- The inspector is closed by default and opens for a selected result, note or
-  answer source.
+- Inspector contract:
+  - closed by default on result/citation pages;
+  - on a note page it is closed until the user opens “Details”;
+  - shows one thing: a result’s Why/source, a citation, or note metadata;
+  - toggle button lives in the view header, not in the global nav;
+  - `Esc` closes it; focus returns to the toggle; focus is trapped only while
+    it is a modal sheet;
+  - below 1200 px it becomes a right sheet.
 
 ### 6.2 Responsive
 
 - >= 1200 px: rail + canvas + inspector.
-- 900–1199 px: rail + canvas; inspector as a right sheet.
+- 900–1199 px: rail + canvas; inspector as a right sheet. This is the fix for
+  the measured 1024 px failure: note content must never be narrower than the
+  metadata rail.
 - < 900 px: bottom nav, search-first header, capture FAB, inspector as a
   full-height sheet.
 - Safe-area insets on iOS and installed PWA.
@@ -216,9 +318,11 @@ Target:
 ```
 
 - Enter runs search; `Cmd/Ctrl+Enter` runs Ask.
-- Mode chips: `Auto`, `Notes`, `Ask`.
+- Two modes only: `Search` and `Ask`. No vague `Auto` mode.
 - Recent queries and saved searches appear under an empty input.
 - No permanent right rail.
+- One visible search/command affordance in the shell; `⌘K` is a shortcut, not
+  the only way in.
 
 ### 7.2 Results
 
@@ -227,9 +331,21 @@ Target:
 - Rank/debug (`vector #1`, `bm25 #1`, cosine) is hidden behind **Why**.
 - Selected row uses `--accent-soft`; hover uses `--surface-2`.
 - Actions (open, copy link, ask about this) appear on hover/focus.
+- Rows are real `<a href>` links; middle-click, copy link and open-in-new-tab
+  work. `j`/`k` moves `aria-current="true"` and focus, not just a CSS class.
+- Snapshot snippets are sanitized: strip `[[ ]]`, `![[ ]]`, `^block-id`, raw
+  markdown and debug scores.
+- Result-row anatomy:
+  - note: title, 2-line snippet, path only when ambiguous, tags;
+  - PDF: title, page number, snippet;
+  - highlight: quote, source title, page/section;
+  - grouped passages: one row per note with an expander for extra passages.
+- Back from a note restores query, scroll position and selected row.
 - Keyboard: `j`/`k`, `Enter`, `/`, `Escape`.
 - Empty state offers example queries, not just "no results".
 - The result count is announced with `aria-live="polite"`.
+- Ask failures say what failed in user terms, offer Retry, and never print
+  endpoint, model, provider or stack.
 
 ### 7.3 Ask
 
@@ -248,6 +364,71 @@ Target:
 - Settings: groups become a two-column layout on wide screens; secrets remain
   write-only; destructive actions use `--danger` and a confirmation panel.
 - Tables and code use `--surface-2` and `--line`; no pure black background.
+
+## 8a. Reading, editor and capture
+
+These are the core loops; they are not secondary screens.
+
+Reading:
+
+- prose 16–17 px, 65–75 ch, line-height 1.6–1.7, paragraph rhythm;
+- sticky outline only when it does not reduce the measure;
+- focus mode hides nav, sidebar and metadata;
+- highlight palette works in light and dark; add a non-color cue (underline,
+  icon or label);
+- PDF dark handling and page/section labels for citations;
+- margin notes/citations stay adjacent to the passage, not in a global rail.
+
+Editor:
+
+- decide edit vs preview vs split; do not make the user guess;
+- save states: saved, saving, unsaved, conflict, offline queued;
+- conflict panel shows both versions and offers keep mine/theirs;
+- command surface for links, properties, citations and block IDs;
+- `Esc` does not discard unsaved work; it asks or saves a draft.
+
+Capture:
+
+- `/capture` must render one surface, one `h1`, no digest behind it;
+- URL capture turns a page into a readable note with provenance;
+- voice capture produces a structured note, not an unlabelled blob;
+- save-and-new keeps the flow for multiple captures;
+- offline queue state is visible; failed capture is recoverable.
+
+## 8b. Content surfaces
+
+One shared row grammar for note, digest, reading, highlights, review, tags,
+timeline, graph and agent memory:
+
+```text
+[ leading cue ] [ title ] [ snippet / reason ] [ metadata ] [ actions ]
+```
+
+Minimum per surface:
+
+- **Digest** — human date (`Today, Thursday 4 December`), titles not paths,
+  reason/excerpt, action; a real briefing.
+- **Notes** — title, tags, relative modified date, row-level navigation; no
+  underlined raw paths.
+- **Reading** — title, author/source, progress, saved date.
+- **Highlights** — quote, source, page/section, review state.
+- **Review** — prompt, source, last result, next interval.
+- **Tags/Timeline** — counts/dates, no empty decorative dots.
+- **Graph** — selected node inspector, not a permanent second canvas.
+- **Agent memory/activity** — scope, provenance, proposal state, latency/error
+  without note content.
+
+Each surface needs an empty state with a next action, not just “No items”.
+
+## 8c. Empty, loading and error states
+
+- Skeleton height matches the final row; no spinner-only pages.
+- Empty search offers 3 example queries and filters.
+- Empty digest never appears next to real content (`serendipity` bug).
+- Ask errors hide endpoint/model/provider; offer Retry and keep results.
+- Offline search says search needs the server; cached notes remain readable.
+- No absolute paths, raw ISO timestamps or stack traces in UI.
+- Every route has a snapshot for empty, loading, error and populated state.
 
 ## 9. Motion and interaction
 
@@ -271,9 +452,59 @@ Target:
 - Test with keyboard-only navigation and a screen reader on digest, search and
   settings.
 
-## 11. PWA changes needed
+## 11. Icon and brand assets
 
-### 11.1 Manifest
+The icon is part of the color system, not a separate decoration. When the
+accent or paper changes, regenerate the icon from source; do not apply a CSS
+filter or leave the old amber.
+
+### 11.1 Source and variants
+
+Keep one source asset (SVG preferred) and export:
+
+| Asset | Size | Use |
+|---|---|---|
+| `favicon.ico` | 16/32/48 | browser tab |
+| `favicon-32.png` | 32x32 | modern tab |
+| `apple-touch-icon.png` | 180x180 | iOS home screen |
+| `icon-192.png` | 192x192 | Android/PWA |
+| `icon-512.png` | 512x512 | splash/install |
+| `icon-maskable-512.png` | 512x512 | Android maskable |
+
+Rules:
+
+- icon fill uses the new `--accent`; the inner mark uses `--ink` or a
+  contrast-safe dark tone;
+- the icon must stay readable at 32 px;
+- maskable icon keeps the mark inside the central 80% safe zone and has an
+  opaque background;
+- do not put small text in the icon;
+- light and dark themes share one icon unless the browser supports themed
+  icons; the icon must work on both light and dark OS backgrounds;
+- the shipped PNGs and `docs/brand/mark.svg` are already out of sync (flat
+  amber/black vs outlined/gradient). Pick one source and regenerate; do not
+  document a rule the repo already violates;
+- use a **transparent in-app mark** in the header; keep the opaque background
+  only for maskable/home-screen icons;
+- design a 16/24 px variant with heavier strokes and a smaller inner circle;
+- show the wordmark once, in the rail header or digest masthead. Icon-only on
+  every screen removes the brand anchor.
+
+### 11.2 Regeneration and cache
+
+- Regenerate all sizes from the same source in one pass.
+- Update `--accent` and the icon in the same commit.
+- Update `theme_color`/`background_color` and manifest cache/version.
+- Bump the service-worker cache when icons or manifest change.
+- Installed PWA icons are cached by the OS: after an icon change, one
+  uninstall/reinstall may be required; document this in the release note.
+- Verify `/favicon.ico`, `/favicon-32.png`, `/icons/*.png` and
+  `/manifest.webmanifest` return 200 with the right content type.
+- Check the icon at 100% and at 32 px on light and dark desktop backgrounds.
+
+## 12. PWA changes needed
+
+### 12.1 Manifest
 
 `web/vite.config.ts`:
 
@@ -286,21 +517,14 @@ manifest: {
   start_url: "/",
   scope: "/",
   display: "standalone",
-  display_override: ["standalone", "minimal-ui"],
   background_color: "#F3EFE6",
   theme_color: "#F3EFE6",
   lang: "en",
   categories: ["productivity", "notes"],
   icons: [192, 512, maskable 512, apple touch],
-  screenshots: [
-    { src: "/screenshots/search-wide.png", sizes: "1280x800",
-      type: "image/png", form_factor: "wide" },
-    { src: "/screenshots/search-narrow.png", sizes: "720x1280",
-      type: "image/png", form_factor: "narrow" }
-  ],
   shortcuts: [
     { name: "Search", url: "/search" },
-    { name: "Today", url: "/capture" },
+    { name: "Capture", url: "/capture" },
     { name: "Digest", url: "/" }
   ],
   share_target: { /* existing POST /share */ }
@@ -310,20 +534,22 @@ manifest: {
 Notes:
 
 - Keep `id` stable so an installed app keeps its identity.
-- Add `screenshots` for richer install UI.
 - Add `shortcuts`; test they survive installation.
-- If adopting a custom title bar, use
-  `display_override: ["window-controls-overlay", "standalone"]` and implement
-  the titlebar CSS; not required for the first redesign slice.
-- Do not use a transparent or low-contrast icon; keep the maskable safe zone.
-- Bump a cache/version marker whenever manifest icons or theme colors change.
+- No custom title bar and no `window-controls-overlay` in this redesign. The
+  complexity and fallback cost are not justified for a single-user local app.
+- Do not add screenshots: they are maintenance burden, can leak note content,
+  and `**/*.png` precache would copy them into the offline shell.
+- Do not use a transparent or low-contrast icon for maskable/home-screen; keep
+  the safe zone. Use a separate transparent mark for the in-app header.
+- No manual cache bump: Workbox revisions are content-hashed. The real rule is
+  to avoid putting install-only images under the precache glob.
 
-### 11.2 Title and chrome
+### 12.2 Title and chrome
 
 - `document.title` is set per route (`routeTitle`).
 - Installed window title and page identity must not duplicate the wordmark.
-- In `display-mode: standalone` / `minimal-ui`, hide `.brand` text and show
-  only `.brand-icon` plus `.brand-page`.
+- The header brand is icon-only in every display mode. The page name is shown
+  once, in the page `H1`; the OS title bar/tab shows the route title.
 - If `window-controls-overlay` is adopted later:
   - reserve the titlebar area with `env(titlebar-area-*)`;
   - make the drag region explicit;
@@ -331,73 +557,96 @@ Notes:
   - provide a fallback for Firefox/Safari;
   - do not hide the system controls.
 
-### 11.3 Theme color and dark mode
+### 12.3 Theme color and dark mode
 
-- `theme_color` in manifest is static; update
-  `<meta name="theme-color">` from JS when the user switches theme.
+- `theme_color` in the manifest is static and cannot vary per theme. Only
+  `<meta name="theme-color">` can update after load.
 - Add `<meta name="color-scheme" content="light dark">`.
 - Match PWA splash `background_color` to `--bg`.
-- Dark theme needs its own `theme_color` and icon contrast check.
-- Do not let the OS frame flash light before dark CSS loads.
+- Add a blocking inline theme bootstrap in `index.html` so `data-theme` is set
+  before first paint; otherwise dark mode flashes a light frame.
+- Verify the header mark has enough contrast on dark chrome; an opaque cream
+  square looks like a sticker.
 
-### 11.4 Service worker and updates
+### 12.4 Service worker and updates
 
 - Versioned cache via Workbox; bump on every asset change.
 - New build shows **Reload**, never swaps under an open page.
 - Precache: shell, CSS, icons, favicon, manifest, offline fallback.
 - Runtime cache: note assets and PDFs only where policy allows.
 - Offline note cache and capture queue stay in IndexedDB.
-- Ensure `manifest.webmanifest`, icons and screenshots are served with correct
-  content types and are not blocked by auth.
+- Offline search is unavailable by design; the UI must say so and offer cached
+  notes, not a generic network error.
+- Ensure `manifest.webmanifest` and icons are served with correct content types
+  and are not blocked by auth.
 
-### 11.5 Install flow
+### 12.5 Install flow
 
 - Show **Install app** only when `beforeinstallprompt` is available and the app
-  is not installed.
+  is not installed. Move it to Settings, not the header.
 - After install, replace with **Installed** or hide.
+- iOS has no `beforeinstallprompt`; show short “Share → Add to Home Screen”
+  instructions instead.
 - If the OS still shows an old icon after a manifest/icon change, document the
   one-time uninstall/reinstall step; OS icon caches are outside the web app.
 - The in-app mark and page title update without reinstall.
 
-### 11.6 Safe areas and mobile
+### 12.6 Safe areas and mobile
 
 - `viewport-fit=cover` already present.
 - Use `env(safe-area-inset-*)` on bottom nav, capture FAB and sheets.
 - Test installed PWA on Android and iOS home screen.
 - Keep the share target working after route/manifest changes.
 
-### 11.7 PWA test matrix
+### 12.7 PWA test matrix
 
 - Chrome/Edge desktop install: icon, name, start URL, title.
 - Chrome Android install: maskable icon, splash, share target, offline.
 - Safari iOS add-to-home-screen: apple touch icon, standalone title, safe area.
 - New build while app is open: **Reload** banner.
 - Offline: shell opens, cached note readable, capture queues, reconnect flushes.
-- Dark mode: system frame, splash and app surfaces match.
-- Lighthouse: installable, no manifest warnings.
+- Offline search: UI explicitly says search is unavailable.
+- Dark mode: theme bootstrap prevents a light flash; system frame and surfaces
+  match.
+- Chrome DevTools → Application: manifest, service worker, icons and cache are
+  valid; no manual “Lighthouse installable” audit (removed in Lighthouse 12).
 
-## 12. Implementation phases
+## 13. Implementation phases
 
-1. **Tokens and shell** — update tokens, surfaces, type scale, brand/page context.
-2. **Search and Ask** — one composer, dense results, Why disclosure, inspector.
-3. **Sidebar and status** — rail, recents, hide developer status, theme toggle move.
-4. **Notes/digest/settings** — shared row language, icon toolbar, empty/error states.
-5. **PWA** — manifest screenshots/shortcuts, theme-color sync, icon cache notes.
-6. **Verification** — contrast audit, Lighthouse, e2e titles/install/offline.
+1. **Trust and reading** — fix `/capture` double render, digest contradiction,
+   settings path leak, Ask error copy, result links/ARIA; set 16–17 px prose at
+   65–75 ch; axe clean on every route.
+2. **Shell and IA** — global search/command, 5–6 top-level groups, recents,
+   page title in one place, inspector contract.
+3. **Tokens and contrast** — corrected palette, control borders, hover/selected
+   states, dark elevation.
+4. **Secondary surfaces** — digest/notes/reading/highlights/review rows, empty
+   and error states, settings index/search.
+5. **PWA** — `id`, shortcuts, color-scheme, theme-color sync, offline copy,
+   iOS install, transparent in-app mark.
+6. **Verification** — axe at 390/768/1024/1440 in both themes, visual
+   regression, state restoration, keyboard tests.
 
 Each phase must keep `tests/unit/test_layout.py`, `npm run size`, Vitest,
 Playwright and the OpenAPI contract green.
 
-## 13. Acceptance criteria
+## 14. Acceptance criteria
 
-- Body text contrast >= 7:1; metadata >= 4.5:1.
+- Body text contrast >= 7:1; metadata >= 4.5:1; controls and focus >= 3:1.
 - No white card on warm paper without a visible boundary.
-- Search results fit 2x more rows on the same viewport.
-- Search and Ask are reachable from one composer.
-- Inspector is closed by default and opens from a selected source.
-- Browser tab and installed window title identify the current page.
-- Installed app shows the mark and page context, not the wordmark twice.
-- Manifest has 192/512/maskable icons, screenshots and shortcuts.
+- Primary buttons use ink on amber or a darker accent that passes 4.5:1.
+- 10 results visible above the fold at 1440×900; row height <= 72 px; no raw
+  markdown, scores or `vector #` in the default row.
+- Every result is an `<a href>`; `j`/`k` updates `aria-current` and focus; back
+  restores query, scroll and selection.
+- Zero axe violations on every route, including `/capture`, at 390/768/1024/1440
+  in both themes.
+- Note prose >= 16 px, 65–75 ch, no horizontal scroll at 200% zoom.
+- No absolute paths, provider URLs, model names or stack traces in UI copy.
+- Digest never shows an empty state alongside content; no raw paths where a
+  title exists.
+- Manifest `id` is stable; theme-color equals the computed theme after toggle;
+  offline search says it is unavailable.
+- Error/empty/loading copy snapshot tests exist for every route.
 - PWA update shows Reload; offline shell and capture queue still work.
-- 45+ Vitest, 20+ Playwright, layout and size budgets pass.
-- Lighthouse accessibility, best practices and SEO stay at 1.00.
+- Layout, size and OpenAPI contract tests pass.

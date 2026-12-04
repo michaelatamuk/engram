@@ -10,6 +10,23 @@ export type AgentCall = {
   error: string;
 };
 
+export type AgentStat = {
+  name: string;
+  calls: number;
+  errors: number;
+  p50_ms: number;
+};
+
+export type AgentSummary = {
+  total: number;
+  errors: number;
+  today: number;
+  p50_ms: number;
+  p95_ms: number;
+  by_tool: AgentStat[];
+  by_agent: AgentStat[];
+};
+
 export type AgentToken = {
   name: string;
   scopes: string[];
@@ -23,6 +40,7 @@ export type AgentToken = {
 export const agentsApi = {
   agentActivity: () =>
     getJson<{ items: AgentCall[] }>("/api/agents/activity?limit=20"),
+  agentSummary: () => getJson<AgentSummary>("/api/agents/summary"),
   tokens: () =>
     getJson<{ items: AgentToken[] }>("/api/agents/tokens"),
   createToken: (

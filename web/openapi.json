@@ -605,6 +605,24 @@
         }
       }
     },
+    "/api/agents/summary": {
+      "get": {
+        "summary": "Agent call totals and latency",
+        "operationId": "agent_summary_api_agents_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/tokens": {
       "get": {
         "summary": "List MCP tokens",
@@ -4203,6 +4221,85 @@
           "duration_ms"
         ],
         "title": "AgentCall"
+      },
+      "AgentStat": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "p50_ms": {
+            "type": "number",
+            "title": "P50 Ms"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "calls",
+          "errors",
+          "p50_ms"
+        ],
+        "title": "AgentStat"
+      },
+      "AgentSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "today": {
+            "type": "integer",
+            "title": "Today"
+          },
+          "p50_ms": {
+            "type": "number",
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "type": "number",
+            "title": "P95 Ms"
+          },
+          "by_tool": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStat"
+            },
+            "type": "array",
+            "title": "By Tool"
+          },
+          "by_agent": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStat"
+            },
+            "type": "array",
+            "title": "By Agent"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "total",
+          "errors",
+          "today",
+          "p50_ms",
+          "p95_ms",
+          "by_tool",
+          "by_agent"
+        ],
+        "title": "AgentSummary"
       },
       "AgentToken": {
         "properties": {
