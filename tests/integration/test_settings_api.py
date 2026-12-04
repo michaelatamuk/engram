@@ -47,6 +47,26 @@ class SettingsApiTest(unittest.TestCase):
         self.assertTrue(items["answers.api_key"]["is_set"])
         self.assertNotIn("sk-live", str(items))
 
+    def test_notification_settings_are_wired(self):
+        api.update_settings(
+            self.cfg,
+            {
+                "notifications.daily": True,
+                "notifications.time": "07:30",
+                "notifications.chat": "@engram",
+            },
+        )
+        loaded = config.load(home=self.home)
+
+        self.assertTrue(loaded.notify_daily)
+        self.assertEqual(loaded.notify_time, "07:30")
+        self.assertEqual(loaded.telegram_chat, "@engram")
+        items = {
+            item["key"]: item
+            for item in api.settings_described(self.cfg)["settings"]
+        }
+        self.assertEqual(items["notifications.daily"]["group"], "Reminders")
+
     def test_change_is_written_and_logged(self):
         result = api.update_settings(
             self.cfg, {"search.results_per_page": 11}, surface="test"

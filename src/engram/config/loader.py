@@ -35,6 +35,9 @@ class Settings:
     token: str
 
     telegram_token: str
+    telegram_chat: str
+    notify_daily: bool
+    notify_time: str
     entities: str
     salience: bool
     revisions_keep: int
@@ -134,6 +137,9 @@ def load(home: Path | None = None) -> Settings:
         rewrite=values["rewrite"],
         token=values["token"],
         telegram_token=values["telegram_token"],
+        telegram_chat=values["telegram_chat"],
+        notify_daily=values["notify_daily"],
+        notify_time=values["notify_time"],
         watch=values["watch"],
         watch_interval=values["watch_interval"],
         rerank=rerank_on,

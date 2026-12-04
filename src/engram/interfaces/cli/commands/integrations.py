@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from .... import api, config
@@ -97,12 +96,12 @@ def _cmd_notify(args) -> int:
 
     from ...telegram import HttpTransport
 
-    chat = os.getenv("ENGRAM_TELEGRAM_CHAT")
+    chat = cfg.telegram_chat.strip()
     if not cfg.telegram_token or not chat:
         raise EngramError(
             "set ENGRAM_TELEGRAM_TOKEN and ENGRAM_TELEGRAM_CHAT to send"
         )
-    HttpTransport(cfg.telegram_token).send_message(int(chat), text)
+    HttpTransport(cfg.telegram_token).send_message(chat, text)
     print("sent")
     return 0
 

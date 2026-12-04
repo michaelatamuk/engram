@@ -86,8 +86,9 @@ settings keys and canonical routes are unchanged; see
   date and keeps overdue tasks visible. `engram ics`, `/api/calendar.ics` and
   Settings → Calendar export tasks and annual reminders as iCalendar.
   `engram notify` prints the overdue/today/coming-up list and can send it over
-  Telegram for cron. `ENGRAM_NOTIFY=1` runs the same send inside `engram serve`
-  at `ENGRAM_NOTIFY_TIME`, once per day.
+  Telegram for cron. Settings → Reminders turns on the same send inside
+  `engram serve`, with a time and chat id; it runs once per day and skips days
+  with nothing due.
 - MCP over streamable HTTP: bearer auth, read-only by default, `propose_note`
   approval, per-call audit and a rate limit. `engram mcp` keeps stdio write
   access; mcp 2.x is supported. `ENGRAM_MCP_SCOPES=read` removes the proposal

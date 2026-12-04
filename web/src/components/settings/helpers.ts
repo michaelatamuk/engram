@@ -9,6 +9,7 @@ export const SIMPLE = [
   "notes.folder",
   "notes.daily_digest",
   "answers.language",
+  "notifications.daily",
 ];
 
 export function display(value: unknown): string {

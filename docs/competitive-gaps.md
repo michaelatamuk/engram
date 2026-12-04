@@ -262,7 +262,8 @@ turn the vault into a scoped, auditable long-term memory.
   Annual memory reminders appear in the digest within seven days; open tasks
   accept `@due(YYYY-MM-DD)` and sort by due date; an iCalendar feed exports
   them and annual reminders; `engram notify [--send]` prints or sends the
-  short due list over Telegram. An in-process scheduler is open.
+  short due list over Telegram, and Settings → Reminders schedules it inside
+  `engram serve`. Recurrence, time-of-day DST handling and native push are open.
 - [ ] **T4 - Safe automations.** Depends: events, proposals. `M`. Exit:
   deterministic rules such as “tag -> propose/move/digest”; idempotent; dry-run
   diff; activity log; disable switch; no silent writes.

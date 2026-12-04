@@ -13,7 +13,7 @@ from ...core.errors import EngramError
 class Transport(Protocol):
     def get_updates(self, offset: int | None, timeout: int = 25) -> list[dict]: ...
 
-    def send_message(self, chat_id: int, text: str) -> None: ...
+    def send_message(self, chat_id: int | str, text: str) -> None: ...
 
 
 class HttpTransport:
@@ -43,5 +43,5 @@ class HttpTransport:
             payload["offset"] = offset
         return self._call("getUpdates", payload, timeout + 10) or []
 
-    def send_message(self, chat_id: int, text: str) -> None:
+    def send_message(self, chat_id: int | str, text: str) -> None:
         self._call("sendMessage", {"chat_id": chat_id, "text": text[:4000]}, 15)

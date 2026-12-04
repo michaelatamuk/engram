@@ -11,6 +11,7 @@ from .groups.appearance import APPEARANCE_SETTINGS
 from .groups.meaning import MEANING_SETTINGS
 from .groups.memory import MEMORY_SETTINGS
 from .groups.notes import NOTES_SETTINGS
+from .groups.notifications import NOTIFICATIONS_SETTINGS
 from .groups.privacy import PRIVACY_SETTINGS
 from .groups.search import SEARCH_SETTINGS
 from .groups.server import SERVER_SETTINGS
@@ -25,6 +26,7 @@ GROUPS = (
     "Answers",
     "Notes and indexing",
     "Memory",
+    "Reminders",
     "Privacy",
     "Server",
     "How meaning is compared",
@@ -36,6 +38,7 @@ SETTINGS: tuple[Setting, ...] = (
     *ANSWERS_SETTINGS,
     *NOTES_SETTINGS,
     *MEMORY_SETTINGS,
+    *NOTIFICATIONS_SETTINGS,
     *PRIVACY_SETTINGS,
     *SERVER_SETTINGS,
     *MEANING_SETTINGS,
