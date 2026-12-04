@@ -9,6 +9,7 @@ test("the tab title follows the route", async ({ page }) => {
 
   await page.goto("/search?q=atlas");
   await expect(page).toHaveTitle("Search: atlas — engram");
+  await expect(page.locator(".brand-page")).toHaveText("Search: atlas");
 
   await page.goto("/settings");
   await expect(page).toHaveTitle("Settings — engram");

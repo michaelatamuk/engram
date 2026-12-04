@@ -40,6 +40,7 @@ export function TopBar({ current }: { current: Route }) {
           height={22}
         />
         <span class="brand">engram</span>
+        <span class="brand-page">{routeLabel(current)}</span>
       </button>
       {!online.value ? <span class="chip offline">offline</span> : null}
       {pendingCount.value > 0 ? (
@@ -70,7 +71,6 @@ export function TopBar({ current }: { current: Route }) {
       >
         Capture <span class="muted">Ctrl+Shift+N</span>
       </button>
-      <span class="muted page-context">{routeLabel(current)}</span>
     </header>
   );
 }
