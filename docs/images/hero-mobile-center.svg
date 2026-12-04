@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img" aria-label="Your sources become search, cited answers and review with engram">
+  <rect width="600" height="400" rx="24" fill="#171614"/>
+  <circle cx="300" cy="200" r="190" fill="#E0A33E" opacity="0.07"/>
+
+  <g transform="translate(105 200)">
+    <g transform="rotate(-8) translate(-74 -50)">
+      <rect width="140" height="98" rx="8" fill="#211E19" stroke="#F3EFE6" stroke-opacity="0.55"/>
+      <line x1="16" y1="24" x2="112" y2="24" stroke="#E0A33E" stroke-opacity="0.55"/>
+      <line x1="16" y1="42" x2="124" y2="42" stroke="#F3EFE6" stroke-opacity="0.25"/>
+      <line x1="16" y1="58" x2="98" y2="58" stroke="#F3EFE6" stroke-opacity="0.25"/>
+    </g>
+    <g transform="rotate(5) translate(-58 -38)">
+      <rect width="140" height="98" rx="8" fill="#211E19" stroke="#F3EFE6" stroke-opacity="0.7"/>
+      <line x1="16" y1="24" x2="112" y2="24" stroke="#E0A33E" stroke-opacity="0.7"/>
+      <line x1="16" y1="42" x2="124" y2="42" stroke="#F3EFE6" stroke-opacity="0.3"/>
+      <line x1="16" y1="58" x2="90" y2="58" stroke="#F3EFE6" stroke-opacity="0.3"/>
+      <line x1="16" y1="74" x2="106" y2="74" stroke="#F3EFE6" stroke-opacity="0.3"/>
+    </g>
+  </g>
+
+  <text x="105" y="300" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1" fill="#F3EFE6">MARKDOWN · PDFS · WEB</text>
+  <text x="105" y="324" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1" fill="#F3EFE6">EMAIL · CALENDAR · VOICE</text>
+
+  <path d="M208 198 H238" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="4 6"/>
+  <path d="M246 198l-9-4v8z" fill="#E0A33E" fill-opacity="0.85"/>
+
+  <g transform="translate(300 195)">
+    <circle r="170" fill="#E0A33E" opacity="0.06"/>
+    <circle r="140" fill="none" stroke="#E0A33E" stroke-opacity="0.1"/>
+    <circle r="112" fill="none" stroke="#E0A33E" stroke-opacity="0.18"/>
+    <circle r="85" fill="none" stroke="#E0A33E" stroke-opacity="0.3"/>
+    <g transform="scale(0.32) translate(-256 -256)">
+      <path d="M256 88 L401.5 172 L401.5 340 L256 424 L110.5 340 L110.5 172 Z" fill="#E0A33E"/>
+      <circle cx="256" cy="256" r="94" fill="#171614"/>
+    </g>
+  </g>
+  <text x="300" y="292" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="1.6" fill="#F3EFE6">ENGRAM</text>
+
+  <path d="M356 198 H386" fill="none" stroke="#E0A33E" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="4 6"/>
+  <path d="M394 198l-9-4v8z" fill="#E0A33E" fill-opacity="0.85"/>
+
+  <g font-family="Segoe UI, Inter, system-ui, sans-serif">
+    <circle cx="414" cy="112" r="5" fill="#E0A33E"/>
+    <text x="434" y="118" font-size="22" font-weight="600" fill="#F3EFE6">Search by</text>
+    <text x="434" y="146" font-size="22" font-weight="600" fill="#F3EFE6">meaning</text>
+
+    <circle cx="414" cy="198" r="5" fill="#E0A33E"/>
+    <text x="434" y="204" font-size="22" font-weight="600" fill="#F3EFE6">Answer with</text>
+    <text x="434" y="232" font-size="22" font-weight="600" fill="#F3EFE6">sources</text>
+
+    <circle cx="414" cy="284" r="5" fill="#E0A33E"/>
+    <text x="434" y="290" font-size="22" font-weight="600" fill="#F3EFE6">Review what</text>
+    <text x="434" y="318" font-size="22" font-weight="600" fill="#F3EFE6">matters</text>
+  </g>
+</svg>
